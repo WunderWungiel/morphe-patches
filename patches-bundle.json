@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-10-27T21:56:41",
-  "description": "## 1.0.0 (2026-10-27)\n\n### Features\n\n* add Morphe source and versioned eduVULCAN patches ([bee411a](https://github.com/WunderWungiel/WunderVULCAN/commit/bee411aef8d9cc6403a954ae562cce8d66ba1d03))\n\n### Bug Fixes\n\n* rename bundle to WunderVULCAN and simplify patch metadata ([3cd0f6a](https://github.com/WunderWungiel/WunderVULCAN/commit/3cd0f6a29d9e5497b62ea8a7b9e2dd95792cbf78))",
-  "download_url": "https://github.com/WunderWungiel/WunderVULCAN/releases/download/v1.0.0/WunderVULCAN-1.0.0.mpp",
+  "created_at": "2026-10-27T22:10:25",
+  "description": "## [1.0.1](https://github.com/WunderWungiel/WunderVULCAN/compare/v1.0.0...v1.0.1) (2026-10-27)\n\n### Bug Fixes\n\n* hide purchase menu entry in Unlock premium patch ([d4feb78](https://github.com/WunderWungiel/WunderVULCAN/commit/d4feb7882385b1ead0bae5516b540c354f5cc0de))",
+  "download_url": "https://github.com/WunderWungiel/WunderVULCAN/releases/download/v1.0.1/WunderVULCAN-1.0.1.mpp",
   "signature_download_url": "",
-  "version": "1.0.0"
+  "version": "1.0.1"
 }

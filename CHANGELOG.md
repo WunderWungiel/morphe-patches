@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/WunderWungiel/WunderVULCAN/compare/v1.0.0...v1.0.1) (2026-10-27)
+
+### Bug Fixes
+
+* hide purchase menu entry in Unlock premium patch ([d4feb78](https://github.com/WunderWungiel/WunderVULCAN/commit/d4feb7882385b1ead0bae5516b540c354f5cc0de))
+
 ## 1.0.0 (2026-10-27)
 
 ### Features
