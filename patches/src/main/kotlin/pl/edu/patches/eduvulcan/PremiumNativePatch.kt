@@ -69,6 +69,19 @@ internal object PremiumNativePatch {
         ),
     )
 
+    private val billingVisibility = NativePattern(
+        hex(
+            "fd79bfa9fd030faaefa100d1b6831ff8a1031ff8f00302aae20301aae10310aa" +
+            "a1831ef8502740f9ff0110eb690c0054603f4ff9ad620c94a2835ef8413041b8" +
+            "21801c8b20f05ff8007c4cd364a341f91e580f91be7a7ef8c0033fd6e10300aa",
+        ),
+        hex(
+            "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff" +
+            "ffffffffffffffffffffffff1f0000ffffffffff000000fcffffffffffffffff" +
+            "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        ),
+    )
+
     // Signatures do not imply support for unexamined builds; keep exact hashes.
     val builds = listOf(
         NativeBuild(
@@ -77,7 +90,7 @@ internal object PremiumNativePatch {
             abi = SupportedAbi.ARM64_V8A,
             minSdk = 32,
             originalSha256 = "462b29716ace7bb6c6dde03ab01ec2bed5447df999d7d1f491164288f9140cce",
-            patchedSha256 = "47089fb26f0500474808e0de165f52e79060f4e8e2c218dcd13060182b2ebce0",
+            patchedSha256 = "8f4fe8cdbb494a644fb3207e3e363436810befdb3b4232e7a2819611e94aafaa",
             edits = listOf(
                 // x24 holds Dart NULL; true and false are objects at NULL+0x20 / NULL+0x30.
                 // Return before entering the frame, preserving SP and the return address.
@@ -91,6 +104,10 @@ internal object PremiumNativePatch {
                 // Preserve the local set merge; calculate the call from matched sites.
                 NativeEdit("HebeAccount.getCapabilities: Set.remove -> Set.add", capabilityMerge,
                     hex("ae0ce797"), NativeReplacement.BranchLink(setAdd), offset = 24),
+                // Hide the purchase menu entry. Keep InitAsync and branch to the
+                // existing false/ReturnAsyncNotFuture epilogue, not a synchronous ret.
+                NativeEdit("BillingVisibilityCapabilityCheck.isSatisfied", billingVisibility,
+                    hex("a2835ef8"), NativeReplacement.Bytes(hex("5e000014")), offset = 56),
             ),
         ),
     )

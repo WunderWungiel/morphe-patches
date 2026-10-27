@@ -4,7 +4,7 @@
   "patches": [
     {
       "name": "Unlock premium",
-      "description": "Enable local premium capabilities, Messages, push display and widgets in the supported eduVULCAN builds.",
+      "description": "Enable local premium capabilities, Messages, push display and widgets, and hide the purchase menu entry in the supported eduVULCAN builds.",
       "default": true,
       "category": null,
       "compatiblePackages": [

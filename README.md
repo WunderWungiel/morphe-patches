@@ -2,7 +2,7 @@
 
 Personal-use [Morphe](https://morphe.software) patches for eduVULCAN, under [LICENSE](LICENSE).
 
-The patch enables local premium capabilities, Messages navigation and synchronization, push display and widgets, and removes premium tap interception and billing locks. Message API access and remote push delivery still depend on the account and backend.
+The patch enables local premium capabilities, Messages navigation and synchronization, push display and widgets, and removes premium tap interception and billing locks. It also hides the “Zakup dostępu do usługi rozszerzonej” purchase menu entry and billing-related support prompts that share its visibility check. Message API access and remote push delivery still depend on the account and backend.
 
 | Supported app | Version code | ABI | Android |
 | --- | --- | --- | --- |

@@ -147,6 +147,20 @@ class PremiumNativePatchTest {
         val patched = PremiumNativePatch.apply(library)
         assertEquals(profile.patchedSha256, PremiumNativePatch.sha256(patched))
         assertContentEquals(saved, library)
+        // The purchase restriction returns Future<bool>. Verify it still calls
+        // InitAsync and branches to the original async false epilogue, using x22
+        // for Dart NULL in this function (the synchronous checks use x24).
+        val visibility = profile.edits.single { it.name == "BillingVisibilityCapabilityCheck.isSatisfied" }
+        val visibilityOffset = visibility.pattern.find(library, visibility.name) + visibility.offset
+        assertContentEquals(hex("603f4ff9ad620c94"), patched.copyOfRange(visibilityOffset - 8, visibilityOffset))
+        val branch = (0..3).fold(0) { value, byte ->
+            value or ((patched[visibilityOffset + byte].toInt() and 0xff) shl (byte * 8))
+        }
+        assertEquals(0x14000000, branch and 0xfc000000.toInt(), "Expected B, preserving the async return path")
+        val falseEpilogue = visibilityOffset + ((branch shl 6 shr 6) shl 2)
+        assertContentEquals(hex("c0c2009119620c14"), patched.copyOfRange(falseEpilogue, falseEpilogue + 8))
+        assertContentEquals(library.copyOfRange(falseEpilogue, falseEpilogue + 8),
+            patched.copyOfRange(falseEpilogue, falseEpilogue + 8))
         profile.edits.forEach {
             val offset = it.pattern.find(library, it.name) + it.offset
             it.before.copyInto(patched, offset)

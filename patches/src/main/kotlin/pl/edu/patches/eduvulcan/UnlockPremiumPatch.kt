@@ -9,7 +9,7 @@ import app.morphe.patcher.patch.rawResourcePatch
 @Suppress("unused")
 val unlockPremiumPatch = rawResourcePatch(
     name = "Unlock premium",
-    description = "Enable local premium capabilities, Messages, push display and widgets in the supported eduVULCAN builds.",
+    description = "Enable local premium capabilities, Messages, push display and widgets, and hide the purchase menu entry in the supported eduVULCAN builds.",
 ) {
     compatibleWith(Compatibility(
         packageName = "pl.edu.vulcan.hebe.ce",

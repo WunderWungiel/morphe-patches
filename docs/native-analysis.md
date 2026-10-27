@@ -11,7 +11,7 @@
 | Original XAPK SHA-256 | `8545101b9ff7bfe825313f4d522990b81ac947ba9441e2572a6ea74236393980` |
 | Original base APK SHA-256 | `b470d52434bb7d260fec9cd119814511d2528cdbe3708aaa4ec837acd8a32519` |
 | Original libapp.so SHA-256 | `462b29716ace7bb6c6dde03ab01ec2bed5447df999d7d1f491164288f9140cce` |
-| Patched libapp.so SHA-256 | `47089fb26f0500474808e0de165f52e79060f4e8e2c218dcd13060182b2ebce0` |
+| Patched libapp.so SHA-256 | `8f4fe8cdbb494a644fb3207e3e363436810befdb3b4232e7a2819611e94aafaa` |
 
 `libapp.so` is in `config.arm64_v8a.apk`, not the base split. Its executable ELF segment starts at file offset and virtual address `0x710000`; these edits use file offsets equal to their virtual addresses. The original library is 18,809,736 bytes. No relocation or size change is needed.
 
@@ -23,18 +23,23 @@
 | `0xeaff10` | `EvPremiumOverrideCapabilityCheck.isSatisfied` | `fd79bfa9fd030faa` | `00c30091c0035fd6` |
 | `0xeafce8` | `BillingLockVisibilityCheck.isSatisfied` | `fd79bfa9fd030faa` | `00c30091c0035fd6` |
 | `0x107b0bc` | `HebeAccount.getCapabilities` | `ae0ce797` | `f7f40494` |
+| `0xeb43e4` | `BillingVisibilityCapabilityCheck.isSatisfied` (after async initialization) | `a2835ef8` | `5e000014` |
 
 The first edit returns the canonical Dart `true` object using `add x0, x24, #0x20; ret`. The next two return canonical `false` with `add x0, x24, #0x30; ret`. `x24` holds Dart's NULL register in this build; returning integer 1 would be incorrect. These replacements return before creating a stack frame.
 
 The override predicate controls the **locked** state of `PremiumLockTapOverrider.isLocked`. Returning true here would keep taps intercepted. `BillingLockVisibilityCheck` separately controls billing lock visibility.
 
-The last edit redirects an existing `bl` from Set.remove at `0xa3e374` to Set.add at `0x11b8498`. The existing arguments are the temporary token-derived capability set and the canonical `EDUVULCAN_PREMIUM` capability. The normal merge into the account's default local capability set is preserved. This covers ordinary `SingleCapabilityCheck` callers used by Messages navigation and settings. Explicit non-default capability scopes retain their existing behavior.
+The capability merge edit redirects an existing `bl` from Set.remove at `0xa3e374` to Set.add at `0x11b8498`. The existing arguments are the temporary token-derived capability set and the canonical `EDUVULCAN_PREMIUM` capability. The normal merge into the account's default local capability set is preserved. This covers ordinary `SingleCapabilityCheck` callers used by Messages navigation and settings. Explicit non-default capability scopes retain their existing behavior.
+
+The purchase visibility edit branches from `0xeb43e4` to the existing false epilogue at `0xeb455c`. It preserves the frame, stack check and `InitAsyncStub` call at `0xeb43e0`. The epilogue loads canonical false with `add x0, x22, #0x30` and branches to `ReturnAsyncNotFutureStub` at `0x11ccdc4`, completing the expected `Future<bool>`. A synchronous boolean return at this function's entry would violate its return convention. The signature covers 96 bytes from `0xeb43ac`, masking only the stack-overflow branch and async initialization call displacements; the edit is 56 bytes into the signature.
 
 The permission checks unrelated to premium, account credentials, original JWT contents, token verification, TLS, API endpoints and push registration are unchanged. Billing statistics may continue to reflect the server's actual subscription.
 
 ## Identified callers
 
 The premium capability predicate is used by `MessagesSyncWorker` through `VanillaSyncInjector`, `MessageComponent`, `HebeDataSync`, `PushDisplayManager`, `VanillaNotificationsCallback`, message push processing, notification timeline views and widget handlers. The inverse predicate is used by the premium tap overlay and dashboard Messages section. These references establish that the patch reaches the feature logic, beyond changing the display of a lock icon.
+
+`HebeNavigationBuilder.getNavigationBar` attaches `BillingVisibilityCapabilityCheck` to the purchase location at `0x96606c`. That location's label closure at `0x968e5c` returns “Zakup dostępu do usługi rozszerzonej”. `NavBarHelper.getMenuItems` awaits each location's restriction and includes the location only when the result is true (`0x874aa8`–`0x874ae4`), so false removes the row through the existing filtering. `SupportAlertHelper` also calls this check at `0x872298`; billing-related support prompts using it are suppressed as well.
 
 ## Analysis and validation
 
@@ -54,4 +59,6 @@ Signatures mask ARM64 B/BL and B.cond displacements while retaining their opcode
 
 The replacement call is encoded from the detected source and destination, with instruction alignment and signed branch-range validation. This still relies on the analyzed ELF mapping described above. All signatures, expected instruction bytes and replacements are resolved against the unchanged original before creating a patched copy. The complete patched library must match the output hash listed above.
 
-Validation on 2026-10-27: `EDUVULCAN_TEST_XAPK=/path/to/original.xapk ./gradlew build --no-daemon` passed all ten tests, including integration against the original hash listed above. The integration check confirmed the unchanged expected output hash and preservation of every byte outside the four edits. Synthetic cases additionally covered shifted targets, masked context, missing/duplicate/invalid signatures, and forward/backward ARM64 branches with alignment and range checks. Device behavior has not been revalidated.
+Validation on 2026-10-27 before purchase menu removal: `EDUVULCAN_TEST_XAPK=/path/to/original.xapk ./gradlew build --no-daemon` passed all ten tests, including integration against the original hash listed above. The integration check confirmed the previous output hash `47089fb26f0500474808e0de165f52e79060f4e8e2c218dcd13060182b2ebce0` and preservation of every byte outside the original four edits. Synthetic cases additionally covered shifted targets, masked context, missing/duplicate/invalid signatures, and forward/backward ARM64 branches with alignment and range checks. Device behavior has not been revalidated.
+
+Purchase menu removal validation on 2026-10-27: Blutter with the same Dart 3.13 support change identified the label, navigation restriction, menu filtering and shared support-alert caller. Capstone 5.0.9 independently decoded the new branch and original async epilogue. Applying all five edits independently produced the current output hash in the reference table. `EDUVULCAN_TEST_XAPK=/path/to/original.xapk ./gradlew build generatePatchesList --no-daemon` passed all ten tests and generated the Desktop/Manager bundle and catalog. Integration additionally checks the preserved async initialization, branch destination, false object register and unchanged async return epilogue, as well as preservation of every byte outside all five edits. Menu appearance, account switching and startup still require device validation; the earlier signed-APK validation predates this fifth edit.
