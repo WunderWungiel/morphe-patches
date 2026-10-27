@@ -4,12 +4,18 @@ import app.morphe.patcher.patch.SupportedAbi
 
 internal data class NativeEdit(
     val name: String,
-    val offset: Int,
+    val pattern: NativePattern,
     val before: ByteArray,
-    val after: ByteArray,
+    val replacement: NativeReplacement,
+    val offset: Int = 0,
 )
 
-/** One independently analyzed app release. Never reuse offsets just by changing the version. */
+internal sealed interface NativeReplacement {
+    data class Bytes(val bytes: ByteArray) : NativeReplacement
+    data class BranchLink(val target: NativePattern) : NativeReplacement
+}
+
+/** One independently analyzed app release; signatures do not imply support for other builds. */
 internal data class NativeBuild(
     val version: String,
     val versionCode: Int,

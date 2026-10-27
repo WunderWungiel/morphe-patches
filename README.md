@@ -67,7 +67,7 @@ The analysis tools and original archive from initial development have been remov
 
 ## Support a newer app version
 
-See [docs/updating-app-support.md](docs/updating-app-support.md). Each analyzed version has a separate native profile under `patches/src/main/kotlin/pl/edu/patches/eduvulcan/builds/`. Register the new profile once; Manager compatibility and the generated catalog derive from that registry. The patch engine verifies the input hash, every edit, non-overlap, unchanged file length and the complete output hash before writing.
+See [docs/updating-app-support.md](docs/updating-app-support.md). `PremiumNativePatch.kt` keeps native instruction signatures and analyzed compatibility entries together. Targets are located by unique masked patterns rather than absolute file offsets; the `Set.add` call is calculated from its matched destination. Manager compatibility and the generated catalog derive from the analyzed entries. The patch engine verifies the input hash, every signature and edit, non-overlap, unchanged file length and the complete output hash before writing. Pattern matching does not automatically enable other app versions.
 
 [docs/native-analysis.md](docs/native-analysis.md) records the original build's analysis and validation. Runtime messaging, FCM delivery and Manager execution still need device verification.
 

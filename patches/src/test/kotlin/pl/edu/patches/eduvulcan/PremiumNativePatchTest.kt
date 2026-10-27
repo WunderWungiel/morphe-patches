@@ -12,8 +12,9 @@ import kotlin.test.*
 class PremiumNativePatchTest {
     // Synthetic fixture exercises the real patch engine without bundling proprietary app code.
     private val original = ByteArray(64) { it.toByte() }
-    private val edit = NativeEdit("test instruction", 8, original.copyOfRange(8, 12), hex("00830091"))
-    private val expected = original.copyOf().also { edit.after.copyInto(it, edit.offset) }
+    private val edit = NativeEdit("test instruction", NativePattern(original.copyOfRange(8, 16)),
+        original.copyOfRange(8, 12), NativeReplacement.Bytes(hex("00830091")))
+    private val expected = original.copyOf().also { hex("00830091").copyInto(it, 8) }
     private val build = NativeBuild("test", 1, SupportedAbi.ARM64_V8A, 32,
         PremiumNativePatch.sha256(original), PremiumNativePatch.sha256(expected), listOf(edit))
 
@@ -52,11 +53,70 @@ class PremiumNativePatchTest {
             listOf(edit.copy(offset = -1)),
             listOf(edit.copy(offset = Int.MAX_VALUE)),
             listOf(edit.copy(offset = 63)),
-            listOf(edit.copy(after = ByteArray(5))),
-            listOf(edit.copy(before = byteArrayOf(), after = byteArrayOf())),
+            listOf(edit.copy(replacement = NativeReplacement.Bytes(ByteArray(5)))),
+            listOf(edit.copy(before = byteArrayOf(), replacement = NativeReplacement.Bytes(byteArrayOf()))),
         ).forEach { edits ->
             assertFailsWith<PatchException> { PremiumNativePatch.applyBuild(original, build.copy(edits = edits)) }
         }
+    }
+
+    @Test
+    fun `find shifted target using masked context`() {
+        val shifted = original.copyOf().also {
+            original.copyOfRange(8, 16).copyInto(it, 32)
+            it[8] = 0
+            it[39] = 0
+        }
+        val masked = edit.copy(pattern = edit.pattern.copy(mask = hex("ffffffffffffff00")))
+        val expectedShifted = shifted.copyOf().also { hex("00830091").copyInto(it, 32) }
+        val shiftedBuild = build.copy(originalSha256 = PremiumNativePatch.sha256(shifted),
+            patchedSha256 = PremiumNativePatch.sha256(expectedShifted), edits = listOf(masked))
+        assertContentEquals(expectedShifted, PremiumNativePatch.applyBuild(shifted, shiftedBuild))
+    }
+
+    @Test
+    fun `reject missing ambiguous and invalid patterns`() {
+        val duplicate = original.copyOf().also { original.copyOfRange(8, 16).copyInto(it, 32) }
+        val saved = duplicate.copyOf()
+        assertFailsWith<PatchException> {
+            PremiumNativePatch.applyBuild(duplicate, build.copy(originalSha256 = PremiumNativePatch.sha256(duplicate)))
+        }
+        assertContentEquals(saved, duplicate)
+        listOf(
+            NativePattern(hex("ffffffff")),
+            NativePattern(byteArrayOf()),
+            NativePattern(edit.pattern.bytes, byteArrayOf()),
+            NativePattern(edit.pattern.bytes, ByteArray(edit.pattern.bytes.size)),
+            NativePattern(ByteArray(original.size + 1)),
+        ).forEach { pattern ->
+            assertFailsWith<PatchException> {
+                PremiumNativePatch.applyBuild(original, build.copy(edits = listOf(edit.copy(pattern = pattern))))
+            }
+        }
+    }
+
+    @Test
+    fun `resolve branch source and destination from patterns`() {
+        val branch = edit.copy(replacement = NativeReplacement.BranchLink(
+            NativePattern(original.copyOfRange(32, 40)),
+        ))
+        // BL from 8 to 32: six ARM64 instructions forward.
+        val expectedBranch = original.copyOf().also { hex("06000094").copyInto(it, 8) }
+        val branchBuild = build.copy(patchedSha256 = PremiumNativePatch.sha256(expectedBranch), edits = listOf(branch))
+        assertContentEquals(expectedBranch, PremiumNativePatch.applyBuild(original, branchBuild))
+        assertContentEquals(hex("faffff97"), PremiumNativePatch.branchLink(32, 8))
+        listOf(NativePattern(hex("ffffffff")), NativePattern(original.copyOfRange(33, 41))).forEach { target ->
+            assertFailsWith<PatchException> {
+                PremiumNativePatch.applyBuild(original, branchBuild.copy(edits = listOf(
+                    branch.copy(replacement = NativeReplacement.BranchLink(target)),
+                )))
+            }
+        }
+        listOf(0 to 0x8000000, 0x8000004 to 0, 1 to 4, 4 to 1, -4 to 0).forEach { (from, to) ->
+            assertFailsWith<PatchException> { PremiumNativePatch.branchLink(from, to) }
+        }
+        assertContentEquals(hex("ffffff95"), PremiumNativePatch.branchLink(0, 0x7fffffc))
+        assertContentEquals(hex("00000096"), PremiumNativePatch.branchLink(0x8000000, 0))
     }
 
     @Test
@@ -87,7 +147,10 @@ class PremiumNativePatchTest {
         val patched = PremiumNativePatch.apply(library)
         assertEquals(profile.patchedSha256, PremiumNativePatch.sha256(patched))
         assertContentEquals(saved, library)
-        profile.edits.forEach { it.before.copyInto(patched, it.offset) }
+        profile.edits.forEach {
+            val offset = it.pattern.find(library, it.name) + it.offset
+            it.before.copyInto(patched, offset)
+        }
         assertContentEquals(library, patched)
     }
 }

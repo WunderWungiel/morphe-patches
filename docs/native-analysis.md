@@ -47,3 +47,13 @@ Desktop 1.19.1 discovered the bundle and successfully merged, patched and signed
 These checks establish that the local build and patch application work. They do not establish successful device startup, message API access, message sending, FCM delivery or Manager execution. Those require an authenticated device and working backend.
 
 The original archive and analysis scratch files were removed after validation. Build tools are cached under ignored `.cache/`; app signing material is retained under ignored `.local/signing/`. No original app implementation is committed into this repository.
+
+## Signature-based target detection
+
+`PremiumNativePatch.kt` now locates edits by unique masked instruction signatures rather than storing absolute patch offsets. The offsets in the table above remain the reference locations for the analyzed original. Compatibility and exact original/output SHA-256 checks are retained; no additional app version is advertised.
+
+Signatures mask ARM64 B/BL and B.cond displacements while retaining their opcode/condition bits. The premium capability predicate uses 64 bytes. The inverse premium predicate and billing predicate each use 96 bytes: their first 64 bytes become identical when branch displacements are masked. The capability merge uses 64 bytes of caller context, with the replaced call 24 bytes into that context. The `Set.add` destination uses 96 bytes because its first 64 bytes also match other functions. Each complete masked signature must match exactly once.
+
+The replacement call is encoded from the detected source and destination, with instruction alignment and signed branch-range validation. This still relies on the analyzed ELF mapping described above. All signatures, expected instruction bytes and replacements are resolved against the unchanged original before creating a patched copy. The expected full output hash remains the same as the original offset-based implementation.
+
+Validation on 2026-10-27: `EDUVULCAN_TEST_XAPK=/path/to/original.xapk ./gradlew build --no-daemon` passed all ten tests, including integration against the original hash listed above. The integration check confirmed the unchanged expected output hash and preservation of every byte outside the four edits. Synthetic cases additionally covered shifted targets, masked context, missing/duplicate/invalid signatures, and forward/backward ARM64 branches with alignment and range checks. Device behavior has not been revalidated.

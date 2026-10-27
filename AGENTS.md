@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This repository builds personal-use eduVULCAN patches for Morphe. The Kotlin implementation lives in `patches/src/main/kotlin/pl/edu/patches/eduvulcan/`; independently analyzed native build profiles belong in its `builds/` directory. Catalog generation utilities live in `patches/src/main/kotlin/util/`. Tests mirror the package layout under `patches/src/test/kotlin/`. See `docs/` for native analysis and instructions for supporting another app version. `scripts/setup-tools.sh` fetches and verifies the pinned Morphe Desktop dependency.
+This repository builds personal-use eduVULCAN patches for Morphe. The Kotlin implementation lives in `patches/src/main/kotlin/pl/edu/patches/eduvulcan/`; native signatures and independently analyzed compatibility entries live together in `PremiumNativePatch.kt`. Catalog generation utilities live in `patches/src/main/kotlin/util/`. Tests mirror the package layout under `patches/src/test/kotlin/`. See `docs/` for native analysis and instructions for supporting another app version. `scripts/setup-tools.sh` fetches and verifies the pinned Morphe Desktop dependency.
 
 ## Build, Test, and Development Commands
 
@@ -15,7 +15,7 @@ Use JDK 27, Bash, curl, and sha256sum with the checked-in Gradle wrapper. Buildi
 
 ## Coding Style & Naming Conventions
 
-Follow Kotlin official style and `.editorconfig`: four spaces, UTF-8, LF endings, and a final newline; JSON and YAML use two spaces. Use PascalCase for classes and profile files, such as `NativeBuild.kt` and `EduVulcan260800.kt`, and camelCase for functions and properties. No standalone formatter or linter is currently configured.
+Follow Kotlin official style and `.editorconfig`: four spaces, UTF-8, LF endings, and a final newline; JSON and YAML use two spaces. Use PascalCase for classes and files, such as `NativeBuild.kt` and `NativePattern.kt`, and camelCase for functions and properties. No standalone formatter or linter is currently configured.
 
 ## Testing Guidelines
 
