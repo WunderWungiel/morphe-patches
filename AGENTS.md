@@ -23,7 +23,7 @@ Tests use Kotlin Test with JUnit 5. Name test classes `*Test` and use descriptiv
 
 ## Commit & Pull Request Guidelines
 
-The initial commit uses `feat:`. Follow the configured Conventional Commits release rules: `feat:` produces minor releases; `fix:` and `bump:` produce patch releases. Documentation and `chore:` changes do not trigger releases. In PRs, describe the behavior changed, supported builds affected, validation performed, and any relevant issue. CI must pass `./gradlew build --no-daemon`.
+Follow the configured Conventional Commits release rules: `feat:` produces minor releases; `fix:` and `bump:` produce patch releases. Documentation and `chore:` changes do not trigger releases. In PRs, describe the behavior changed, supported builds affected, validation performed, and any relevant issue. CI must pass `./gradlew build --no-daemon`.
 
 ## Compatibility & Private Materials
 

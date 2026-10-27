@@ -23,22 +23,18 @@ fun main(args: Array<String>) {
 
 @Suppress("DEPRECATION")
 private fun generatePatchList(version: String, patches: Set<Patch<*>>, listJson: File) {
-
     val patchesMap = patches.sortedBy { it.name }.map { patch ->
         JsonPatch(
             name = patch.name!!,
             description = patch.description,
             default = patch.default,
             category = patch.category,
-            // Map each Compatibility to a JsonCompatibility object with full metadata.
-            // Patches with null compatiblePackages are universal (apply to any app).
             compatiblePackages = patch.compatibility?.map { compat ->
                 JsonCompatibility(
                     packageName = compat.packageName!!,
                     name = compat.name,
                     description = compat.description,
                     apkFileType = compat.apkFileType?.name,
-                    // Format as #RRGGBB string for readability; null if not set
                     appIconColor = compat.appIconColor?.let { "#%06X".format(it) },
                     signatures = compat.signatures,
                     formFactor = compat.formFactor?.name,
@@ -112,19 +108,12 @@ private class JsonPatch(
 /** JSON representation of a compatible app entry, including name and per-version metadata. */
 @Suppress("unused")
 private class JsonCompatibility(
-    /** Android package name, e.g. com.google.android.youtube. */
     val packageName: String,
-    /** Human-readable app name declared in Compatibility, e.g. "YouTube". */
     val name: String?,
-    /** User-facing description of the app. */
     val description: String?,
-    /** Target unpatched app file type, e.g. APK, APKM. Null if not specified. */
     val apkFileType: String?,
-    /** App icon background color as #RRGGBB string, or null if not set. */
     val appIconColor: String?,
-    /** Valid SHA-256 signatures of the app. */
     val signatures: Set<String>?,
-    /** Device form factor of the app, e.g. MOBILE, TV. Null means all form factors. */
     val formFactor: String?,
     val targets: List<Target>,
 ) {
@@ -132,9 +121,7 @@ private class JsonCompatibility(
         val version: String?,
         val versionCodes: Map<String, Int>?,
         val isExperimental: Boolean,
-        /** Minimum device SDK version. Null means any SDK version. */
         val minSdk: Int?,
-        /** Optional user-facing note about this specific version. */
         val description: String?,
     )
 }
