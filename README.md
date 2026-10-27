@@ -1,4 +1,4 @@
-# eduVULCAN personal patches
+# WunderVULCAN
 
 Personal-use [Morphe](https://morphe.software) patches for eduVULCAN, under [LICENSE](LICENSE).
 
@@ -26,7 +26,7 @@ Requirements: JDK **27**, Bash, curl and sha256sum. The first build downloads de
 ./gradlew build
 ```
 
-The Desktop/Manager bundle is written to `patches/build/libs/eduvulcan-personal-patches-<version>.mpp`. Run `./gradlew generatePatchesList` to generate the catalog from the built bundle.
+The Desktop/Manager bundle is written to `patches/build/libs/WunderVULCAN-<version>.mpp`. Run `./gradlew generatePatchesList` to generate the catalog from the built bundle.
 
 Tests use synthetic fixtures. To also validate against an authorized original stored outside the repository:
 

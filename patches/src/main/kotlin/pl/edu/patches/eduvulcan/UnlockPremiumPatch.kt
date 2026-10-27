@@ -8,20 +8,20 @@ import app.morphe.patcher.patch.rawResourcePatch
 
 @Suppress("unused")
 val unlockPremiumPatch = rawResourcePatch(
-    name = "Unlock local premium features",
+    name = "Unlock premium",
     description = "Enable local premium capabilities, Messages, push display and widgets in the supported eduVULCAN builds.",
 ) {
     compatibleWith(Compatibility(
         packageName = "pl.edu.vulcan.hebe.ce",
         name = "eduVULCAN",
         apkFileType = ApkFileType.XAPK,
-        description = "Use the complete original ARM64 XAPK, including native libraries. A base APK alone is insufficient.",
+        description = null,
         targets = PremiumNativePatch.builds.groupBy { it.version }.map { (version, builds) ->
             AppTarget(
                 version = version,
                 versionCodes = builds.associate { it.abi to it.versionCode },
                 minSdk = builds.minOf { it.minSdk },
-                description = "Complete original ARM64 XAPK; the native library must match an analyzed build.",
+                description = null,
             )
         },
     ))

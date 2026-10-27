@@ -54,7 +54,7 @@ tasks.jar {
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true
     manifest.attributes(
-        "Name" to "eduVULCAN personal patches",
+        "Name" to "WunderVULCAN",
         "Description" to "Personal-use modifications under LICENSE",
         "Version" to project.version,
         "Patcher-Version" to "2.0.1",
@@ -92,7 +92,7 @@ val buildAndroid = tasks.register<Zip>("buildAndroid") {
     from(tasks.jar.map { zipTree(it.archiveFile) })
     from(layout.buildDirectory.dir("dex")) { include("classes*.dex") }
     destinationDirectory.set(layout.buildDirectory.dir("libs"))
-    archiveFileName.set("eduvulcan-personal-patches-${project.version}.mpp")
+    archiveFileName.set("WunderVULCAN-${project.version}.mpp")
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true
 }

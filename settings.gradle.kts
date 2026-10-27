@@ -5,5 +5,5 @@ pluginManagement {
     }
 }
 
-rootProject.name = "eduvulcan-personal-patches"
+rootProject.name = "WunderVULCAN"
 include(":patches")
