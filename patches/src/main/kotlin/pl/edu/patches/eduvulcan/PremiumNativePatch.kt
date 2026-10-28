@@ -1,8 +1,6 @@
 package pl.edu.patches.eduvulcan
 
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.SupportedAbi
-import java.security.MessageDigest
 
 internal object PremiumNativePatch {
     // Match bodies and caller context, masking branch displacements only.
@@ -91,6 +89,11 @@ internal object PremiumNativePatch {
             minSdk = 32,
             originalSha256 = "462b29716ace7bb6c6dde03ab01ec2bed5447df999d7d1f491164288f9140cce",
             patchedSha256 = "8f4fe8cdbb494a644fb3207e3e363436810befdb3b4232e7a2819611e94aafaa",
+            compatibleInputs = mapOf(
+                // AMOLED alone -> premium + AMOLED, with all other modifications rejected.
+                "5a7e414e6424e8ab48e85102529be500cc347848b97715cea8e50f9cd52d113d" to
+                    "1b48facda087d14cb6db0b0b9c566453f9ae8da2077266c3d2731a96a24be80d",
+            ),
             edits = listOf(
                 // x24 holds Dart NULL; true and false are objects at NULL+0x20 / NULL+0x30.
                 // Return before entering the frame, preserving SP and the return address.
@@ -112,60 +115,5 @@ internal object PremiumNativePatch {
         ),
     )
 
-    fun apply(original: ByteArray): ByteArray {
-        val digest = sha256(original)
-        val build = builds.singleOrNull { it.originalSha256 == digest }
-            ?: throw PatchException("Unsupported or already modified libapp.so (SHA-256: $digest). Select an original build listed in this patch's compatible versions.")
-        return applyBuild(original, build)
-    }
-
-    internal fun applyBuild(original: ByteArray, build: NativeBuild): ByteArray {
-        if (sha256(original) != build.originalSha256) {
-            throw PatchException("Native library does not match ${build.version} (${build.abi}).")
-        }
-        val occupied = mutableSetOf<Int>()
-        // Resolve and validate every edit against the original before creating a copy.
-        val resolved = build.edits.map { edit ->
-            val start = edit.pattern.find(original, edit.name)
-            val at = start.toLong() + edit.offset
-            if (edit.before.isEmpty() || edit.offset < 0 || at + edit.before.size > original.size) {
-                throw PatchException("Invalid native edit: ${edit.name}")
-            }
-            val offset = at.toInt()
-            val after = when (val replacement = edit.replacement) {
-                is NativeReplacement.Bytes -> replacement.bytes
-                is NativeReplacement.BranchLink -> branchLink(
-                    offset, replacement.target.find(original, "${edit.name} destination"),
-                )
-            }
-            if (edit.before.size != after.size ||
-                (offset until offset + edit.before.size).any { !occupied.add(it) }) {
-                throw PatchException("Invalid or overlapping native edit: ${edit.name}")
-            }
-            if (!original.copyOfRange(offset, offset + edit.before.size).contentEquals(edit.before)) {
-                throw PatchException("Native fingerprint mismatch: ${edit.name}")
-            }
-            offset to after
-        }
-        val patched = original.copyOf()
-        resolved.forEach { (offset, after) -> after.copyInto(patched, offset) }
-        if (sha256(patched) != build.patchedSha256) {
-            throw PatchException("Unexpected patched native hash for ${build.version}; no file was written.")
-        }
-        return patched
-    }
-
-    internal fun branchLink(from: Int, to: Int): ByteArray {
-        val displacement = to.toLong() - from
-        if (from < 0 || to < 0 || from % 4 != 0 || to % 4 != 0 ||
-            displacement < -0x8000000L || displacement > 0x7fffffcL) {
-            throw PatchException("Unaligned or out-of-range ARM64 branch")
-        }
-        // This analyzed build's executable ELF file offsets equal its virtual addresses.
-        val instruction = 0x94000000.toInt() or ((displacement shr 2).toInt() and 0x03ffffff)
-        return ByteArray(4) { (instruction ushr (it * 8)).toByte() }
-    }
-
-    internal fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
-        .digest(bytes).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    fun apply(original: ByteArray): ByteArray = NativePatcher.apply(original, builds)
 }

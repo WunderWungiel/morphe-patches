@@ -8,7 +8,9 @@ The patch enables local premium capabilities, Messages navigation and synchroniz
 | --- | --- | --- | --- |
 | eduVULCAN `26.08.00 (G)` (`pl.edu.vulcan.hebe.ce`) | `1017` | ARM64 | 12L / API 32+ |
 
-Only independently analyzed builds are supported. The patch verifies the original and patched native library hashes before writing.
+Only independently analyzed builds are supported. Both patches verify exact input and output native library hashes before writing.
+
+The optional **AMOLED dark theme** patch replaces dark backgrounds and surfaces with pure black. Home screen cards use the same slightly lighter gray (`#2a2835`) in normal and rearrangement modes to remain distinct from the black background. It is deselected by default and works independently of **Unlock premium**. Select it in Morphe, then enable dark mode in the app settings. Light mode, text, accents and the separate high contrast theme are preserved.
 
 ## Install
 

@@ -24,6 +24,8 @@ internal data class NativeBuild(
     val originalSha256: String,
     val patchedSha256: String,
     val edits: List<NativeEdit>,
+    /** Exact input -> output hashes when another independent patch has already run. */
+    val compatibleInputs: Map<String, String> = emptyMap(),
 )
 
 internal fun hex(value: String) = value.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
