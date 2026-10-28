@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/WunderWungiel/WunderVULCAN/compare/v1.0.1...v1.1.0) (2026-10-28)
+
+### Features
+
+* add optional AMOLED dark theme for eduVULCAN ([0afb170](https://github.com/WunderWungiel/WunderVULCAN/commit/0afb1703bb727e04e02f06a485c48137d79b3a85))
+
 ## [1.0.1](https://github.com/WunderWungiel/WunderVULCAN/compare/v1.0.0...v1.0.1) (2026-10-27)
 
 ### Bug Fixes

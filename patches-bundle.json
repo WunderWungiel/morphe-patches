@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-10-27T22:10:25",
-  "description": "## [1.0.1](https://github.com/WunderWungiel/WunderVULCAN/compare/v1.0.0...v1.0.1) (2026-10-27)\n\n### Bug Fixes\n\n* hide purchase menu entry in Unlock premium patch ([d4feb78](https://github.com/WunderWungiel/WunderVULCAN/commit/d4feb7882385b1ead0bae5516b540c354f5cc0de))",
-  "download_url": "https://github.com/WunderWungiel/WunderVULCAN/releases/download/v1.0.1/WunderVULCAN-1.0.1.mpp",
+  "created_at": "2026-10-28T14:35:53",
+  "description": "## [1.1.0](https://github.com/WunderWungiel/WunderVULCAN/compare/v1.0.1...v1.1.0) (2026-10-28)\n\n### Features\n\n* add optional AMOLED dark theme for eduVULCAN ([0afb170](https://github.com/WunderWungiel/WunderVULCAN/commit/0afb1703bb727e04e02f06a485c48137d79b3a85))",
+  "download_url": "https://github.com/WunderWungiel/WunderVULCAN/releases/download/v1.1.0/WunderVULCAN-1.1.0.mpp",
   "signature_download_url": "",
-  "version": "1.0.1"
+  "version": "1.1.0"
 }
