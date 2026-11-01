@@ -5,5 +5,5 @@ pluginManagement {
     }
 }
 
-rootProject.name = "WunderVULCAN"
+rootProject.name = "morphe-patches"
 include(":patches")

@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This repository builds personal-use eduVULCAN patches for Morphe. The Kotlin implementation lives in `patches/src/main/kotlin/pl/edu/patches/eduvulcan/`; native signatures and independently analyzed compatibility entries live in `PremiumNativePatch.kt` and `AmoledNativePatch.kt`, with shared validation in `NativePatcher.kt`. Catalog generation utilities live in `patches/src/main/kotlin/util/`. Tests mirror the package layout under `patches/src/test/kotlin/`. See `docs/` for native analysis and instructions for supporting another app version. `scripts/setup-tools.sh` fetches and verifies the pinned Morphe Desktop dependency.
+This repository builds Wunder's personal-use patches for Morphe. eduVULCAN is the first supported app; more will follow. The Kotlin implementation lives in `patches/src/main/kotlin/pl/edu/patches/eduvulcan/`; native signatures and independently analyzed compatibility entries live in `PremiumNativePatch.kt` and `AmoledNativePatch.kt`, with shared validation in `NativePatcher.kt`. Catalog generation utilities live in `patches/src/main/kotlin/util/`. Tests mirror the package layout under `patches/src/test/kotlin/`. See `docs/` for native analysis and instructions for supporting another app version. `scripts/setup-tools.sh` fetches and verifies the pinned Morphe Desktop dependency.
 
 ## Build, Test, and Development Commands
 

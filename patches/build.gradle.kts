@@ -54,8 +54,8 @@ tasks.jar {
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true
     manifest.attributes(
-        "Name" to "WunderVULCAN",
-        "Description" to "Personal-use modifications under LICENSE",
+        "Name" to "Wunder's patches",
+        "Description" to "Personal-use Morphe patches; see LICENSE for per-app terms",
         "Version" to project.version,
         "Patcher-Version" to "2.0.1",
         "Source" to providers.environmentVariable("GITHUB_REPOSITORY")
@@ -92,7 +92,7 @@ val buildAndroid = tasks.register<Zip>("buildAndroid") {
     from(tasks.jar.map { zipTree(it.archiveFile) })
     from(layout.buildDirectory.dir("dex")) { include("classes*.dex") }
     destinationDirectory.set(layout.buildDirectory.dir("libs"))
-    archiveFileName.set("WunderVULCAN-${project.version}.mpp")
+    archiveFileName.set("morphe-patches-${project.version}.mpp")
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true
 }

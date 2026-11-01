@@ -7,7 +7,7 @@
     "gradle-semantic-release-plugin": "^1.10.3",
     "semantic-release": "^25.0.9"
   },
-  "name": "wundervulcan",
+  "name": "morphe-patches",
   "private": true,
   "scripts": {
     "release": "semantic-release"

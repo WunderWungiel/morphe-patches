@@ -1,22 +1,37 @@
-# WunderVULCAN
+# Wunder's patches
 
-Personal-use [Morphe](https://morphe.software) patches for eduVULCAN, under [LICENSE](LICENSE).
+Personal-use [Morphe](https://morphe.software) patches. Each app's patches are published under its own LICENSE in [LICENSE](LICENSE).
 
-The patch enables local premium capabilities, Messages navigation and synchronization, push display and widgets, and removes premium tap interception and billing locks. It also hides the “Zakup dostępu do usługi rozszerzonej” purchase menu entry and billing-related support prompts that share its visibility check. Message API access and remote push delivery still depend on the account and backend.
+> Patches for 1 app. Add the bundle in Morphe Manager (see [Install](#install)).
+
+## Patches list
+
+| App | Package | Patches |
+| --- | --- | --- |
+| [eduVULCAN](#eduvulcan) | `pl.edu.vulcan.hebe.ce` | 2 |
+
+## Full list
+
+### eduVULCAN
+
+LICENSE: [pl.edu.vulcan.hebe.ce.md](LICENSE)
 
 | Supported app | Version code | ABI | Android |
 | --- | --- | --- | --- |
-| eduVULCAN `26.08.00 (G)` (`pl.edu.vulcan.hebe.ce`) | `1017` | ARM64 | 12L / API 32+ |
+| eduVULCAN `26.08.00 (G)` | `1017` | ARM64 | 12L / API 32+ |
 
 Only independently analyzed builds are supported. Both patches verify exact input and output native library hashes before writing.
 
-The optional **AMOLED dark theme** patch replaces dark backgrounds and surfaces with pure black. Home screen cards use the same slightly lighter gray (`#2a2835`) in normal and rearrangement modes to remain distinct from the black background. It is deselected by default and works independently of **Unlock premium**. Select it in Morphe, then enable dark mode in the app settings. Light mode, text, accents and the separate high contrast theme are preserved.
+| Patch | Description |
+| --- | --- |
+| Unlock premium | Enables local premium capabilities, Messages navigation and synchronization, push display and widgets. Removes premium tap interception and billing locks. Hides the “Zakup dostępu do usługi rozszerzonej” purchase menu entry and billing-related support prompts that share its visibility check. Message API access and remote push delivery still depend on the account and backend. |
+| AMOLED dark theme | Replaces dark backgrounds and surfaces with pure black. Home screen cards use a slightly lighter gray (`#2a2835`) in normal and rearrangement modes to stay distinct. Deselected by default and independent of Unlock premium. Enable dark mode in the app settings after patching. Preserves light mode, text, accents and the high contrast theme. |
 
 ## Install
 
 Download the `.mpp` bundle from your repository's releases and import it in Morphe Manager through **Sources → + → Local**. For automatic bundle updates, see [source setup](docs/releases.md).
 
-Select the complete original **ARM64 XAPK**, including its native split. The base APK alone is insufficient. Manager can help search for the declared app version; if it cannot find the exact build, select your lawfully acquired original from storage.
+For eduVULCAN, select the complete original **ARM64 XAPK**, including its native split. The base APK alone is insufficient. Manager can help search for the declared app version; if it cannot find the exact build, select your lawfully acquired original from storage.
 
 Keep the same app signing key for subsequent updates. Manager manages its own signing key for apps patched on the phone.
 
@@ -28,9 +43,9 @@ Requirements: JDK **27**, Bash, curl and sha256sum. The first build downloads de
 ./gradlew build
 ```
 
-The Desktop/Manager bundle is written to `patches/build/libs/WunderVULCAN-<version>.mpp`. Run `./gradlew generatePatchesList` to generate the catalog from the built bundle.
+The Desktop/Manager bundle is written to `patches/build/libs/morphe-patches-<version>.mpp`. Run `./gradlew generatePatchesList` to generate the catalog from the built bundle.
 
-Tests use synthetic fixtures. To also validate against an authorized original stored outside the repository:
+Tests use synthetic fixtures. To also validate against an authorized eduVULCAN original stored outside the repository:
 
 ```sh
 EDUVULCAN_TEST_XAPK=/absolute/path/to/original.xapk ./gradlew test --rerun-tasks
@@ -46,4 +61,4 @@ Device startup, messaging, FCM delivery and Manager execution still require devi
 
 Keep app archives and signed outputs outside the repository. Private signing material belongs in ignored `.local/signing/`; preserve both the keystore and its password.
 
-[LICENSE](LICENSE) and [NOTICE](NOTICE) retain upstream notices. They do not expand the personal-use permission in [LICENSE](LICENSE).
+[LICENSE](LICENSE) and [NOTICE](NOTICE) retain upstream notices. They do not expand the personal-use permission in each app's LICENSE under [LICENSE](LICENSE).

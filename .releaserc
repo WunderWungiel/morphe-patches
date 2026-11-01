@@ -8,7 +8,7 @@
     ["@MorpheApp/changelog", {
       "releaseJson": {
         "path": "patches-bundle.json",
-        "downloadUrlTemplate": "https://github.com/${owner}/${repo}/releases/download/v${version}/WunderVULCAN-${version}.mpp",
+        "downloadUrlTemplate": "https://github.com/${owner}/${repo}/releases/download/v${version}/morphe-patches-${version}.mpp",
         "signatureUrlTemplate": ""
       }
     }],
@@ -21,7 +21,7 @@
       "message": "chore: Release v${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
     }],
     ["@semantic-release/github", {
-      "assets": [{"path": "patches/build/libs/WunderVULCAN-*.mpp"}],
+      "assets": [{"path": "patches/build/libs/morphe-patches-*.mpp"}],
       "successComment": false,
       "failComment": false
     }]
