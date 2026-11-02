@@ -1,3 +1,9 @@
+## [1.2.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.2.0...v1.2.1) (2026-11-02)
+
+### Bug Fixes
+
+* remove app archive format preferences ([d816b09](https://github.com/WunderWungiel/morphe-patches/commit/d816b090113eaec5c870bd9b94714f39c0c42da9))
+
 ## [1.2.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.1.0...v1.2.0) (2026-11-02)
 
 ### Features
