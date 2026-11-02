@@ -17,6 +17,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.*
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 import io.github.wunderwungiel.patches.shared.native.NativePatcher
 import io.github.wunderwungiel.patches.util.AppArchive
 import java.io.ByteArrayInputStream
@@ -30,6 +31,7 @@ class XianyuPatchTest {
     fun `both features share one hidden signing compatibility dependency`() {
         assertTrue(signingCompatibilityPatch in guestSearchPatch.dependencies)
         assertTrue(signingCompatibilityPatch in guestSharingPatch.dependencies)
+        assertTrue(signingCompatibilityPatch in allowScreenshotsPatch.dependencies)
         assertNull(signingCompatibilityPatch.name)
         val runtime = javaClass.getResourceAsStream("/extensions/xianyu/runtime.rve")!!.use { it.readBytes() }
         val classes = DexBackedDexFile.fromInputStream(Opcodes.getDefault(), ByteArrayInputStream(runtime)).classes
@@ -45,7 +47,7 @@ class XianyuPatchTest {
 
     @Test
     fun `patches are non-experimental selected by default and restricted to the analyzed ARM64 build`() {
-        listOf(guestSearchPatch, guestSharingPatch).forEach { patch ->
+        listOf(guestSearchPatch, guestSharingPatch, allowScreenshotsPatch).forEach { patch ->
             assertTrue(patch.default)
             val compatibility = patch.compatibility!!.single()
             assertEquals("com.taobao.idlefish", compatibility.packageName)
@@ -124,6 +126,70 @@ class XianyuPatchTest {
     }
 
     @Test
+    fun `screenshots nop only the secure flag call and silence the detector`() {
+        val classes = screenshotFixture()
+        val before = classes.mapValues { (_, c) -> c.methods.associate { it.name to it.implementation!!.instructions.toList() } }
+        ScreenshotEdits.apply { classes.getValue(it) }
+        ScreenshotEdits.secureSites.values.flatten().forEach { site ->
+            val old = before.getValue(site.type).getValue(site.name)
+            val now = classes.getValue(site.type).methods.single { it.name == site.name }.implementation!!.instructions
+            assertEquals(old.size, now.size)
+            assertEquals(Opcode.NOP, now[1].opcode)
+            assertEquals(old[0], now[0])
+            assertEquals(old.drop(2), now.drop(2))
+        }
+        val callback = classes.getValue(ScreenshotEdits.callbackClass).methods.single().implementation!!.instructions
+        val original = before.getValue(ScreenshotEdits.callbackClass).getValue("onScreenshotCreated")
+        assertEquals(Opcode.RETURN_VOID, callback[0].opcode)
+        assertEquals(original, callback.drop(1))
+        assertEquals(11, ScreenshotEdits.secureSites.values.sumOf { it.size })
+    }
+
+    @Test
+    fun `screenshots reject modified targets before changing any class`() {
+        for (variant in listOf("literal", "register", "missing", "callback", "patched")) {
+            val classes = screenshotFixture(variant)
+            val before = classes.mapValues { (_, c) -> c.methods.map { it.implementation?.instructions?.toList() } }
+            assertFailsWith<PatchException> { ScreenshotEdits.apply { classes.getValue(it) } }
+            assertEquals(before, classes.mapValues { (_, c) -> c.methods.map { it.implementation?.instructions?.toList() } })
+        }
+        val classes = screenshotFixture()
+        ScreenshotEdits.apply { classes.getValue(it) }
+        assertFailsWith<PatchException> { ScreenshotEdits.apply { classes.getValue(it) } }
+    }
+
+    private fun screenshotFixture(variant: String = ""): Map<String, MutableClass> {
+        val window = ImmutableMethodReference("Landroid/view/Window;", "addFlags", listOf("I"), "V")
+        val result = LinkedHashMap<String, MutableClass>()
+        var first = true
+        ScreenshotEdits.secureSites.values.flatten().forEach { site ->
+            val bad = first
+            first = false
+            val flag = if (variant == "literal" && bad) 0x1000 else 0x2000
+            val flagRegister = if (variant == "register" && bad) 1 else 0
+            val body = mutableListOf<com.android.tools.smali.dexlib2.iface.instruction.Instruction>(
+                ImmutableInstruction21s(Opcode.CONST_16, flagRegister, flag),
+                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 1, 0, 0, 0, 0, window),
+                ImmutableInstruction10x(Opcode.RETURN_VOID),
+            )
+            if (variant == "patched" && bad) body[1] = ImmutableInstruction10x(Opcode.NOP)
+            val name = if (variant == "missing" && bad) "renamed" else site.name
+            val method = ImmutableMethod(site.type, name, site.parameters.map { ImmutableMethodParameter(it, emptySet(), null) },
+                "V", 1, emptySet(), emptySet(), ImmutableMethodImplementation(site.registers, body, emptyList(), emptyList()))
+            result[site.type] = mutableClass(site.type, listOf(method))
+        }
+        val runnable = if (variant == "callback") "Lother;" else "Lcom/taobao/idlefish/init/fishlog/ScreenshotCaptureInit\$1\$1;"
+        val callback = ImmutableMethod(ScreenshotEdits.callbackClass, "onScreenshotCreated",
+            listOf(ImmutableMethodParameter("Ljava/lang/String;", emptySet(), null)), "V", 1, emptySet(), emptySet(),
+            ImmutableMethodImplementation(5, listOf(
+                ImmutableInstruction21c(Opcode.NEW_INSTANCE, 0, ImmutableTypeReference(runnable)),
+                ImmutableInstruction10x(Opcode.RETURN_VOID),
+            ), emptyList(), emptyList()))
+        result[ScreenshotEdits.callbackClass] = mutableClass(ScreenshotEdits.callbackClass, listOf(callback))
+        return result
+    }
+
+    @Test
     fun `integration - verify both edits against the authorized external original`() {
         val path = System.getProperty("xianyu.test.archive")
         assumeTrue(!path.isNullOrBlank(), "Set XIANYU_TEST_ARCHIVE to an authorized external original")
@@ -154,6 +220,12 @@ class XianyuPatchTest {
             val activity = MutableClass(classes.single { it.type == GuestSharingEdits.activityClass })
             GuestSharingEdits.apply(route)
             assertEquals(GuestSharingEdits.originalUrls, urls(route))
+            ScreenshotEdits.dexSha256.forEach { (name, hash) -> assertEquals(hash, NativePatcher.sha256(archive.read(name))) }
+            val screenshotClasses = ScreenshotEdits.dexSha256.keys.flatMap { name ->
+                DexBackedDexFile.fromInputStream(Opcodes.getDefault(), ByteArrayInputStream(archive.read(name))).classes
+            }.associate { it.type to MutableClass(it) }
+            ScreenshotEdits.apply { screenshotClasses.getValue(it) }
+            assertFailsWith<PatchException> { ScreenshotEdits.apply { screenshotClasses.getValue(it) } }
             val library = archive.read("lib/arm64-v8a/libapp.so")
             val patched = SearchLoginNativePatch.apply(library)
             assertEquals(XianyuBuild.searchNativeSha256, NativePatcher.sha256(patched))

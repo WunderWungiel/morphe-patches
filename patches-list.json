@@ -53,7 +53,36 @@
               },
               "isExperimental": false,
               "minSdk": 21,
-              "description": "Scoped signing compatibility, guest search, and local item link sharing."
+              "description": "Scoped signing compatibility, guest search, local item link sharing, and screenshots."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Allow screenshots",
+      "description": "Allow screenshots on Xianyu login, payment, QR-code and mini-app screens and disable the screenshot feedback popup and upload, with scoped SecurityGuard signing compatibility.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.taobao.idlefish",
+          "name": "Xianyu",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.28.86.1",
+              "versionCodes": {
+                "ARM64_V8A": 529
+              },
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": "Scoped signing compatibility, guest search, local item link sharing, and screenshots."
             }
           ]
         }
@@ -82,7 +111,7 @@
               },
               "isExperimental": false,
               "minSdk": 21,
-              "description": "Scoped signing compatibility, guest search, and local item link sharing."
+              "description": "Scoped signing compatibility, guest search, local item link sharing, and screenshots."
             }
           ]
         }

@@ -9,7 +9,7 @@ Personal-use [Morphe](https://morphe.software) patches. Each app's patches are p
 | App | Package | Patches |
 | --- | --- | --- |
 | [eduVULCAN](#eduvulcan) | `pl.edu.vulcan.hebe.ce` | 2 |
-| [Xianyu](#xianyu) | `com.taobao.idlefish` | 2 |
+| [Xianyu](#xianyu) | `com.taobao.idlefish` | 3 |
 
 ## Full list
 
@@ -36,14 +36,15 @@ LICENSE: [com.taobao.idlefish.md](LICENSE). Included in the same personal-use re
 | --- | --- | --- | --- |
 | Xianyu `7.28.86.1` | `529` | ARM64 | 5.0 / API 21+ |
 
-Both patches are non-experimental and selected by default. Automated checks against the original APKM and an independently supplied XAPK pass. A scoped SecurityGuard compatibility dependency fixes the reproduced Mtop AppKey/signing failure after re-signing; the combined Desktop build loads home products and guest search results on the test device. The replacement item-sharing flow opens the native Android share sheet with a locally generated Goofish URL; two real products and the native Copy Link action passed device checks. A fresh Manager-generated build still needs separate validation.
+All patches are non-experimental and selected by default. Automated checks against the original APKM and an independently supplied XAPK pass. A scoped SecurityGuard compatibility dependency fixes the reproduced Mtop AppKey/signing failure after re-signing; the combined Desktop build loads home products and guest search results on the test device. The replacement item-sharing flow opens the native Android share sheet with a locally generated Goofish URL; two real products and the native Copy Link action passed device checks. A fresh Manager-generated build still needs separate validation.
 
 | Patch | Description |
 | --- | --- |
 | Allow guest link sharing | Intercepts recognized item shares and opens Android’s native share sheet with a locally generated `https://www.goofish.com/item?id=…` link. Other share types retain their original behavior. |
+| Allow screenshots | Removes `FLAG_SECURE` from the 11 verified `Window.addFlags` sites (login, Alipay payment/password, mini-app container, meet and rental QR pages) and silences Xianyu's screenshot detector, so no feedback popup or screenshot-info upload follows a capture. Verifies the original `classes`, `classes2`, `classes3`, `classes8` and `classes9` DEX hashes. Dynamically loaded content and web-view JavaScript screenshot events are not covered. |
 | Suppress search login popup | Skips the dedicated delayed extra-login callback from search activity and suggestions. Preserves explicit login, account state, and Mtop signing. Does not remove the separate AI-search authentication gate. |
 
-Select the complete original app containing its ARM64 native libraries and enable the desired patches together in one pass. Both depend on the same hidden signing compatibility patch, which verifies the original initialization DEX and two SDK security images. Its app-local identity archive contains public signing metadata and images copied from that input; the release bundle contains no original APK or security images. The sharing patch also checks its original DEX and native hashes; the search patch verifies original native signatures and the expected output hash. See [analysis and validation](docs/xianyu-analysis.md) for scope, controls, and remaining checks.
+Select the complete original app containing its ARM64 native libraries and enable the desired patches together in one pass. All depend on the same hidden signing compatibility patch, which verifies the original initialization DEX and two SDK security images. Its app-local identity archive contains public signing metadata and images copied from that input; the release bundle contains no original APK or security images. The sharing patch also checks its original DEX and native hashes; the search patch verifies original native signatures and the expected output hash. See [analysis and validation](docs/xianyu-analysis.md) for scope, controls, and remaining checks.
 
 ## Install
 

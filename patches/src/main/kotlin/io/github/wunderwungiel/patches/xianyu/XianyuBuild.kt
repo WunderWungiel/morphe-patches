@@ -22,7 +22,7 @@ internal object XianyuBuild {
             versionCodes = mapOf(SupportedAbi.ARM64_V8A to versionCode),
             minSdk = 21,
             isExperimental = false,
-            description = "Scoped signing compatibility, guest search, and local item link sharing.",
+            description = "Scoped signing compatibility, guest search, local item link sharing, and screenshots.",
         )),
     )
 
