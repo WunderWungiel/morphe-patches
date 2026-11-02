@@ -2,7 +2,7 @@
 
 **Resume note (2026-11-01):** current device findings, authorization, artifacts, and next steps are in [the session handoff](xianyu-session-handoff.md). Read it before resuming; some baseline questions below have since been answered.
 
-Status (2026-11-02): two experimental, independently selectable patches are included in the normal bundle/catalog. They share a scoped SecurityGuard compatibility dependency. Synthetic/original-archive checks and all three Desktop patch selections pass; the combined build loads home products and guest search results. Sharing acceptance is incomplete: one attempt opened login and a later product showed a share panel; reliable link copying needs an isolated check. See [the analysis record](xianyu-analysis.md) and the handoff for current device/control results. Apply desired patches together to the complete original APKM; incremental patching of already processed APKs is intentionally rejected by the original-Dex guard.
+Status (2026-11-02): two experimental, independently selectable patches are included in the normal bundle/catalog. They share a scoped SecurityGuard compatibility dependency. Synthetic/original-archive checks and all three Desktop patch selections pass; the combined build loads home products and guest search results. Sharing acceptance is incomplete: one attempt opened login and a later product showed a share panel; reliable link copying needs an isolated check. See [the analysis record](xianyu-analysis.md) and the handoff for current device/control results. Apply desired patches together to the complete original app containing the analyzed ARM64 libraries; incremental patching of already processed APKs is intentionally rejected by the original-Dex guard.
 
 ## Intended behavior
 

@@ -184,3 +184,9 @@ The main thread accumulated approximately 10 seconds of CPU time during the focu
 Direct thread dumps and profiling were rejected by Android because the installed release is neither debuggable nor shell-profileable. A system bug report supplied the ANR traces; only the relevant app trace was extracted for analysis. Raw device reports remain in ignored `.work/xianyu/` and must not be committed.
 
 Prepared diagnostic controls include the merged no-op APK, search-only/share-only/combined APKs, and an independently re-signed seven-APK split installation retaining the original layout. All use the same existing desktop test key. Installing them over the current Manager-signed APK requires either Manager's signing key or explicit authorization to uninstall/reinstall Xianyu, which removes its local data. That choice is pending; no uninstall or data reset has been performed. The merged and split controls will distinguish packaging/layout changes from re-signing and feature changes before choosing a compatibility fix.
+
+## Alternate archive integration validation (2026-11-02)
+
+The owner supplied `~/Downloads/xianyu-7-28-86-1.xapk`, SHA-256 `a6241363bb03efee4e9262fba7360ec62eb110b91532581a4ccb09f67473d7ef`. Running `XIANYU_TEST_ARCHIVE=/home/wunderwungiel/Downloads/xianyu-7-28-86-1.xapk ./gradlew test --tests pl.edu.patches.xianyu.XianyuPatchTest --no-daemon` passed all seven Xianyu tests, including the external-original integration check.
+
+The XAPK contains the expected initialization DEX, sharing DEX, SDK security images and ARM64 `libapp.so`; all existing input hashes, edit checks and native output hash checks pass unchanged. The fixture loader locates entries inside APK modules without requiring the original APKM's split filenames. This validates the required patch inputs from this XAPK; it does not constitute a full Morphe merge/patch/sign run or device validation of this archive.

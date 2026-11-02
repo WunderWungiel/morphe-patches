@@ -49,7 +49,7 @@ Normal home tiles read `ColorGuide.field_d3`, confirmed in `HomeworkTile` at `0x
 
 The rearrangement decoration reads `ColorGuide.field_db` at `0xbbabcc` and copies its RGB channels into the card fill. `_buildReorderableContent` constructs this decoration only while rearranging; the normal path at `0xbbadb8` supplies no such decoration. The constructor sources `field_db` from its `fp-0x40` local, corresponding to the modern caller’s `SP+0xe0` / `fp-0xe0` value. Its dark initializer at `0xfb6934` now loads the same `#2a2835` pool entry into x3. Normal and rearrangement cards therefore share their dark surface color; each retains its original light initializer. The working home background edit at `0xfb68d4` is unchanged.
 
-The new hashes in the reference table cover all eleven edits. Earlier AMOLED outputs are not registered as acceptable inputs: apply the updated bundle to the original XAPK.
+The new hashes in the reference table cover all eleven edits. Earlier AMOLED outputs are not registered as acceptable inputs: apply the updated bundle to the complete original app.
 
 ## Composition and validation
 

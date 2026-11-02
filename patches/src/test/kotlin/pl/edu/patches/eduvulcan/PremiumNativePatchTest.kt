@@ -3,10 +3,7 @@ package pl.edu.patches.eduvulcan
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.SupportedAbi
 import org.junit.jupiter.api.Assumptions.assumeTrue
-import java.io.ByteArrayInputStream
-import java.io.File
-import java.util.zip.ZipFile
-import java.util.zip.ZipInputStream
+import util.AppArchive
 import kotlin.test.*
 
 class PremiumNativePatchTest {
@@ -121,7 +118,9 @@ class PremiumNativePatchTest {
 
     @Test
     fun `declared compatibility matches registered builds`() {
-        val targets = unlockPremiumPatch.compatibility!!.single().targets
+        val compatibility = unlockPremiumPatch.compatibility!!.single()
+        assertNull(compatibility.apkFileType)
+        val targets = compatibility.targets
         assertEquals(PremiumNativePatch.builds.map { it.version }.distinct(), targets.map { it.version })
         PremiumNativePatch.builds.forEach { profile ->
             assertEquals(profile.versionCode, targets.single { it.version == profile.version }.versionCodes!![profile.abi])
@@ -131,17 +130,9 @@ class PremiumNativePatchTest {
 
     @Test
     fun `integration - patch an externally supplied authorized original`() {
-        val path = System.getProperty("eduvulcan.test.xapk")
-        assumeTrue(!path.isNullOrBlank(), "Set EDUVULCAN_TEST_XAPK to a lawfully acquired XAPK outside this repository")
-        val library = ZipFile(File(path!!)).use { xapk ->
-            xapk.entries().asSequence().filter { it.name.endsWith(".apk") }.firstNotNullOf { entry ->
-                val split = xapk.getInputStream(entry).use { it.readBytes() }
-                ZipInputStream(ByteArrayInputStream(split)).use { apk ->
-                    generateSequence { apk.nextEntry }.firstOrNull { it.name == "lib/arm64-v8a/libapp.so" }
-                        ?.let { apk.readBytes() }
-                }
-            }
-        }
+        val path = System.getProperty("eduvulcan.test.archive")
+        assumeTrue(!path.isNullOrBlank(), "Set EDUVULCAN_TEST_ARCHIVE to a lawfully acquired original outside this repository")
+        val library = AppArchive(path!!).use { it.read("lib/arm64-v8a/libapp.so") }
         val profile = PremiumNativePatch.builds.single { it.originalSha256 == NativePatcher.sha256(library) }
         val saved = library.copyOf()
         val patched = PremiumNativePatch.apply(library)

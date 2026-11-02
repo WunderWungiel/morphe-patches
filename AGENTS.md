@@ -11,7 +11,7 @@ Use JDK 27, Bash, curl, and sha256sum with the checked-in Gradle wrapper. Buildi
 - `./gradlew build` — compile, run tests, and package the Desktop/Manager bundle in `patches/build/libs/` as an `.mpp` file.
 - `./gradlew test` — run the automated test suite.
 - `./gradlew generatePatchesList` — build the bundle and generate `patches-list.json`.
-- `EDUVULCAN_TEST_XAPK=/absolute/path/to/original.xapk ./gradlew test --rerun-tasks` — additionally run native integration validation against an authorized external archive.
+- `EDUVULCAN_TEST_ARCHIVE=/absolute/path/to/original.apk ./gradlew test --rerun-tasks` — additionally run native integration validation against an authorized external archive.
 
 ## Coding Style & Naming Conventions
 

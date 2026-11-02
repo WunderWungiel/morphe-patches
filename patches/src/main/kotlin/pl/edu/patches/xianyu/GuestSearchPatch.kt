@@ -16,7 +16,7 @@ val guestSearchPatch = rawResourcePatch(
         XianyuBuild.validate(packageMetadata)
         val library = get("lib/arm64-v8a/libapp.so")
         if (!library.isFile) {
-            throw PatchException("Select the complete analyzed ARM64 Xianyu APKM, including its native split.")
+            throw PatchException("ARM64 libapp.so is missing. Select the complete analyzed Xianyu build containing the ARM64 native libraries.")
         }
         library.writeBytes(SearchLoginNativePatch.apply(library.readBytes()))
     }

@@ -1,7 +1,6 @@
 package pl.edu.patches.xianyu
 
 import app.morphe.patcher.PackageMetadata
-import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
@@ -18,7 +17,6 @@ internal object XianyuBuild {
     val compatibility = Compatibility(
         packageName = packageName,
         name = "Xianyu",
-        apkFileType = ApkFileType.APKM,
         targets = listOf(AppTarget(
             version = version,
             versionCodes = mapOf(SupportedAbi.ARM64_V8A to versionCode),

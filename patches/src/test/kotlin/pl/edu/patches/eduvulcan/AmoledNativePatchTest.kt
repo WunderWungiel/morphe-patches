@@ -2,10 +2,7 @@ package pl.edu.patches.eduvulcan
 
 import app.morphe.patcher.patch.PatchException
 import org.junit.jupiter.api.Assumptions.assumeTrue
-import java.io.ByteArrayInputStream
-import java.io.File
-import java.util.zip.ZipFile
-import java.util.zip.ZipInputStream
+import util.AppArchive
 import kotlin.test.*
 
 class AmoledNativePatchTest {
@@ -16,6 +13,7 @@ class AmoledNativePatchTest {
         assertTrue(unlockPremiumPatch.default)
         assertTrue(amoledThemePatch.dependencies.isEmpty())
         val compatibility = amoledThemePatch.compatibility!!.single()
+        assertNull(compatibility.apkFileType)
         assertEquals("pl.edu.vulcan.hebe.ce", compatibility.packageName)
         assertEquals(AmoledNativePatch.builds.map { it.version }.distinct(), compatibility.targets.map { it.version })
         AmoledNativePatch.builds.forEach { build ->
@@ -56,16 +54,9 @@ class AmoledNativePatchTest {
 
     @Test
     fun `integration - AMOLED alone and with premium in either order`() {
-        val path = System.getProperty("eduvulcan.test.xapk")
-        assumeTrue(!path.isNullOrBlank(), "Set EDUVULCAN_TEST_XAPK to a lawfully acquired external XAPK")
-        val original = ZipFile(File(path!!)).use { xapk ->
-            xapk.entries().asSequence().filter { it.name.endsWith(".apk") }.firstNotNullOf { entry ->
-                ZipInputStream(ByteArrayInputStream(xapk.getInputStream(entry).use { it.readBytes() })).use { apk ->
-                    generateSequence { apk.nextEntry }.firstOrNull { it.name == "lib/arm64-v8a/libapp.so" }
-                        ?.let { apk.readBytes() }
-                }
-            }
-        }
+        val path = System.getProperty("eduvulcan.test.archive")
+        assumeTrue(!path.isNullOrBlank(), "Set EDUVULCAN_TEST_ARCHIVE to a lawfully acquired external original")
+        val original = AppArchive(path!!).use { it.read("lib/arm64-v8a/libapp.so") }
         val saved = original.copyOf()
         val profile = AmoledNativePatch.builds.single { it.originalSha256 == NativePatcher.sha256(original) }
         val premiumProfile = PremiumNativePatch.builds.single { it.originalSha256 == profile.originalSha256 }

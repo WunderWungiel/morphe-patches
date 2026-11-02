@@ -23,7 +23,7 @@ val guestSharingPatch = bytecodePatch(
             val native = get("lib/arm64-v8a/libapp.so")
             if (!native.isFile || NativePatcher.sha256(native.readBytes()) !in
                 setOf(XianyuBuild.nativeSha256, XianyuBuild.searchNativeSha256)) {
-                throw PatchException("Xianyu sharing requires the analyzed ARM64 native split.")
+                throw PatchException("Xianyu sharing requires the analyzed ARM64 native library.")
             }
         }
     })

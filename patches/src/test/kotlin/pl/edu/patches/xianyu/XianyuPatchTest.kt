@@ -20,10 +20,9 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringRefere
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import pl.edu.patches.eduvulcan.NativePatcher
 import java.io.ByteArrayInputStream
-import java.io.File
 import java.security.cert.CertificateFactory
-import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
+import util.AppArchive
 import kotlin.test.*
 
 class XianyuPatchTest {
@@ -45,12 +44,12 @@ class XianyuPatchTest {
     }
 
     @Test
-    fun `patches are non-experimental selected by default and restricted to the analyzed ARM64 APKM`() {
+    fun `patches are non-experimental selected by default and restricted to the analyzed ARM64 build`() {
         listOf(guestSearchPatch, guestSharingPatch).forEach { patch ->
             assertTrue(patch.default)
             val compatibility = patch.compatibility!!.single()
             assertEquals("com.taobao.idlefish", compatibility.packageName)
-            assertEquals("APKM", compatibility.apkFileType!!.name)
+            assertNull(compatibility.apkFileType)
             val target = compatibility.targets.single()
             assertFalse(target.isExperimental)
             assertEquals("7.28.86.1", target.version)
@@ -125,12 +124,11 @@ class XianyuPatchTest {
     }
 
     @Test
-    fun `integration - verify both edits against the authorized external APKM`() {
-        val path = System.getProperty("xianyu.test.apkm")
-        assumeTrue(!path.isNullOrBlank(), "Set XIANYU_TEST_APKM to an authorized external original")
-        ZipFile(File(path!!)).use { archive ->
-            val base = archive.getInputStream(archive.getEntry("base.apk")).use { it.readBytes() }
-            val initDex = entry(base, "classes2.dex")
+    fun `integration - verify both edits against the authorized external original`() {
+        val path = System.getProperty("xianyu.test.archive")
+        assumeTrue(!path.isNullOrBlank(), "Set XIANYU_TEST_ARCHIVE to an authorized external original")
+        AppArchive(path!!).use { archive ->
+            val initDex = archive.read("classes2.dex")
             assertEquals(SigningCompatibilityEdits.originalDexSha256, NativePatcher.sha256(initDex))
             val initClasses = DexBackedDexFile.fromInputStream(Opcodes.getDefault(), ByteArrayInputStream(initDex)).classes
             val initializer = MutableClass(initClasses.single { it.type == SigningCompatibilityEdits.initializerClass })
@@ -141,23 +139,22 @@ class XianyuPatchTest {
             assertEquals(Opcode.INVOKE_STATIC_RANGE, startup.implementation!!.instructions[0].opcode)
             assertEquals(Opcode.MOVE_RESULT_OBJECT, startup.implementation!!.instructions[1].opcode)
             assertFailsWith<PatchException> { SigningCompatibilityEdits.apply(initializer) }
-            val identity = SigningIdentity.create { entry(base, it) }
-            assertContentEquals(identity, SigningIdentity.create { entry(base, it) })
-            SigningIdentity.imageHashes.keys.forEach { assertContentEquals(entry(base, it), entry(identity, it)) }
+            val identity = SigningIdentity.create { archive.read(it) }
+            assertContentEquals(identity, SigningIdentity.create { archive.read(it) })
+            SigningIdentity.imageHashes.keys.forEach { assertContentEquals(archive.read(it), entry(identity, it)) }
             val certificates = CertificateFactory.getInstance("X.509").generateCertificates(
                 ByteArrayInputStream(entry(identity, "META-INF/BNDLTOOL.RSA")))
             assertEquals(1, certificates.size)
             assertEquals("e4c15e30502f8da0e878e0fe73877403b8d99f8f761809507a6512ecfed84909",
                 NativePatcher.sha256(certificates.single().encoded))
-            val dex = entry(base, "classes9.dex")
+            val dex = archive.read("classes9.dex")
             assertEquals(XianyuBuild.dexSha256, NativePatcher.sha256(dex))
             val classes = DexBackedDexFile.fromInputStream(Opcodes.getDefault(), ByteArrayInputStream(dex)).classes
             val route = MutableClass(classes.single { it.type == GuestSharingEdits.routeClass })
             val activity = MutableClass(classes.single { it.type == GuestSharingEdits.activityClass })
             GuestSharingEdits.apply(route)
             assertEquals(GuestSharingEdits.originalUrls, urls(route))
-            val split = archive.getInputStream(archive.getEntry("split_config.arm64_v8a.apk")).use { it.readBytes() }
-            val library = entry(split, "lib/arm64-v8a/libapp.so")
+            val library = archive.read("lib/arm64-v8a/libapp.so")
             val patched = SearchLoginNativePatch.apply(library)
             assertEquals(XianyuBuild.searchNativeSha256, NativePatcher.sha256(patched))
             val at = SearchLoginNativePatch.build.edits.single().pattern.find(library, "search callback")
