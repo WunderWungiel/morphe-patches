@@ -47,7 +47,52 @@ tasks.test {
         systemProperty("eduvulcan.test.xapk", fixture.get())
         inputs.file(fixture).withPropertyName("authorizedTestArchive")
     }
+    val xianyuFixture = providers.environmentVariable("XIANYU_TEST_APKM")
+    if (xianyuFixture.isPresent) {
+        systemProperty("xianyu.test.apkm", xianyuFixture.get())
+        inputs.file(xianyuFixture).withPropertyName("authorizedXianyuArchive")
+    }
     testLogging { events("passed", "skipped", "failed") }
+}
+
+// App-side Java is compiled separately from the JVM/Manager patch implementation.
+val compileXianyuRuntime = tasks.register<JavaCompile>("compileXianyuRuntime") {
+    dependsOn(":setupTools")
+    source(fileTree("src/xianyuRuntime/java") { include("**/*.java") })
+    classpath = androidApi + files(desktopJar)
+    destinationDirectory.set(layout.buildDirectory.dir("xianyu-runtime/classes"))
+    options.release.set(8)
+    options.encoding = "UTF-8"
+}
+val xianyuRuntimeJar = tasks.register<Jar>("xianyuRuntimeJar") {
+    dependsOn(compileXianyuRuntime)
+    from(compileXianyuRuntime.flatMap { it.destinationDirectory })
+    destinationDirectory.set(layout.buildDirectory.dir("xianyu-runtime"))
+    archiveFileName.set("runtime.jar")
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
+}
+val dexXianyuRuntime = tasks.register<JavaExec>("dexXianyuRuntime") {
+    dependsOn(xianyuRuntimeJar)
+    classpath = d8
+    mainClass.set("com.android.tools.r8.D8")
+    val output = layout.buildDirectory.dir("xianyu-runtime/dex")
+    inputs.file(xianyuRuntimeJar.flatMap { it.archiveFile })
+    outputs.dir(output)
+    doFirst {
+        output.get().asFile.mkdirs()
+        args = listOf("--release", "--min-api", "21", "--lib", androidApi.singleFile.absolutePath,
+            "--output", output.get().asFile.absolutePath,
+            xianyuRuntimeJar.get().archiveFile.get().asFile.absolutePath)
+    }
+}
+tasks.processResources {
+    dependsOn(dexXianyuRuntime)
+    from(layout.buildDirectory.dir("xianyu-runtime/dex")) {
+        include("classes.dex")
+        into("extensions/xianyu")
+        rename("classes.dex", "runtime.rve")
+    }
 }
 
 tasks.jar {

@@ -2,13 +2,14 @@
 
 Personal-use [Morphe](https://morphe.software) patches. Each app's patches are published under its own LICENSE in [LICENSE](LICENSE).
 
-> Patches for 1 app. Add the bundle in Morphe Manager (see [Install](#install)).
+> Patches for 2 apps. Add the bundle in Morphe Manager (see [Install](#install)).
 
 ## Patches list
 
 | App | Package | Patches |
 | --- | --- | --- |
 | [eduVULCAN](#eduvulcan) | `pl.edu.vulcan.hebe.ce` | 2 |
+| [Xianyu](#xianyu) | `com.taobao.idlefish` | 2 (experimental) |
 
 ## Full list
 
@@ -26,6 +27,23 @@ Only independently analyzed builds are supported. Both patches verify exact inpu
 | --- | --- |
 | Unlock premium | Enables local premium capabilities, Messages navigation and synchronization, push display and widgets. Removes premium tap interception and billing locks. Hides the “Zakup dostępu do usługi rozszerzonej” purchase menu entry and billing-related support prompts that share its visibility check. Message API access and remote push delivery still depend on the account and backend. |
 | AMOLED dark theme | Replaces dark backgrounds and surfaces with pure black. Home screen cards use a slightly lighter gray (`#2a2835`) in normal and rearrangement modes to stay distinct. Deselected by default and independent of Unlock premium. Enable dark mode in the app settings after patching. Preserves light mode, text, accents and the high contrast theme. |
+
+### Xianyu
+
+LICENSE: [com.taobao.idlefish.md](LICENSE). Included in the same personal-use release bundle and generated catalog.
+
+| Analyzed app | Version code | ABI | Android |
+| --- | --- | --- | --- |
+| Xianyu `7.28.86.1` | `529` | ARM64 | 5.0 / API 21+ |
+
+Both patches are experimental and deselected by default. Automated checks against the original APKM pass. A scoped SecurityGuard compatibility dependency fixes the reproduced Mtop AppKey/signing failure after re-signing; the combined Desktop build loads home products and guest search results on the test device. Sharing is still under validation: a login page was observed on one attempt and a share panel on another; reliable guest link copying has not yet been confirmed.
+
+| Patch | Description |
+| --- | --- |
+| Allow guest link sharing | Clears the newer share page's login flag and skips the fallback share activity's login-and-close block. Guest link copying still needs device validation. |
+| Suppress search login popup | Skips the dedicated delayed extra-login callback from search activity and suggestions. Preserves explicit login, account state, and Mtop signing. Does not remove the separate AI-search authentication gate. |
+
+Select the complete original APKM with its ARM64 native split and enable the desired patches together in one pass. Both depend on the same hidden signing compatibility patch, which verifies the original initialization DEX and two SDK security images. Its app-local identity archive contains public signing metadata and images copied from that input; the release bundle contains no original APK or security images. The sharing patch also checks its original DEX and native hashes; the search patch verifies original native signatures and the expected output hash. See [analysis and validation](docs/xianyu-analysis.md) for scope, controls, and remaining checks.
 
 ## Install
 
@@ -51,11 +69,18 @@ Tests use synthetic fixtures. To also validate against an authorized eduVULCAN o
 EDUVULCAN_TEST_XAPK=/absolute/path/to/original.xapk ./gradlew test --rerun-tasks
 ```
 
+To validate Xianyu against an authorized external original:
+
+```sh
+XIANYU_TEST_APKM=/absolute/path/to/original.apkm ./gradlew test --rerun-tasks
+```
+
 ## Development
 
 - [Release automation and sources](docs/releases.md)
 - [Adding support for another app build](docs/updating-app-support.md)
 - [Native analysis and validation](docs/native-analysis.md)
+- [Xianyu analysis and validation](docs/xianyu-analysis.md)
 
 Device startup, messaging, FCM delivery and Manager execution still require device validation.
 

@@ -32,6 +32,64 @@
       "options": []
     },
     {
+      "name": "Allow guest link sharing",
+      "description": "Remove two local share-page login gates, with scoped SecurityGuard signing compatibility. Experimental; guest sharing still needs device validation.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.taobao.idlefish",
+          "name": "Xianyu",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.28.86.1",
+              "versionCodes": {
+                "ARM64_V8A": 529
+              },
+              "isExperimental": true,
+              "minSdk": 21,
+              "description": "Experimental: signing compatibility and guest search validated; sharing behavior needs further validation."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Suppress search login popup",
+      "description": "Suppress Xianyu's delayed extra-login prompt from search activity and suggestions, with scoped SecurityGuard signing compatibility. Experimental; authenticated APIs still require login.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.taobao.idlefish",
+          "name": "Xianyu",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.28.86.1",
+              "versionCodes": {
+                "ARM64_V8A": 529
+              },
+              "isExperimental": true,
+              "minSdk": 21,
+              "description": "Experimental: signing compatibility and guest search validated; sharing behavior needs further validation."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock premium",
       "description": "Enable local premium capabilities, Messages, push display and widgets, and hide the purchase menu entry in the supported eduVULCAN builds.",
       "default": true,
