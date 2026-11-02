@@ -9,7 +9,7 @@ On the Samsung test device, two real products opened the native sheet with disti
 
 **Resume note (2026-11-01):** read [the session handoff](xianyu-session-handoff.md) first. It records subsequent authorized device installs, confirmed no-op AppKey-null failures, and the current diagnostic state. Earlier statements below about pending authorization and untested controls are historical.
 
-Work in progress. See [the implementation and validation plan](xianyu-plan.md). Two optional experimental patches are included in the normal release bundle and generated catalog, as requested by the owner. Only the exact analyzed ARM64 build is registered. The combined Desktop build now loads home products and guest search results with scoped signing compatibility. Reliable guest link copying remains under validation.
+Work in progress. See [the implementation and validation plan](xianyu-plan.md). Two non-experimental patches, selected by default as requested by the owner on 2026-11-02, are included in the normal release bundle and generated catalog, as requested by the owner. Only the exact analyzed ARM64 build is registered. The combined Desktop build now loads home products and guest search results with scoped signing compatibility. Reliable guest link copying remains under validation.
 
 ## Input identity
 

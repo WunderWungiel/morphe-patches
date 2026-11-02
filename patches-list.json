@@ -33,8 +33,8 @@
     },
     {
       "name": "Allow guest link sharing",
-      "description": "Share recognized item links locally using the Android share sheet, with scoped SecurityGuard signing compatibility. Experimental.",
-      "default": false,
+      "description": "Share recognized item links locally using the Android share sheet, with scoped SecurityGuard signing compatibility.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -51,9 +51,9 @@
               "versionCodes": {
                 "ARM64_V8A": 529
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 21,
-              "description": "Experimental: signing compatibility and guest search validated; sharing behavior needs further validation."
+              "description": "Scoped signing compatibility, guest search, and local item link sharing."
             }
           ]
         }
@@ -62,8 +62,8 @@
     },
     {
       "name": "Suppress search login popup",
-      "description": "Suppress Xianyu's delayed extra-login prompt from search activity and suggestions, with scoped SecurityGuard signing compatibility. Experimental; authenticated APIs still require login.",
-      "default": false,
+      "description": "Suppress Xianyu's delayed extra-login prompt from search activity and suggestions, with scoped SecurityGuard signing compatibility. Authenticated APIs still require login.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -80,9 +80,9 @@
               "versionCodes": {
                 "ARM64_V8A": 529
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 21,
-              "description": "Experimental: signing compatibility and guest search validated; sharing behavior needs further validation."
+              "description": "Scoped signing compatibility, guest search, and local item link sharing."
             }
           ]
         }

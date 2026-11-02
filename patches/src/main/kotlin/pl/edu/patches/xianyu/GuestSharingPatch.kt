@@ -8,8 +8,8 @@ import pl.edu.patches.eduvulcan.NativePatcher
 @Suppress("unused")
 val guestSharingPatch = bytecodePatch(
     name = "Allow guest link sharing",
-    description = "Share recognized item links locally using the Android share sheet, with scoped SecurityGuard signing compatibility. Experimental.",
-    default = false,
+    description = "Share recognized item links locally using the Android share sheet, with scoped SecurityGuard signing compatibility.",
+    default = true,
 ) {
     compatibleWith(XianyuBuild.compatibility)
     dependsOn(signingCompatibilityPatch)

@@ -23,8 +23,8 @@ internal object XianyuBuild {
             version = version,
             versionCodes = mapOf(SupportedAbi.ARM64_V8A to versionCode),
             minSdk = 21,
-            isExperimental = true,
-            description = "Experimental: signing compatibility and guest search validated; sharing behavior needs further validation.",
+            isExperimental = false,
+            description = "Scoped signing compatibility, guest search, and local item link sharing.",
         )),
     )
 

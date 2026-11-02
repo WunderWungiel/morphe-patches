@@ -45,14 +45,14 @@ class XianyuPatchTest {
     }
 
     @Test
-    fun `patches are optional experimental and restricted to the analyzed ARM64 APKM`() {
+    fun `patches are non-experimental selected by default and restricted to the analyzed ARM64 APKM`() {
         listOf(guestSearchPatch, guestSharingPatch).forEach { patch ->
-            assertFalse(patch.default)
+            assertTrue(patch.default)
             val compatibility = patch.compatibility!!.single()
             assertEquals("com.taobao.idlefish", compatibility.packageName)
             assertEquals("APKM", compatibility.apkFileType!!.name)
             val target = compatibility.targets.single()
-            assertTrue(target.isExperimental)
+            assertFalse(target.isExperimental)
             assertEquals("7.28.86.1", target.version)
             assertEquals(mapOf(SupportedAbi.ARM64_V8A to 529), target.versionCodes)
         }

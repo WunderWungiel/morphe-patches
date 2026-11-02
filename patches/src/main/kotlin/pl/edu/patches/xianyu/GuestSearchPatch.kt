@@ -6,8 +6,8 @@ import app.morphe.patcher.patch.rawResourcePatch
 @Suppress("unused")
 val guestSearchPatch = rawResourcePatch(
     name = "Suppress search login popup",
-    description = "Suppress Xianyu's delayed extra-login prompt from search activity and suggestions, with scoped SecurityGuard signing compatibility. Experimental; authenticated APIs still require login.",
-    default = false,
+    description = "Suppress Xianyu's delayed extra-login prompt from search activity and suggestions, with scoped SecurityGuard signing compatibility. Authenticated APIs still require login.",
+    default = true,
 ) {
     compatibleWith(XianyuBuild.compatibility)
     dependsOn(signingCompatibilityPatch)

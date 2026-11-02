@@ -9,7 +9,7 @@ Personal-use [Morphe](https://morphe.software) patches. Each app's patches are p
 | App | Package | Patches |
 | --- | --- | --- |
 | [eduVULCAN](#eduvulcan) | `pl.edu.vulcan.hebe.ce` | 2 |
-| [Xianyu](#xianyu) | `com.taobao.idlefish` | 2 (experimental) |
+| [Xianyu](#xianyu) | `com.taobao.idlefish` | 2 |
 
 ## Full list
 
@@ -36,7 +36,7 @@ LICENSE: [com.taobao.idlefish.md](LICENSE). Included in the same personal-use re
 | --- | --- | --- | --- |
 | Xianyu `7.28.86.1` | `529` | ARM64 | 5.0 / API 21+ |
 
-Both patches are experimental and deselected by default. Automated checks against the original APKM pass. A scoped SecurityGuard compatibility dependency fixes the reproduced Mtop AppKey/signing failure after re-signing; the combined Desktop build loads home products and guest search results on the test device. The replacement item-sharing flow opens the native Android share sheet with a locally generated Goofish URL; two real products and the native Copy Link action passed device checks. A fresh Manager-generated build still needs separate validation.
+Both patches are non-experimental and selected by default. Automated checks against the original APKM pass. A scoped SecurityGuard compatibility dependency fixes the reproduced Mtop AppKey/signing failure after re-signing; the combined Desktop build loads home products and guest search results on the test device. The replacement item-sharing flow opens the native Android share sheet with a locally generated Goofish URL; two real products and the native Copy Link action passed device checks. A fresh Manager-generated build still needs separate validation.
 
 | Patch | Description |
 | --- | --- |
