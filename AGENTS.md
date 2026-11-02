@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This repository builds Wunder's personal-use patches for Morphe. eduVULCAN is the first supported app; more will follow. The Kotlin implementation lives in `patches/src/main/kotlin/pl/edu/patches/eduvulcan/`; native signatures and independently analyzed compatibility entries live in `PremiumNativePatch.kt` and `AmoledNativePatch.kt`, with shared validation in `NativePatcher.kt`. Catalog generation utilities live in `patches/src/main/kotlin/util/`. Tests mirror the package layout under `patches/src/test/kotlin/`. See `docs/` for native analysis and instructions for supporting another app version. `scripts/setup-tools.sh` fetches and verifies the pinned Morphe Desktop dependency.
+This repository builds Wunder's personal-use patches for Morphe, currently for eduVULCAN and Xianyu. Kotlin sources live under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, with one package per app (`eduvulcan/`, `xianyu/`). Keep app-specific signatures, compatibility declarations and edits in the app's package. Shared native validation and edit primitives live in `shared/native/`; app packages must not import one another. Catalog generation utilities live in `util/` under the same namespace. Tests mirror this layout under `patches/src/test/kotlin/`, including shared native engine tests. Xianyu's injected Java helpers live under `patches/src/xianyuRuntime/java/io/github/wunderwungiel/patches/xianyu/runtime/`; keep their package names and the patch-side DEX descriptors in sync. See `docs/` for analysis and instructions for supporting another app version. `scripts/setup-tools.sh` fetches and verifies the pinned Morphe Desktop dependency.
 
 ## Build, Test, and Development Commands
 
@@ -12,6 +12,7 @@ Use JDK 27, Bash, curl, and sha256sum with the checked-in Gradle wrapper. Buildi
 - `./gradlew test` — run the automated test suite.
 - `./gradlew generatePatchesList` — build the bundle and generate `patches-list.json`.
 - `EDUVULCAN_TEST_ARCHIVE=/absolute/path/to/original.apk ./gradlew test --rerun-tasks` — additionally run native integration validation against an authorized external archive.
+- `XIANYU_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew test --rerun-tasks` — additionally validate Xianyu edits against an authorized external archive.
 
 ## Coding Style & Naming Conventions
 
@@ -19,7 +20,7 @@ Follow Kotlin official style and `.editorconfig`: four spaces, UTF-8, LF endings
 
 ## Testing Guidelines
 
-Tests use Kotlin Test with JUnit 5. Name test classes `*Test` and use descriptive backtick function names. Cover valid edits, rejected inputs, hash checks, non-overlap, and preservation of unrelated bytes with synthetic fixtures. The external-archive integration test skips when its environment variable is unset. No numeric coverage threshold is configured. Record device validation and remaining limitations for new app support.
+Tests use Kotlin Test with JUnit 5. Name test classes `*Test` and use descriptive backtick function names. Cover valid edits, rejected inputs, hash checks, non-overlap, and preservation of unrelated bytes with synthetic fixtures. External-archive integration tests skip when their environment variables are unset. No numeric coverage threshold is configured. Record device validation and remaining limitations for new app support.
 
 ## Commit & Pull Request Guidelines
 
@@ -27,4 +28,4 @@ Follow the configured Conventional Commits release rules: `feat:` produces minor
 
 ## Compatibility & Private Materials
 
-Follow `LICENSE` and `docs/updating-app-support.md`. Never relax native hash checks or advertise unanalyzed builds. Let tooling generate release catalogs. Keep original archives outside the repository; never commit app binaries, tokens, or signing material. Preserve private signing keys in ignored `.local/signing/`.
+Follow each app's LICENSE in `LICENSE` and `docs/updating-app-support.md`. Current implementation and validation records are in `docs/native-analysis.md`, `docs/amoled-analysis.md` and `docs/xianyu-analysis.md`; the Xianyu plan and session handoff are historical records, not current workspace or device instructions. Never relax native hash checks or advertise unanalyzed builds. Let tooling generate release catalogs. Keep original archives outside the repository; never commit app binaries, tokens, or signing material. Preserve private signing keys in ignored `.local/signing/`.

@@ -79,6 +79,8 @@ Both integration fixtures accept a standalone APK or a complete XAPK/APKM and lo
 
 ## Development
 
+Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `eduvulcan/` and `xianyu/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Xianyu's injected Java helpers remain in `patches/src/xianyuRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
+
 - [Release automation and sources](docs/releases.md)
 - [Adding support for another app build](docs/updating-app-support.md)
 - [Native analysis and validation](docs/native-analysis.md)

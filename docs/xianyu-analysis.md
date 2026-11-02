@@ -4,12 +4,18 @@
 
 The original two login-gate edits did not fix sharing: the user reproduced further login prompts and a sharing-failed dialog. The current patch instead intercepts the guarded `FunShare` route before navigation, passes its extras to the app-side `LocalItemShare` helper, and opens Android's native text share chooser for recognized item data. It constructs a canonical Goofish item URL locally without calling the app's share-link service. Unknown share types continue through the original route; original share page constants and the fallback activity are unchanged. Exact original input guards remain.
 
-On the Samsung test device, two real products opened the native sheet with distinct correct-looking item links, and the native Copy Link action returned to detail without login or an error. Clipboard contents were not independently read back. Original-APKM integration, the Gradle build/catalog generation, Desktop processing with validation, and signature verification passed. A fresh Manager-generated replacement still needs testing. See [the latest handoff](xianyu-session-handoff.md) for the current installed artifact and precise validation limits. Older implementation and validation sections below are historical.
+On the Samsung test device, two real products opened the native sheet with distinct correct-looking item links, and the native Copy Link action returned to detail without login or an error. Clipboard contents were not independently read back. Original-APKM integration, the Gradle build/catalog generation, Desktop processing with validation, and signature verification passed. A fresh Manager-generated replacement and other share entry points still need testing. The [historical handoff](xianyu-session-handoff.md) records the artifacts and diagnostic sequence from that session; it does not establish the current device state.
 
 
-**Resume note (2026-11-01):** read [the session handoff](xianyu-session-handoff.md) first. It records subsequent authorized device installs, confirmed no-op AppKey-null failures, and the current diagnostic state. Earlier statements below about pending authorization and untested controls are historical.
+## Current implementation and source layout
 
-Work in progress. See [the implementation and validation plan](xianyu-plan.md). Two non-experimental patches, selected by default as requested by the owner on 2026-11-02, are included in the normal release bundle and generated catalog, as requested by the owner. Only the exact analyzed ARM64 build is registered. The combined Desktop build now loads home products and guest search results with scoped signing compatibility. Reliable guest link copying remains under validation.
+Two non-experimental patches, selected by default as requested by the owner on 2026-11-02, are included in the normal release bundle and generated catalog. Only the exact analyzed ARM64 build is registered. The combined Desktop build passed home loading, guest search and native item-sharing checks with scoped signing compatibility; the validation limits above remain.
+
+Patch sources live in `patches/src/main/kotlin/io/github/wunderwungiel/patches/xianyu/`; injected helpers live in `patches/src/xianyuRuntime/java/io/github/wunderwungiel/patches/xianyu/runtime/`. Native validation is shared through `io.github.wunderwungiel.patches.shared.native`. The namespace refactor changes helper class descriptors, not target app identities, native signatures or expected native hashes.
+
+## Historical investigation
+
+The sections below retain earlier findings and validation runs. Superseded sharing implementations, pending checks, commands using old package names and local artifact paths describe their recorded stage. The [original plan](xianyu-plan.md) and [session handoff](xianyu-session-handoff.md) are historical supporting records.
 
 ## Input identity
 

@@ -1,6 +1,6 @@
-# Xianyu session handoff — 2026-11-01
+# Historical Xianyu session handoff — 2026-11-01–02
 
-Read this first when resuming. It supersedes stale statements in `xianyu-plan.md` and `xianyu-analysis.md` about device availability, authorization, and untested controls. **The integrated combined Desktop build loads home products and guest search results. The replacement local item-sharing flow now passes native share-sheet and Copy Link device checks.** As requested by the owner on 2026-11-02, both patches are now non-experimental and selected by default. The validation limits below still apply.
+**Historical record.** This file preserves the investigation sequence, including superseded implementations, old package paths, session-specific authorizations, installed artifacts and uncommitted-work snapshots. Those statements describe the recorded session; they are not current workspace or device instructions. Use [the current analysis and validation record](xianyu-analysis.md) and [README](../README.md#xianyu) for maintained behavior and remaining validation. Check the actual working tree and device before continuing work.
 
 ## Local item sharing replacement — 2026-11-02
 

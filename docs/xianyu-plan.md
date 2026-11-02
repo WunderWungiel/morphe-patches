@@ -1,6 +1,6 @@
-# Xianyu guest sharing and search plan
+# Historical Xianyu guest sharing and search plan
 
-**Resume note (2026-11-01):** current device findings, authorization, artifacts, and next steps are in [the session handoff](xianyu-session-handoff.md). Read it before resuming; some baseline questions below have since been answered.
+**Historical record (2026-11-01–02).** This investigation plan predates the released implementation. Its status, proposed edits, local paths and pending checks describe earlier stages and are retained for analysis history. Use [the current analysis and validation record](xianyu-analysis.md) and [README](../README.md#xianyu) for current behavior and remaining validation. The [session handoff](xianyu-session-handoff.md) is also historical.
 
 Status (2026-11-02): two experimental, independently selectable patches are included in the normal bundle/catalog. They share a scoped SecurityGuard compatibility dependency. Synthetic/original-archive checks and all three Desktop patch selections pass; the combined build loads home products and guest search results. Sharing acceptance is incomplete: one attempt opened login and a later product showed a share panel; reliable link copying needs an isolated check. See [the analysis record](xianyu-analysis.md) and the handoff for current device/control results. Apply desired patches together to the complete original app containing the analyzed ARM64 libraries; incremental patching of already processed APKs is intentionally rejected by the original-Dex guard.
 

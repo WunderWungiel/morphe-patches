@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.kotlin)
 }
 
-group = "pl.edu.patches"
+group = "io.github.wunderwungiel.patches"
 
 repositories {
     mavenCentral()
@@ -151,7 +151,7 @@ tasks.register<JavaExec>("generatePatchesList") {
     description = "Generate Morphe's patches-list.json from the actual built bundle."
     dependsOn(tasks.build)
     classpath = sourceSets["main"].runtimeClasspath + files(desktopJar) + patchListGeneratorClasspath
-    mainClass.set("util.PatchListGeneratorKt")
+    mainClass.set("io.github.wunderwungiel.patches.util.PatchListGeneratorKt")
     inputs.file(buildAndroid.flatMap { it.archiveFile })
     outputs.file(rootProject.file("patches-list.json"))
     doFirst {
