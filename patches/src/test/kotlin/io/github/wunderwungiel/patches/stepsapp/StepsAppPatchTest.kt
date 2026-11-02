@@ -13,6 +13,7 @@ import io.github.wunderwungiel.patches.util.AppArchive
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
+import java.nio.file.Files
 import kotlin.test.*
 import org.junit.jupiter.api.Assumptions.assumeTrue
 
@@ -49,7 +50,7 @@ class StepsAppPatchTest {
     @Test
     fun `bundle includes pinned native dependency and small runtime helper`() {
         assertTrue(unlockPremiumPatch.default)
-        assertFalse(removePairipPatch.default)
+        assertNull(removePairipPatch.name)
         assertTrue(StepsAppBuild.compatibility.targets.all { !it.isExperimental })
         assertTrue(removePairipPatch in unlockPremiumPatch.dependencies)
         val stock = javaClass.getResourceAsStream("/stepsapp/librenderscript-toolkit.so")!!.use { it.readBytes() }
@@ -57,6 +58,36 @@ class StepsAppPatchTest {
         val runtime = javaClass.getResourceAsStream("/extensions/stepsapp/runtime.rve")!!.use { it.readBytes() }
         val classes = dex(runtime)
         assertEquals(setOf("Lio/github/wunderwungiel/patches/stepsapp/runtime/TransportCompletion;"), classes.map { it.type }.toSet())
+    }
+
+    @Test
+    fun `resource inventory includes staged split files and unstaged archive entries without duplicates`() {
+        val root = Files.createTempDirectory("stepsapp-resources").toFile()
+        try {
+            val libs = root.resolve("lib")
+            libs.resolve("arm64-v8a/libpairipcore.so").apply { parentFile.mkdirs() }.writeBytes(byteArrayOf(1))
+            val archiveEntries = listOf("lib/arm64-v8a/librenderscript-toolkit.so")
+            val entries = StepsAppResources.entries(archiveEntries, libs, "lib")
+            assertEquals((archiveEntries + "lib/arm64-v8a/libpairipcore.so").toSet(), entries.toSet())
+            assertEquals(emptyList(), StepsAppResources.otherArchitectureDirectories(entries))
+            assertEquals(emptyList(), StepsAppResources.otherArchitectureDirectories(
+                StepsAppResources.entries(emptyList(), libs, "lib")))
+            assertEquals(entries, StepsAppResources.entries(entries, libs, "lib"))
+            assertFailsWith<PatchException> { StepsAppResources.otherArchitectureDirectories(emptyList()) }
+            val error = assertFailsWith<PatchException> {
+                StepsAppResources.otherArchitectureDirectories(listOf("lib/x86/libpairipcore.so"))
+            }
+            assertContains(error.message!!, "Found native architectures: x86")
+            assertEquals(listOf("lib/armeabi-v7a/", "lib/x86/"), StepsAppResources.otherArchitectureDirectories(
+                entries + listOf("lib/x86/libpairipcore.so", "lib/x86/libother.so", "lib/armeabi-v7a/libpairipcore.so")))
+
+            val assets = root.resolve("assets")
+            assets.resolve("vm-program").apply { parentFile.mkdirs() }.writeBytes(byteArrayOf(0, 73, 65, 80, 2))
+            assertEquals(listOf("assets/vm-program"), StepsAppResources.entries(emptyList(), assets, "assets"))
+            assertEquals(archiveEntries, StepsAppResources.entries(archiveEntries, root.resolve("absent"), "lib"))
+        } finally {
+            root.deleteRecursively()
+        }
     }
 
     @Test

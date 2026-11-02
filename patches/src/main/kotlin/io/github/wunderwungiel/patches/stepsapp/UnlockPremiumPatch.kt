@@ -6,14 +6,10 @@ import app.morphe.patcher.patch.rawResourcePatch
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.util.function.Supplier
 
-@Suppress("unused")
-val removePairipPatch = bytecodePatch(
-    name = "Restore StepsApp without PairIP",
-    description = "Restores protected constants, lifecycle methods, SDK callbacks and the original Cloudy native dependency.",
-    default = false,
-) {
+internal val removePairipPatch = bytecodePatch {
     compatibleWith(StepsAppBuild.compatibility)
     var asset = byteArrayOf()
     var recoveredDex = byteArrayOf()
@@ -27,15 +23,15 @@ val removePairipPatch = bytecodePatch(
                 if (!input.isFile) throw PatchException("Missing StepsApp original entry: $path")
                 StepsAppBuild.requireHash(input.readBytes(), hash, path)
             }
-            val architectures = listApkEntries("lib/").filter { it.endsWith(".so") }.map { it.split('/')[1] }.toSet()
-            if (architectures != setOf("arm64-v8a")) throw PatchException("Only the analyzed ARM64 StepsApp split set is accepted.")
+            val libraries = StepsAppResources.entries(listApkEntries("lib/"), get("lib"), "lib")
+            StepsAppResources.otherArchitectureDirectories(libraries).forEach { delete(it) }
             asset = get(StepsAppBuild.startupAsset).readBytes()
             recoveredDex = PairipStrings.recoverDex(asset)
             val stock = StepsAppBuild::class.java.getResourceAsStream("/stepsapp/librenderscript-toolkit.so")
                 ?.use { it.readBytes() } ?: throw PatchException("Missing the official Cloudy 0.7.1 native dependency.")
             StepsAppBuild.requireHash(stock, StepsAppBuild.stockNativeSha256, "Cloudy replacement")
             val magic = byteArrayOf(0, 73, 65, 80, 2)
-            val programs = listApkEntries("assets/").filter { path ->
+            val programs = StepsAppResources.entries(listApkEntries("assets/"), get("assets"), "assets").filter { path ->
                 path.count { it == '/' } == 1 && get(path).inputStream().use { input ->
                     val header = ByteArray(magic.size)
                     input.read(header) == header.size && header.contentEquals(magic)
@@ -66,10 +62,31 @@ val removePairipPatch = bytecodePatch(
     }
 }
 
+internal object StepsAppResources {
+    // Manager may supply split contents in the workspace separately from the input APK.
+    // Keep archive entries too: on-demand decoding need not have staged every file.
+    fun entries(archiveEntries: List<String>, directory: File, prefix: String): List<String> =
+        (archiveEntries + directory.walkTopDown().filter { it.isFile }.map {
+            "$prefix/${it.relativeTo(directory).invariantSeparatorsPath}"
+        }.toList()).distinct()
+
+    fun otherArchitectureDirectories(entries: List<String>): List<String> {
+        val architectures = entries.filter { it.endsWith(".so") }.map { it.split('/')[1] }.toSet()
+        if ("arm64-v8a" !in architectures) {
+            throw PatchException("Only the analyzed ARM64 StepsApp split set is accepted. " +
+                "Found native architectures: ${architectures.sorted().joinToString().ifEmpty { "none" }}.")
+        }
+        // All original DEX and affected ARM64 libraries have already passed exact hash checks.
+        // A merged/universal input can retain other ABIs; remove them so the output only runs
+        // the analyzed ARM64 implementation and cannot load an unrestored PairIP variant.
+        return (architectures - "arm64-v8a").sorted().map { "lib/$it/" }
+    }
+}
+
 @Suppress("unused")
 val unlockPremiumPatch = bytecodePatch(
     name = "Unlock StepsApp Premium",
-    description = "Makes local subscription state consistently report Ultra with lifetime access, including after billing refresh.",
+    description = "Makes local subscription state consistently report Ultra with lifetime access, including after billing refresh. Includes required PairIP restoration.",
     default = true,
 ) {
     compatibleWith(StepsAppBuild.compatibility)

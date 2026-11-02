@@ -14,7 +14,9 @@ StepsApp is included in normal compilation, bundles and generated catalogs. Buil
 STEPSAPP_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew build --no-daemon
 ```
 
-This creates `patches/build/libs/morphe-patches-<version>.mpp` with all three apps. No opt-in property is required. Run `./gradlew generatePatchesList` to generate the catalog from the bundle. StepsApp is non-experimental. Unlock StepsApp Premium is selected by default and automatically includes restoration; the restoration patch is deselected on its own. Keep app archives, recovered material and signed APKs private and outside release assets.
+This creates `patches/build/libs/morphe-patches-<version>.mpp` with all three apps. No opt-in property is required. Run `./gradlew generatePatchesList` to generate the catalog from the bundle. StepsApp is non-experimental. Unlock StepsApp Premium is selected by default and automatically includes restoration as an unnamed internal dependency. Restoration has no separate checkbox or catalog entry. Keep app archives, recovered material and signed APKs private and outside release assets.
+
+The patch inventories both input-archive entries and staged workspace files. After all pinned input hashes pass, it removes native-library directories for other ABIs from merged/universal inputs, leaving only the analyzed ARM64 implementation. Extra ABIs do not receive restoration or Premium support. A missing or changed required ARM64 library or DEX still fails validation. This replaces the former exact-ABI-set check, which rejected an otherwise verified ARM64 payload when other architectures were retained. Remaining ABI errors include the detected architectures.
 
 ## Why narrow bypasses failed
 
@@ -42,6 +44,7 @@ The local state edit does not create a purchase or a server entitlement. Account
 
 ## Validation record
 
+- Manager compatibility fix: `STEPSAPP_TEST_ARCHIVE="$PWD/.work/stepsapp/original.xapk" ./gradlew build generatePatchesList --no-daemon` passed (27 tests passed; three unrelated external-archive tests skipped). A full Desktop patch run selecting only Premium executed the hidden restoration dependency successfully. A second full run used the original merged ARM64 payload plus synthetic ARMv7/x86 library entries; it succeeded, removed both extra ABI directories and all PairIP VM programs/native libraries, and retained the exact pinned Cloudy replacement. Tests also cover staged-only native inventories, deduplication and rejection of inputs without ARM64. No new Android Manager or device run is claimed for this fix.
 - Default-bundle integration: `STEPSAPP_TEST_ARCHIVE="$PWD/.work/stepsapp/original.xapk" ./gradlew build generatePatchesList --no-daemon` passed (26 tests passed; three unrelated external-archive tests skipped). The standard `.mpp` contains all three app packages, both StepsApp patch descriptors in Manager DEX, the runtime helper, license notices and the correctly hashed Cloudy library. The initial generated catalog added only the two StepsApp entries; existing patch entries are unchanged. No new device testing was performed for this packaging change.
 - Initial local opt-in Gradle build: passed. Archive integration verifies exact input hashes, all 32 holders/1,475 strings, embedded lifecycle DEX, restoration of all Java VM callers, generated SDK references, getter results, preserved writer bodies and rejection of repeat edits.
 - Synthetic reader cases: empty text, ordinary text, null character, Unicode/surrogates, invalid ranges/counts and unknown asset rejection pass.
