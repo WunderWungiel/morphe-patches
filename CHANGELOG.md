@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.2.1...v1.3.0) (2026-11-02)
+
+### Features
+
+* add Xianyu allow screenshots patch ([a92f8a2](https://github.com/WunderWungiel/morphe-patches/commit/a92f8a2f089c6b69ac019c0b09b3c7d8b05b1d40))
+
 ## [1.2.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.2.0...v1.2.1) (2026-11-02)
 
 ### Bug Fixes
