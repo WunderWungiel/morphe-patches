@@ -2,7 +2,9 @@
 
 ## Release automation
 
-Push `main` to a GitHub repository and enable Actions. The Release workflow runs `./gradlew build --no-daemon`, then uses semantic-release to publish eligible commits:
+Push `main` to a GitHub repository and enable Actions. Pushes to `main` and pull requests automatically run `./gradlew build --no-daemon`; they do not publish releases.
+
+When ready to publish, open **Actions → Release → Run workflow**, select **main**, and click **Run workflow**. This manual run first builds and tests, then uses semantic-release to publish pending eligible commits:
 
 | Commit type | Release |
 | --- | --- |
@@ -10,7 +12,7 @@ Push `main` to a GitHub repository and enable Actions. The Release workflow runs
 | `fix:`, `bump:` | Patch |
 | `chore:`, `docs:`, `refactor:` | None |
 
-A manual workflow run processes pending eligible commits. The release job uses the workflow's `GITHUB_TOKEN`. Branch protection must permit the release job to push its generated commit to `main`.
+Version selection still follows commit messages since the previous release. If there are no pending eligible commits, no release is created. Manual runs on other branches only build and test. The release job uses the workflow's `GITHUB_TOKEN`. Branch protection must permit the release job to push its generated commit to `main`.
 
 The pipeline generates `CHANGELOG.md`, `patches-bundle.json`, `patches-list.json` and the bundle version. Catalog URLs derive from the GitHub repository running the workflow. Do not edit these generated files by hand. Only the `.mpp` bundle is attached to the release; app archives and signing keys stay local.
 
