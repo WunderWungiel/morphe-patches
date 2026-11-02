@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-02T16:12:34",
-  "description": "## [1.4.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.3.0...v1.4.0) (2026-11-02)\n\n### Features\n\n* **stepsapp:** add local Premium and PairIP restoration patches ([b31d23c](https://github.com/WunderWungiel/morphe-patches/commit/b31d23c025ddc2c347680646a5d88b69004ddb23))\n* **stepsapp:** include patches in bundle and enable Premium by default ([757945f](https://github.com/WunderWungiel/morphe-patches/commit/757945f48ff0f350c3659982425351a58a8d36c0))",
-  "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.4.0/morphe-patches-1.4.0.mpp",
+  "created_at": "2026-11-02T16:57:41",
+  "description": "## [1.4.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.4.0...v1.4.1) (2026-11-02)",
+  "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.4.1/morphe-patches-1.4.1.mpp",
   "signature_download_url": "",
-  "version": "1.4.0"
+  "version": "1.4.1"
 }
