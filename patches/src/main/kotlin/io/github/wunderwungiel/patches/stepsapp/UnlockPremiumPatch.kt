@@ -70,7 +70,7 @@ val removePairipPatch = bytecodePatch(
 val unlockPremiumPatch = bytecodePatch(
     name = "Unlock StepsApp Premium",
     description = "Makes local subscription state consistently report Ultra with lifetime access, including after billing refresh.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(StepsAppBuild.compatibility)
     dependsOn(removePairipPatch)

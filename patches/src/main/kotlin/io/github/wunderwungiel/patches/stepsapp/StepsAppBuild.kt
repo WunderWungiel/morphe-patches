@@ -35,8 +35,8 @@ internal object StepsAppBuild {
             version = version,
             versionCodes = mapOf(SupportedAbi.ARM64_V8A to versionCode.toInt()),
             minSdk = 32,
-            isExperimental = true,
-            description = "Personal local development build; see docs/stepsapp-analysis.md for validation.",
+            isExperimental = false,
+            description = "Personal-use support; see docs/stepsapp-analysis.md for validation.",
         )),
     )
 

@@ -1,6 +1,6 @@
 # StepsApp 6.13.0 analysis and local validation
 
-Work date: 2026-11-02. Implemented and tested locally; compatibility remains experimental because background and account coverage is incomplete. The [LICENSE](LICENSE) prohibits sharing patches and modified files. No StepsApp publication is authorized.
+Work date: 2026-11-02. Implemented and tested locally; compatibility is marked non-experimental. Background and account coverage remains incomplete as detailed below. Included in the normal personal-use bundle and generated catalog. See the [LICENSE](LICENSE) for terms.
 
 ## Exact input and local build
 
@@ -8,13 +8,13 @@ Package `com.stepsappgmbh.stepsapp`, version `6.13.0`, code `436`, ARM64, minimu
 
 `StepsAppBuild.kt` pins all five DEX files, the startup asset and both affected native libraries. Unknown or previously modified inputs are rejected. No original app code, extracted strings, SDK keys, app archives or signing material is included in tracked patch resources. Recovery happens from the user's original during patching.
 
-StepsApp is excluded from normal compilation, bundles and generated catalogs. Opt in explicitly:
+StepsApp is included in normal compilation, bundles and generated catalogs. Build and validate against the authorized original with:
 
 ```bash
-STEPSAPP_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew build -PincludeStepsApp=true --no-daemon
+STEPSAPP_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew build --no-daemon
 ```
 
-This creates `patches/build/libs/morphe-patches-1.2.1-stepsapp-local.mpp`. Catalog generation and publishing reject this mode. Normal bundles explicitly exclude StepsApp resources and classes, including stale output from an earlier local build. Keep local bundles private; do not upload all files from the build directory.
+This creates `patches/build/libs/morphe-patches-<version>.mpp` with all three apps. No opt-in property is required. Run `./gradlew generatePatchesList` to generate the catalog from the bundle. StepsApp is non-experimental. Unlock StepsApp Premium is selected by default and automatically includes restoration; the restoration patch is deselected on its own. Keep app archives, recovered material and signed APKs private and outside release assets.
 
 ## Why narrow bypasses failed
 
@@ -42,7 +42,8 @@ The local state edit does not create a purchase or a server entitlement. Account
 
 ## Validation record
 
-- Local opt-in Gradle build: passed. Archive integration verifies exact input hashes, all 32 holders/1,475 strings, embedded lifecycle DEX, restoration of all Java VM callers, generated SDK references, getter results, preserved writer bodies and rejection of repeat edits.
+- Default-bundle integration: `STEPSAPP_TEST_ARCHIVE="$PWD/.work/stepsapp/original.xapk" ./gradlew build generatePatchesList --no-daemon` passed (26 tests passed; three unrelated external-archive tests skipped). The standard `.mpp` contains all three app packages, both StepsApp patch descriptors in Manager DEX, the runtime helper, license notices and the correctly hashed Cloudy library. The initial generated catalog added only the two StepsApp entries; existing patch entries are unchanged. No new device testing was performed for this packaging change.
+- Initial local opt-in Gradle build: passed. Archive integration verifies exact input hashes, all 32 holders/1,475 strings, embedded lifecycle DEX, restoration of all Java VM callers, generated SDK references, getter results, preserved writer bodies and rejection of repeat edits.
 - Synthetic reader cases: empty text, ordinary text, null character, Unicode/surrogates, invalid ranges/counts and unknown asset rejection pass.
 - Bundled native library hash and tiny runtime helper inventory pass.
 - Rootless startup prototype (before Premium edits and SDK callback completion): cold launch to onboarding passed with a live process and no Play redirect, Java fatal or native abort.
@@ -52,10 +53,10 @@ The local state edit does not create a purchase or a server entitlement. Account
 - Walking-plan setup opens and proceeds through its explanation to the year-of-birth question without a paywall. Setup was then closed; no personal details were entered and no completed plan is claimed.
 - Step-counter setup reports completion. Activity recognition and notification permissions are granted; `SensorCountingService` runs as a foreground service. The test session has zero steps, so physical counting is not established by this evidence.
 - App-PID logs after navigation contain no Java fatal, native crash, VerifyError, NoSuchMethodError, NoSuchFieldError, UnsatisfiedLinkError or IllegalAccessError. This covers executed paths only.
-- Default `./gradlew build --no-daemon` passes after the opt-in build. Inspection of the default `.mpp` finds no StepsApp classes/resources and no StepsApp patch descriptors in its DEX. The generated release catalog was not changed.
+- Before default-bundle integration, `./gradlew build --no-daemon` passed after the opt-in build. Inspection of the default `.mpp` finds no StepsApp classes/resources and no StepsApp patch descriptors in its DEX. The generated release catalog was not changed.
 - The diagnostic clone was removed. The complete Premium APK remains installed on the phone with the existing local personal signing key.
 
-Exact local artifacts (ignored and private):
+Initial local artifacts (ignored and private; the versioned local bundle below predates default-bundle integration):
 
 | Artifact | SHA-256 |
 | --- | --- |

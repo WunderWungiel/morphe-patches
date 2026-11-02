@@ -47,8 +47,10 @@ class StepsAppPatchTest {
     }
 
     @Test
-    fun `local bundle includes pinned native dependency and small runtime helper`() {
-        assertFalse(unlockPremiumPatch.default)
+    fun `bundle includes pinned native dependency and small runtime helper`() {
+        assertTrue(unlockPremiumPatch.default)
+        assertFalse(removePairipPatch.default)
+        assertTrue(StepsAppBuild.compatibility.targets.all { !it.isExperimental })
         assertTrue(removePairipPatch in unlockPremiumPatch.dependencies)
         val stock = javaClass.getResourceAsStream("/stepsapp/librenderscript-toolkit.so")!!.use { it.readBytes() }
         StepsAppBuild.requireHash(stock, StepsAppBuild.stockNativeSha256, "bundled native")

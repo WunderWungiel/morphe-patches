@@ -90,6 +90,35 @@
       "options": []
     },
     {
+      "name": "Restore StepsApp without PairIP",
+      "description": "Restores protected constants, lifecycle methods, SDK callbacks and the original Cloudy native dependency.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.stepsappgmbh.stepsapp",
+          "name": "StepsApp",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.13.0",
+              "versionCodes": {
+                "ARM64_V8A": 436
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "Personal-use support; see docs/stepsapp-analysis.md for validation."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Suppress search login popup",
       "description": "Suppress Xianyu's delayed extra-login prompt from search activity and suggestions, with scoped SecurityGuard signing compatibility. Authenticated APIs still require login.",
       "default": true,
@@ -112,6 +141,35 @@
               "isExperimental": false,
               "minSdk": 21,
               "description": "Scoped signing compatibility, guest search, local item link sharing, and screenshots."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock StepsApp Premium",
+      "description": "Makes local subscription state consistently report Ultra with lifetime access, including after billing refresh.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.stepsappgmbh.stepsapp",
+          "name": "StepsApp",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.13.0",
+              "versionCodes": {
+                "ARM64_V8A": 436
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "Personal-use support; see docs/stepsapp-analysis.md for validation."
             }
           ]
         }
