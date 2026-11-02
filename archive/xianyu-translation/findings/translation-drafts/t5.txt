@@ -1,0 +1,4 @@
+《闲鱼社区用户服务协议》 => “Xianyu Community User Service LICENSE”
+《软件许可使用协议》 => “Software License LICENSE”
+《支付宝服务协议》 => “Alipay Service LICENSE”
+《芝麻信用服务协议》 => “Zhima Credit Service LICENSE”
