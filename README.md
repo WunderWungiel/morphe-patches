@@ -36,11 +36,11 @@ LICENSE: [com.taobao.idlefish.md](LICENSE). Included in the same personal-use re
 | --- | --- | --- | --- |
 | Xianyu `7.28.86.1` | `529` | ARM64 | 5.0 / API 21+ |
 
-Both patches are experimental and deselected by default. Automated checks against the original APKM pass. A scoped SecurityGuard compatibility dependency fixes the reproduced Mtop AppKey/signing failure after re-signing; the combined Desktop build loads home products and guest search results on the test device. Sharing is still under validation: a login page was observed on one attempt and a share panel on another; reliable guest link copying has not yet been confirmed.
+Both patches are experimental and deselected by default. Automated checks against the original APKM pass. A scoped SecurityGuard compatibility dependency fixes the reproduced Mtop AppKey/signing failure after re-signing; the combined Desktop build loads home products and guest search results on the test device. The replacement item-sharing flow opens the native Android share sheet with a locally generated Goofish URL; two real products and the native Copy Link action passed device checks. A fresh Manager-generated build still needs separate validation.
 
 | Patch | Description |
 | --- | --- |
-| Allow guest link sharing | Clears the newer share page's login flag and skips the fallback share activity's login-and-close block. Guest link copying still needs device validation. |
+| Allow guest link sharing | Intercepts recognized item shares and opens Android’s native share sheet with a locally generated `https://www.goofish.com/item?id=…` link. Other share types retain their original behavior. |
 | Suppress search login popup | Skips the dedicated delayed extra-login callback from search activity and suggestions. Preserves explicit login, account state, and Mtop signing. Does not remove the separate AI-search authentication gate. |
 
 Select the complete original APKM with its ARM64 native split and enable the desired patches together in one pass. Both depend on the same hidden signing compatibility patch, which verifies the original initialization DEX and two SDK security images. Its app-local identity archive contains public signing metadata and images copied from that input; the release bundle contains no original APK or security images. The sharing patch also checks its original DEX and native hashes; the search patch verifies original native signatures and the expected output hash. See [analysis and validation](docs/xianyu-analysis.md) for scope, controls, and remaining checks.

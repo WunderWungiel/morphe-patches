@@ -8,7 +8,7 @@ import pl.edu.patches.eduvulcan.NativePatcher
 @Suppress("unused")
 val guestSharingPatch = bytecodePatch(
     name = "Allow guest link sharing",
-    description = "Remove two local share-page login gates, with scoped SecurityGuard signing compatibility. Experimental; guest sharing still needs device validation.",
+    description = "Share recognized item links locally using the Android share sheet, with scoped SecurityGuard signing compatibility. Experimental.",
     default = false,
 ) {
     compatibleWith(XianyuBuild.compatibility)
@@ -32,7 +32,6 @@ val guestSharingPatch = bytecodePatch(
         XianyuBuild.validate(packageMetadata)
         GuestSharingEdits.apply(
             mutableClassDefBy(GuestSharingEdits.routeClass),
-            mutableClassDefBy(GuestSharingEdits.activityClass),
         )
     }
 }

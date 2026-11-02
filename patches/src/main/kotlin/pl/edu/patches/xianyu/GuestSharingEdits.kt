@@ -4,16 +4,17 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction20t
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31c
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 
 internal object GuestSharingEdits {
+    const val helperClass = "Lpl/edu/patches/xianyu/runtime/LocalItemShare;"
     const val routeClass = "Lcom/taobao/idlefish/router/interrupter/pre/NavInterrupterFunShare;"
     const val activityClass = "Lcom/taobao/idlefish/preinstall/glue/weex/activity/FunShareActivity;"
     val originalUrls = listOf(
@@ -21,48 +22,46 @@ internal object GuestSharingEdits {
         "https://h5.m.goofish.com/wow/moyu/moyu-project/idle-moyu-share/pages/share?kun=true&needLogin=true&wh_ttid=native&opaque=false",
     )
 
-    fun apply(route: MutableClass, activity: MutableClass) {
-        requireTarget(route.type == routeClass && activity.type == activityClass)
+    fun apply(route: MutableClass) {
+        requireTarget(route.type == routeClass)
         val routing = method(route, "checkInterrupt", listOf(
             "Landroid/content/Context;", "Ljava/lang/String;",
             "Lcom/taobao/idlefish/protocol/nav/IRouteRequest;",
         ), "Z")
-        val startup = method(activity, "onCreate", listOf("Landroid/os/Bundle;"), "V")
         val routeBody = routing.implementation ?: throw PatchException("Missing share route body.")
-        val startupBody = startup.implementation ?: throw PatchException("Missing share activity body.")
-
-        // Resolve every edit first, so a missing fallback gate cannot leave half of the change.
-        val urlEdits = originalUrls.map { url ->
-            val index = routeBody.instructions.indices.singleOrNull { i ->
-                val instruction = routeBody.instructions[i]
-                instruction.opcode in setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO) &&
-                    ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string == url
-            } ?: throw PatchException("Missing or ambiguous share page URL.")
-            val register = (routeBody.instructions[index] as OneRegisterInstruction).registerA
-            index to BuilderInstruction31c(Opcode.CONST_STRING_JUMBO, register,
-                ImmutableStringReference(url.replace("needLogin=true", "needLogin=false")))
+        // The outer patch also verifies the exact original classes9 hash.
+        requireTarget(routeBody.registerCount == 9)
+        originalUrls.forEach { url ->
+            requireTarget(routeBody.instructions.count {
+                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == url
+            } == 1)
         }
-        val check = startupBody.instructions.indices.singleOrNull { i ->
-            val reference = (startupBody.instructions[i] as? ReferenceInstruction)?.reference as? MethodReference
-            reference?.definingClass == "Lcom/taobao/idlefish/protocol/login/LoginInfo;" &&
-                reference.name == "isLogin" && reference.parameterTypes.isEmpty() && reference.returnType == "Z"
-        } ?: throw PatchException("Missing or ambiguous share activity login check.")
-        requireTarget(startupBody.instructions.getOrNull(check + 1)?.opcode == Opcode.MOVE_RESULT)
-        val branch = startupBody.instructions.getOrNull(check + 2) as? BuilderOffsetInstruction
-            ?: throw PatchException("Missing share activity branch.")
-        requireTarget(branch.opcode == Opcode.IF_NEZ)
-        val checkedRegister = (startupBody.instructions[check + 1] as OneRegisterInstruction).registerA
-        requireTarget((branch as OneRegisterInstruction).registerA == checkedRegister)
-        // The original true branch exits after setup. Do not skip superclass initialization or
-        // leave the guest's login()/finish() pair executing after hiding its dialog.
-        requireTarget(branch.target.location.instruction?.opcode == Opcode.RETURN_VOID)
-        requireTarget(startupBody.instructions.count { instruction ->
-            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-            reference?.definingClass == "Lcom/taobao/idlefish/protocol/login/LoginOperation;" && reference.name == "login"
-        } == 1)
-
-        urlEdits.forEach { (index, replacement) -> routeBody.replaceInstruction(index, replacement) }
-        startupBody.replaceInstruction(check + 2, BuilderInstruction20t(Opcode.GOTO_16, branch.target))
+        val insertion = routeBody.instructions.indices.firstOrNull { i ->
+            val instruction = routeBody.instructions[i]
+            val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.definingClass == "Landroid/net/Uri;" && ref.name == "parse" &&
+                (instruction as? FiveRegisterInstruction)?.registerC == 7
+        } ?: throw PatchException("Missing original share route entry.")
+        requireTarget(routeBody.instructions.none {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == helperClass
+        })
+        // Here v6/v7/v8 are context/raw route/request. v0/v1 are dead locals.
+        // Fall through to the untouched publisher flow for unrecognized non-item shares.
+        val original = routeBody.newLabelForIndex(insertion)
+        val hook = listOf(
+            BuilderInstruction35c(Opcode.INVOKE_INTERFACE, 1, 8, 0, 0, 0, 0,
+                ImmutableMethodReference("Lcom/taobao/idlefish/protocol/nav/IRouteRequest;", "getExtras",
+                    emptyList(), "Landroid/os/Bundle;")),
+            BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+            BuilderInstruction35c(Opcode.INVOKE_STATIC, 3, 6, 7, 0, 0, 0,
+                ImmutableMethodReference(helperClass, "open", listOf(
+                    "Landroid/content/Context;", "Ljava/lang/String;", "Landroid/os/Bundle;"), "Z")),
+            BuilderInstruction11x(Opcode.MOVE_RESULT, 1),
+            BuilderInstruction21t(Opcode.IF_EQZ, 1, original),
+            BuilderInstruction11x(Opcode.RETURN, 1),
+        )
+        // Labels stay attached to the original instruction as the hook is inserted.
+        hook.asReversed().forEach { routeBody.addInstruction(insertion, it) }
     }
 
     private fun method(type: MutableClass, name: String, parameters: List<String>, returns: String): MutableMethod =

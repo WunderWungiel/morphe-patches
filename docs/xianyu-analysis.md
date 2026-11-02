@@ -1,5 +1,12 @@
 # Xianyu 7.28.86.1 analysis
 
+## Local item sharing replacement (2026-11-02)
+
+The original two login-gate edits did not fix sharing: the user reproduced further login prompts and a sharing-failed dialog. The current patch instead intercepts the guarded `FunShare` route before navigation, passes its extras to the app-side `LocalItemShare` helper, and opens Android's native text share chooser for recognized item data. It constructs a canonical Goofish item URL locally without calling the app's share-link service. Unknown share types continue through the original route; original share page constants and the fallback activity are unchanged. Exact original input guards remain.
+
+On the Samsung test device, two real products opened the native sheet with distinct correct-looking item links, and the native Copy Link action returned to detail without login or an error. Clipboard contents were not independently read back. Original-APKM integration, the Gradle build/catalog generation, Desktop processing with validation, and signature verification passed. A fresh Manager-generated replacement still needs testing. See [the latest handoff](xianyu-session-handoff.md) for the current installed artifact and precise validation limits. Older implementation and validation sections below are historical.
+
+
 **Resume note (2026-11-01):** read [the session handoff](xianyu-session-handoff.md) first. It records subsequent authorized device installs, confirmed no-op AppKey-null failures, and the current diagnostic state. Earlier statements below about pending authorization and untested controls are historical.
 
 Work in progress. See [the implementation and validation plan](xianyu-plan.md). Two optional experimental patches are included in the normal release bundle and generated catalog, as requested by the owner. Only the exact analyzed ARM64 build is registered. The combined Desktop build now loads home products and guest search results with scoped signing compatibility. Reliable guest link copying remains under validation.
