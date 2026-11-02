@@ -1,3 +1,14 @@
+## [1.2.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.1.0...v1.2.0) (2026-11-02)
+
+### Features
+
+* add experimental Xianyu patches with signing compatibility ([0c7f372](https://github.com/WunderWungiel/morphe-patches/commit/0c7f372761a3ac38828742b62d2c9b31d5ae51dc))
+
+### Bug Fixes
+
+* enable non-experimental Xianyu patches by default ([d70a3fe](https://github.com/WunderWungiel/morphe-patches/commit/d70a3fe584359dd1703aa02c9c4bd63b03cabfe1))
+* generate Xianyu item share links locally ([9858f3d](https://github.com/WunderWungiel/morphe-patches/commit/9858f3d0b54ccc6cce82e4b96505d63859429b94))
+
 ## [1.1.0](https://github.com/WunderWungiel/WunderVULCAN/compare/v1.0.1...v1.1.0) (2026-10-28)
 
 ### Features
