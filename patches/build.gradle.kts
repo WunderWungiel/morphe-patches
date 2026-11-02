@@ -17,6 +17,14 @@ val desktopJar = rootProject.layout.projectDirectory.file(".cache/morphe/morphe-
 val d8 = configurations.create("d8")
 val androidApi = configurations.create("androidApi")
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
+val includeStepsApp = providers.gradleProperty("includeStepsApp").map(String::toBoolean).getOrElse(false)
+val stepsAppCloudy = configurations.create("stepsAppCloudy")
+
+// The StepsApp permission prohibits sharing patches. Keep development builds explicitly local.
+if (!includeStepsApp) {
+    kotlin.sourceSets.named("main") { kotlin.exclude("io/github/wunderwungiel/patches/stepsapp/**") }
+    kotlin.sourceSets.named("test") { kotlin.exclude("io/github/wunderwungiel/patches/stepsapp/**") }
+}
 
 dependencies {
     compileOnly(files(desktopJar))
@@ -27,6 +35,7 @@ dependencies {
     androidApi("com.google.android:android:4.1.1.4") { isTransitive = false }
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
+    stepsAppCloudy("com.github.skydoves:cloudy-native:0.7.1@aar") { isTransitive = false }
 }
 
 kotlin.compilerOptions.jvmTarget.set(JvmTarget.JVM_11)
@@ -53,6 +62,11 @@ tasks.test {
     if (xianyuFixture.isPresent) {
         systemProperty("xianyu.test.archive", xianyuFixture.get())
         inputs.file(xianyuFixture).withPropertyName("authorizedXianyuArchive")
+    }
+    val stepsAppFixture = providers.environmentVariable("STEPSAPP_TEST_ARCHIVE")
+    if (stepsAppFixture.isPresent) {
+        systemProperty("stepsapp.test.archive", stepsAppFixture.get())
+        inputs.file(stepsAppFixture).withPropertyName("authorizedStepsAppArchive")
     }
     testLogging { events("passed", "skipped", "failed") }
 }
@@ -88,6 +102,37 @@ val dexXianyuRuntime = tasks.register<JavaExec>("dexXianyuRuntime") {
             xianyuRuntimeJar.get().archiveFile.get().asFile.absolutePath)
     }
 }
+val compileStepsAppRuntime = tasks.register<JavaCompile>("compileStepsAppRuntime") {
+    onlyIf { includeStepsApp }
+    source(fileTree("src/stepsappRuntime/java") { include("**/*.java") })
+    classpath = files()
+    destinationDirectory.set(layout.buildDirectory.dir("stepsapp-runtime/classes"))
+    options.release.set(8)
+    options.encoding = "UTF-8"
+}
+val stepsAppRuntimeJar = tasks.register<Jar>("stepsAppRuntimeJar") {
+    onlyIf { includeStepsApp }
+    dependsOn(compileStepsAppRuntime)
+    from(compileStepsAppRuntime.flatMap { it.destinationDirectory })
+    destinationDirectory.set(layout.buildDirectory.dir("stepsapp-runtime"))
+    archiveFileName.set("runtime.jar")
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
+}
+val dexStepsAppRuntime = tasks.register<JavaExec>("dexStepsAppRuntime") {
+    onlyIf { includeStepsApp }
+    dependsOn(stepsAppRuntimeJar)
+    classpath = d8
+    mainClass.set("com.android.tools.r8.D8")
+    val output = layout.buildDirectory.dir("stepsapp-runtime/dex")
+    inputs.file(stepsAppRuntimeJar.flatMap { it.archiveFile })
+    outputs.dir(output)
+    doFirst {
+        output.get().asFile.mkdirs()
+        args = listOf("--release", "--min-api", "32", "--lib", androidApi.singleFile.absolutePath,
+            "--output", output.get().asFile.absolutePath, stepsAppRuntimeJar.get().archiveFile.get().asFile.absolutePath)
+    }
+}
 tasks.processResources {
     dependsOn(dexXianyuRuntime)
     from(layout.buildDirectory.dir("xianyu-runtime/dex")) {
@@ -95,9 +140,24 @@ tasks.processResources {
         into("extensions/xianyu")
         rename("classes.dex", "runtime.rve")
     }
+    if (includeStepsApp) {
+        dependsOn(dexStepsAppRuntime)
+        from(layout.buildDirectory.dir("stepsapp-runtime/dex")) {
+            include("classes.dex")
+            into("extensions/stepsapp")
+            rename("classes.dex", "runtime.rve")
+        }
+        from(provider { zipTree(stepsAppCloudy.singleFile) }) {
+            include("jni/arm64-v8a/librenderscript-toolkit.so")
+            eachFile { path = "stepsapp/librenderscript-toolkit.so" }
+            includeEmptyDirs = false
+        }
+    }
 }
 
 tasks.jar {
+    if (includeStepsApp) archiveClassifier.set("stepsapp-local")
+    else exclude("stepsapp/**", "extensions/stepsapp/**", "io/github/wunderwungiel/patches/stepsapp/**")
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true
     manifest.attributes(
@@ -139,7 +199,7 @@ val buildAndroid = tasks.register<Zip>("buildAndroid") {
     from(tasks.jar.map { zipTree(it.archiveFile) })
     from(layout.buildDirectory.dir("dex")) { include("classes*.dex") }
     destinationDirectory.set(layout.buildDirectory.dir("libs"))
-    archiveFileName.set("morphe-patches-${project.version}.mpp")
+    archiveFileName.set("morphe-patches-${project.version}${if (includeStepsApp) "-stepsapp-local" else ""}.mpp")
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true
 }
@@ -155,6 +215,7 @@ tasks.register<JavaExec>("generatePatchesList") {
     inputs.file(buildAndroid.flatMap { it.archiveFile })
     outputs.file(rootProject.file("patches-list.json"))
     doFirst {
+        check(!includeStepsApp) { "StepsApp builds are local only and cannot generate the release catalog." }
         args = listOf(buildAndroid.get().archiveFile.get().asFile.absolutePath,
             rootProject.file("patches-list.json").absolutePath)
     }
@@ -166,4 +227,5 @@ tasks.register("publish") {
     group = "publishing"
     description = "Prepare the release bundle and patch catalog for GitHub Releases."
     dependsOn("generatePatchesList")
+    doFirst { check(!includeStepsApp) { "The StepsApp LICENSE does not permit sharing patches." } }
 }
