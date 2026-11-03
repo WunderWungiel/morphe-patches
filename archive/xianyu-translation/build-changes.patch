@@ -27,9 +27,9 @@ index a44f518..f1851bf 100644
  tasks.test {
 +    dependsOn("compileXianyuRuntime")
      useJUnitPlatform()
-     val fixture = providers.environmentVariable("EDUVULCAN_TEST_ARCHIVE")
-         .orElse(providers.environmentVariable("EDUVULCAN_TEST_XAPK"))
-@@ -98,6 +101,11 @@ tasks.processResources {
+     val xianyuFixture = providers.environmentVariable("XIANYU_TEST_ARCHIVE")
+         .orElse(providers.environmentVariable("XIANYU_TEST_APKM"))
+@@ -92,6 +95,11 @@ tasks.processResources {
  }
  
  tasks.jar {

@@ -21,7 +21,7 @@ The sections below retain earlier findings and validation runs. Superseded shari
 
 The binary base manifest confirms `com.taobao.idlefish`, version `7.28.86.1`, version code `529`, minimum SDK `21`, target SDK `35`, and `extractNativeLibs=true`. The ARM64 split manifest confirms split `config.arm64_v8a` and code `529`. Original archive and component hashes are recorded in the plan.
 
-ARM64 `libflutter.so` identifies Dart `2.19.6`. The snapshot header has hash `adb4292f3ec25074ca70abcd2d5c7251`, compressed pointers, and no null safety. Use that runtime's object layouts; the newer eduVULCAN library's conventions are not evidence for this input.
+ARM64 `libflutter.so` identifies Dart `2.19.6`. The snapshot header has hash `adb4292f3ec25074ca70abcd2d5c7251`, compressed pointers, and no null safety. Use that runtime's object layouts; conventions from newer Dart libraries are not evidence for this input.
 
 Local tools and extracted originals are in ignored `.work/xianyu/`. JADX `1.5.6` was downloaded from its official release and checked against the release's SHA-256 `545ea2be9c242511bc145755cf4bda2485ade42966e096f8b4d3da2a230e8974`. Its full-base decompilation reported 217 errors. Decompiled control flow must be checked against DEX instructions before selecting edits.
 
@@ -115,7 +115,7 @@ An older product bridge, `com.idlefish.flutterbridge.ItemDetailShare` in `classe
 
 ## No-op packaging control
 
-`XIANYU_TEST_APKM=/path/to/original.apkm ./gradlew build generatePatchesList --no-daemon` passed with JDK 27. The five Xianyu tests cover optional experimental compatibility, native return/preservation/rejection, sharing control-flow and setup preservation, missing/ambiguous/modified target rejection before mutation, and integration against the authorized original. The unrelated eduVULCAN external-archive checks skip unless their own fixture variable is set.
+`XIANYU_TEST_APKM=/path/to/original.apkm ./gradlew build generatePatchesList --no-daemon` passed with JDK 27. The five Xianyu tests cover optional experimental compatibility, native return/preservation/rejection, sharing control-flow and setup preservation, missing/ambiguous/modified target rejection before mutation, and integration against the authorized original.
 
 Morphe Desktop `1.19.1` processed the complete original APKM with the existing bundle, `--exclusive`, and no enabled patches. The result report confirms zero applied/failed patches and successful processing. The merger included all seven APK modules. Comparing uncompressed entry content against the original confirms all 11 DEX files and all 156 ARM64 native libraries are identical. Resources and the merged manifest are necessarily rebuilt; this check does not assert full-archive identity.
 
@@ -152,7 +152,7 @@ The three experimental APK outputs were aligned and signed using the same existi
 | `.work/xianyu/share-signed.apk` | `118d8d3d28e2d3fe51c4e168bc7c8f5d448e156b20cbd38a4fc9cbaffcca59b0` |
 | `.work/xianyu/combined-signed.apk` | `1e5c02fdd935794712866f8b7a844fe635258543873153caae8cc8319f850f69` |
 
-The normal `.mpp` includes both JVM patch classes and Android `classes.dex`, and the generated catalog contains both Xianyu patches alongside the two existing eduVULCAN patches. No separate Xianyu build or release exclusion is used. The exact CI command `./gradlew build --no-daemon` also passed without either external fixture variable; all three external-archive tests skipped as intended.
+The normal `.mpp` includes both JVM patch classes and Android `classes.dex`, and the generated catalog contains both Xianyu patches. No separate Xianyu build or release exclusion is used. The exact CI command `./gradlew build --no-daemon` also passed without external fixture variables; all external-archive tests skipped as intended.
 
 ## Outstanding validation
 
@@ -193,7 +193,7 @@ Prepared diagnostic controls include the merged no-op APK, search-only/share-onl
 
 ## Alternate archive integration validation (2026-11-02)
 
-The owner supplied `~/Downloads/xianyu-7-28-86-1.xapk`, SHA-256 `a6241363bb03efee4e9262fba7360ec62eb110b91532581a4ccb09f67473d7ef`. Running `XIANYU_TEST_ARCHIVE=/home/wunderwungiel/Downloads/xianyu-7-28-86-1.xapk ./gradlew test --tests pl.edu.patches.xianyu.XianyuPatchTest --no-daemon` passed all seven Xianyu tests, including the external-original integration check.
+The owner supplied `~/Downloads/xianyu-7-28-86-1.xapk`, SHA-256 `a6241363bb03efee4e9262fba7360ec62eb110b91532581a4ccb09f67473d7ef`. Running `XIANYU_TEST_ARCHIVE=/home/wunderwungiel/Downloads/xianyu-7-28-86-1.xapk ./gradlew test --tests io.github.wunderwungiel.patches.xianyu.XianyuPatchTest --no-daemon` passed all seven Xianyu tests, including the external-original integration check.
 
 The XAPK contains the expected initialization DEX, sharing DEX, SDK security images and ARM64 `libapp.so`; all existing input hashes, edit checks and native output hash checks pass unchanged. The fixture loader locates entries inside APK modules without requiring the original APKM's split filenames. This validates the required patch inputs from this XAPK; it does not constitute a full Morphe merge/patch/sign run or device validation of this archive.
 

@@ -2,32 +2,16 @@
 
 Personal-use [Morphe](https://morphe.software) patches. Each app has its own personal-use LICENSE in [LICENSE](LICENSE).
 
-> Patches for 3 apps. Add the bundle in Morphe Manager (see [Install](#install)).
+> Patches for 2 apps. Add the bundle in Morphe Manager (see [Install](#install)).
 
 ## Patches list
 
 | App | Package | Patches |
 | --- | --- | --- |
-| [eduVULCAN](#eduvulcan) | `pl.edu.vulcan.hebe.ce` | 2 |
 | [Xianyu](#xianyu) | `com.taobao.idlefish` | 3 |
 | [StepsApp](#stepsapp) | `com.stepsappgmbh.stepsapp` | 2 |
 
 ## Full list
-
-### eduVULCAN
-
-LICENSE: [pl.edu.vulcan.hebe.ce.md](LICENSE)
-
-| Supported app | Version code | ABI | Android |
-| --- | --- | --- | --- |
-| eduVULCAN `26.08.00 (G)` | `1017` | ARM64 | 12L / API 32+ |
-
-Only independently analyzed builds are supported. Both patches verify exact input and output native library hashes before writing.
-
-| Patch | Description |
-| --- | --- |
-| Unlock premium | Enables local premium capabilities, Messages navigation and synchronization, push display and widgets. Removes premium tap interception and billing locks. Hides the “Zakup dostępu do usługi rozszerzonej” purchase menu entry and billing-related support prompts that share its visibility check. Message API access and remote push delivery still depend on the account and backend. |
-| AMOLED dark theme | Replaces dark backgrounds and surfaces with pure black. Home screen cards use a slightly lighter gray (`#2a2835`) in normal and rearrangement modes to stay distinct. Deselected by default and independent of Unlock premium. Enable dark mode in the app settings after patching. Preserves light mode, text, accents and the high contrast theme. |
 
 ### Xianyu
 
@@ -82,13 +66,7 @@ Requirements: JDK **27**, Bash, curl and sha256sum. The first build downloads de
 
 The Desktop/Manager bundle is written to `patches/build/libs/morphe-patches-<version>.mpp`. Run `./gradlew generatePatchesList` to generate the catalog from the built bundle.
 
-Tests use synthetic fixtures. To also validate against an authorized eduVULCAN original stored outside the repository:
-
-```sh
-EDUVULCAN_TEST_ARCHIVE=/absolute/path/to/original.apk ./gradlew test --rerun-tasks
-```
-
-To validate Xianyu against an authorized external original:
+Tests use synthetic fixtures. To also validate Xianyu against an authorized original stored outside the repository:
 
 ```sh
 XIANYU_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew test --rerun-tasks
@@ -100,19 +78,16 @@ To validate StepsApp against an authorized external original:
 STEPSAPP_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew test --rerun-tasks
 ```
 
-All three integration fixtures accept a standalone APK or a complete XAPK/APKM and locate entries by content path, independent of split filenames. The previous `EDUVULCAN_TEST_XAPK` and `XIANYU_TEST_APKM` variables remain supported as fallbacks. Recorded original-archive checks above describe the formats actually tested; they do not establish device validation for every packaging variant.
+Both integration fixtures accept a standalone APK or a complete XAPK/APKM and locate entries by content path, independent of split filenames. The previous `XIANYU_TEST_APKM` variable remains supported as a fallback. Recorded original-archive checks above describe the formats actually tested; they do not establish device validation for every packaging variant.
 
 ## Development
 
-Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `eduvulcan/`, `xianyu/` and `stepsapp/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/xianyuRuntime/java/` and `patches/src/stepsappRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
+Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `xianyu/` and `stepsapp/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/xianyuRuntime/java/` and `patches/src/stepsappRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
 
 - [Release automation and sources](docs/releases.md)
 - [Adding support for another app build](docs/updating-app-support.md)
-- [Native analysis and validation](docs/native-analysis.md)
 - [Xianyu analysis and validation](docs/xianyu-analysis.md)
 - [StepsApp analysis and validation](docs/stepsapp-analysis.md)
-
-Device startup, messaging, FCM delivery and Manager execution still require device validation.
 
 Keep app archives and signed outputs outside the repository. Private signing material belongs in ignored `.local/signing/`; preserve both the keystore and its password.
 

@@ -99,10 +99,10 @@ Binary manifests confirm min SDK 21, target SDK 35, `extractNativeLibs=true`. Se
 ## Validation already completed
 
 - `XIANYU_TEST_APKM=/absolute/path/to/original.apkm ./gradlew build generatePatchesList --no-daemon` passed on JDK 27. Five Xianyu tests cover guards, preservation, intended control flow, metadata, and optional original archive integration.
-- Normal CI command `./gradlew build --no-daemon` passed with optional external fixtures unset. Existing eduVULCAN support remains present.
+- Normal CI command `./gradlew build --no-daemon` passed with optional external fixtures unset.
 - Morphe Desktop 1.19.1 (patcher 2.0.1) successfully processed no-op, search-only, share-only, combined, and both sequential patch orders.
 - Compared all 56,458 original methods from classes9: exactly the two intended methods change. Sharing moves the two classes to classes12; all original methods remain exactly once. Other existing DEX/native/assets match the no-op output. Search changes exactly eight native bytes. Both selection orders yield identical DEX/native contents.
-- `.mpp` contains Android classes.dex and JVM patch classes. Generated catalog contains two Xianyu and two eduVULCAN visible patches; no release exclusion.
+- `.mpp` contains Android classes.dex and JVM patch classes. Generated catalog contains two Xianyu visible patches; no release exclusion.
 
 ## Confirmed runtime findings
 
@@ -152,7 +152,7 @@ At interruption, the likely installed app is `.work/xianyu/manager-content-local
 | --- | --- | --- |
 | Original publisher | `e4c15e30502f8da0e878e0fe73877403b8d99f8f761809507a6512ecfed84909` | CN=idlefish, SHA1withRSA, cert DER 575 bytes, public key DER 162 bytes (~RSA1024). |
 | Original failing Manager installation | `ea0f02df9a9567a2d2264d4b7d040aa02fd6c0e81720fc489e7122d343fccfd1` | CN=Morphe, SHA256withRSA, cert 1192 bytes, public key 550 bytes (~RSA4096). |
-| Existing desktop personal key | `bc82fb0bbbb0e931e5d38891f7d4f147b331b4c9dc577cc5b906a9a74648e289` | CN=eduVULCAN personal use, SHA384withRSA, cert 1003 bytes, public key 422 bytes (~RSA3072). |
+| Existing desktop personal key | `bc82fb0bbbb0e931e5d38891f7d4f147b331b4c9dc577cc5b906a9a74648e289` | SHA384withRSA, cert 1003 bytes, public key 422 bytes (~RSA3072). |
 | New diagnostic control | `62ab6539ed4781bafe0338b50a32b77ff9b39aa76d781687368223881937d574` | New RSA4096, SHA256withRSA, CN=Morphe. Not tested on device. |
 
 Hypothesis only: certificate size/key algorithm or certificate-bound SDK configuration could explain startup/signing differences. **No certificate-size threshold or root cause has been proven.** Test the independent RSA4096 control before treating this as fact.

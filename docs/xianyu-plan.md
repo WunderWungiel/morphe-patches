@@ -12,7 +12,7 @@ For a logged-out user, allow copying/sharing a product link without a login gate
 
 Read [the Xianyu permission notice](LICENSE). It permits personal-use modification and reverse engineering, and explicitly prohibits sharing patches or modified components with third parties. Keep original files, extracted binaries, logs, and signed outputs local; redact session identifiers and device identifiers from analysis notes.
 
-The owner explicitly requested inclusion in normal release bundles and generated catalogs on 2026-11-01, confirming that this repository and its releases are used only by them. Include Xianyu in the existing Morphe bundle and release pipeline so the owner can track and install releases. Keep releases and do not distribute artifacts to third parties. Preserve existing eduVULCAN releases.
+The owner explicitly requested inclusion in normal release bundles and generated catalogs on 2026-11-01, confirming that this repository and its releases are used only by them. Include Xianyu in the existing Morphe bundle and release pipeline so the owner can track and install releases. Keep releases and do not distribute artifacts to third parties.
 
 ## Verified input
 
@@ -84,7 +84,7 @@ Record exact callers, conditions, expected instructions, and why each selected e
 
 ## 3. Implement small, independently selectable patches
 
-Create separate share-login and search-popup changes under an app-specific package, using the existing combined bundle and release pipeline. Prefer the smallest verified layer; do not assume the existing eduVULCAN native patch architecture is appropriate for this app.
+Create separate share-login and search-popup changes under an app-specific package, using the existing combined bundle and release pipeline. Prefer the smallest verified layer; do not assume a native patch architecture is appropriate for this app.
 
 Register only the exact analyzed build and ABI. Native edits must verify original hashes, unique signatures, expected bytes, non-overlap, executable address mapping, and independently established output hashes. If DEX edits are appropriate, require exact compatibility plus unambiguous method/instruction fingerprints and explicit failure for missing or ambiguous matches. Check input integrity before writing and preserve unrelated content. Keep search and sharing independent so a regression can be isolated.
 
@@ -92,7 +92,7 @@ Generate release catalogs through the existing tooling and include Xianyu in the
 
 ## 4. Validate behavior and preservation
 
-Add meaningful synthetic tests for matching/rejection, ambiguous targets, unrelated byte/instruction preservation, and combined-patch compatibility where relevant. Add optional local integration validation against an external original archive; never require proprietary app files in CI. Run the repository build/tests with JDK 27 and confirm eduVULCAN behavior remains unaffected and release contents include only the intended supported patches.
+Add meaningful synthetic tests for matching/rejection, ambiguous targets, unrelated byte/instruction preservation, and combined-patch compatibility where relevant. Add optional local integration validation against an external original archive; never require proprietary app files in CI. Run the repository build/tests with JDK 27 and confirm release contents include only the intended supported patches.
 
 On-device acceptance checks:
 

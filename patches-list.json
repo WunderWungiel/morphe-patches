@@ -3,35 +3,6 @@
   "version": "1.4.1",
   "patches": [
     {
-      "name": "AMOLED dark theme",
-      "description": "Replace the dark theme background with pure black. Enable dark mode in the app settings.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "pl.edu.vulcan.hebe.ce",
-          "name": "eduVULCAN",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "26.08.00 (G)",
-              "versionCodes": {
-                "ARM64_V8A": 1017
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Allow guest link sharing",
       "description": "Share recognized item links locally using the Android share sheet, with scoped SecurityGuard signing compatibility.",
       "default": true,
@@ -141,35 +112,6 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": "Personal-use support; see docs/stepsapp-analysis.md for validation."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Unlock premium",
-      "description": "Enable local premium capabilities, Messages, push display and widgets, and hide the purchase menu entry in the supported eduVULCAN builds.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "pl.edu.vulcan.hebe.ce",
-          "name": "eduVULCAN",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "26.08.00 (G)",
-              "versionCodes": {
-                "ARM64_V8A": 1017
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
             }
           ]
         }

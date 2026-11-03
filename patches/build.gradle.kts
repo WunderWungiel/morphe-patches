@@ -44,12 +44,6 @@ tasks.compileKotlin {
 
 tasks.test {
     useJUnitPlatform()
-    val fixture = providers.environmentVariable("EDUVULCAN_TEST_ARCHIVE")
-        .orElse(providers.environmentVariable("EDUVULCAN_TEST_XAPK"))
-    if (fixture.isPresent) {
-        systemProperty("eduvulcan.test.archive", fixture.get())
-        inputs.file(fixture).withPropertyName("authorizedTestArchive")
-    }
     val xianyuFixture = providers.environmentVariable("XIANYU_TEST_ARCHIVE")
         .orElse(providers.environmentVariable("XIANYU_TEST_APKM"))
     if (xianyuFixture.isPresent) {
