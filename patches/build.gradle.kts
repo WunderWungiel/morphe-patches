@@ -55,6 +55,11 @@ tasks.test {
         systemProperty("stepsapp.test.archive", stepsAppFixture.get())
         inputs.file(stepsAppFixture).withPropertyName("authorizedStepsAppArchive")
     }
+    val flameFixture = providers.environmentVariable("FLAME_TEST_ARCHIVE")
+    if (flameFixture.isPresent) {
+        systemProperty("flame.test.archive", flameFixture.get())
+        inputs.file(flameFixture).withPropertyName("authorizedFlameArchive")
+    }
     testLogging { events("passed", "skipped", "failed") }
 }
 

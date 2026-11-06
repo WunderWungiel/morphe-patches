@@ -2,7 +2,7 @@
 
 Personal-use [Morphe](https://morphe.software) patches. Each app has its own personal-use LICENSE in [LICENSE](LICENSE).
 
-> Patches for 2 apps. Add the bundle in Morphe Manager (see [Install](#install)).
+> Patches for 3 apps. Add the bundle in Morphe Manager (see [Install](#install)).
 
 ## Patches list
 
@@ -10,6 +10,7 @@ Personal-use [Morphe](https://morphe.software) patches. Each app has its own per
 | --- | --- | --- |
 | [Xianyu](#xianyu) | `com.taobao.idlefish` | 3 |
 | [StepsApp](#stepsapp) | `com.stepsappgmbh.stepsapp` | 2 |
+| [Flame](#flame) | `com.aura.streaktracker` | 1 |
 
 ## Full list
 
@@ -48,6 +49,18 @@ Both patches are non-experimental. Unlock StepsApp Premium is selected by defaul
 
 Complete restoration-only and Premium builds passed rootless device startup checks. Premium persisted across reinstall and cold launch; accent colors, charts, insights and extra goal controls were exercised without a paywall. Physical step counting, background/reboot behavior, completed export/import, full plan generation and account/cloud features still need validation. See [analysis and validation](docs/stepsapp-analysis.md) for exact scope and remaining checks.
 
+### Flame
+
+LICENSE: [com.aura.streaktracker.md](LICENSE). Included in the normal bundle and generated catalog.
+
+| Analyzed app | Version code | ABI | Android |
+| --- | --- | --- | --- |
+| Habit Tracker - Flame `1.15.0` | `90` | ARM64 | 7.0 / API 24+ |
+
+**Unlock Flame Premium** is selected by default. It makes local subscription selectors and paywall checks report paid access and includes the startup licensing adjustment required after re-signing. Exact original Hermes and startup DEX hashes are checked; unrelated code is preserved. No store purchase or remote entitlement is created. The Desktop build starts and Settings shows Pro Plan Enabled; further device testing is left to the owner, so support remains experimental. See [analysis and validation](docs/flame-analysis.md).
+
+Validate against the complete authorized APKPure archive with `FLAME_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew test --rerun-tasks`.
+
 ## Install
 
 Download the `.mpp` bundle from your repository's releases and import it in Morphe Manager through **Sources → + → Local**. For automatic bundle updates, see [source setup](docs/releases.md).
@@ -82,12 +95,13 @@ Both integration fixtures accept a standalone APK or a complete XAPK/APKM and lo
 
 ## Development
 
-Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `xianyu/` and `stepsapp/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/xianyuRuntime/java/` and `patches/src/stepsappRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
+Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `xianyu/`, `stepsapp/` and `flame/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/xianyuRuntime/java/` and `patches/src/stepsappRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
 
 - [Release automation and sources](docs/releases.md)
 - [Adding support for another app build](docs/updating-app-support.md)
 - [Xianyu analysis and validation](docs/xianyu-analysis.md)
 - [StepsApp analysis and validation](docs/stepsapp-analysis.md)
+- [Flame analysis and validation](docs/flame-analysis.md)
 
 Keep app archives and signed outputs outside the repository. Private signing material belongs in ignored `.local/signing/`; preserve both the keystore and its password.
 
