@@ -16,9 +16,9 @@ val guestSharingPatch = bytecodePatch(
     dependsOn(rawResourcePatch {
         execute {
             XianyuBuild.validate(packageMetadata)
-            val dex = get("classes9.dex")
+            val dex = get(XianyuBuild.sharingDex)
             if (!dex.isFile || NativePatcher.sha256(dex.readBytes()) != XianyuBuild.dexSha256) {
-                throw PatchException("Xianyu sharing requires the original analyzed classes9.dex.")
+                throw PatchException("Xianyu sharing requires the original analyzed ${XianyuBuild.sharingDex}.")
             }
             val native = get("lib/arm64-v8a/libapp.so")
             if (!native.isFile || NativePatcher.sha256(native.readBytes()) !in

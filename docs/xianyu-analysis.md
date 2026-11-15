@@ -1,4 +1,33 @@
-# Xianyu 7.28.86.1 analysis
+# Xianyu 7.29.10 analysis
+
+## Current build: 7.29.10 (530)
+
+The 7.28.86.1 (529) profile was replaced; only 7.29.10 is registered. Input: a single universal APK, `xianyu-7-29-10.apk`, SHA-256 `0cffbc8c3dea86da7d3ffeff7dcdc86d8f3085b023e02938ad54123674b62819`, package `com.taobao.idlefish`, version `7.29.10`, code `530`, ARM64 libraries, twelve DEX files. Dart is unchanged (2.19.6, snapshot hash `adb4292f3ec25074ca70abcd2d5c7251`). The two SDK security images keep their hashes, so the identity archive is unchanged.
+
+| Edit | 7.28.86.1 location | 7.29.10 location / change |
+| --- | --- | --- |
+| Signing initializer `initialize/b.b(Context,String,boolean,boolean)` | `classes2.dex` | `classes5.dex` (`3fd86b22…384d`); same 16-register body |
+| Sharing route `NavInterrupterFunShare.checkInterrupt` | `classes9.dex` | `classes2.dex`; now 10 registers, so context/route/request are `v7`/`v8`/`v9`. `v0` still holds the release/prerelease selector, so the hook uses `v4`/`v1` (first assigned later) instead of `v0`/`v1` |
+| Screenshot detector `ScreenshotCaptureInit$1` | `classes9.dex` | `classes12.dex` |
+| `FLAG_SECURE` sites | 11 sites | the same 11 sites (verified by scanning every `addFlags(0x2000)`); `PasswordPluginWithoutUI`/`PasswordUnifiedPluginNew.bindModule` now 11 registers each, and `H5PayActivity.onCreate` became `H5PayActivity.a()` (3 registers) |
+| Search callback (native) | `0xd6a428` | `0xd3eb04`; identical 64-byte prologue except the imm26 of the allocation-stub `bl`, which the signature now masks |
+
+Native: original `libapp.so` SHA-256 `2f63675d6793c2397df4a4687167c169bce674642036b5f6d5f8227999952369`, search-patched `2dcdb6d1ebc39c38882683e4aacb83f9012126679e2808ddbfa9ddbd0dbe65ee`. The Blutter pool shows the closure at `0xd3eb04` referenced from pool entry `pp+0xbb080`, building `url`/`from`, calling `idlefish/login_plugin` `tryExtraOpenLogin` without awaiting it, and returning null, exactly as before. The signature is unique in the new library (and still unique, at the old offset, in the old one).
+
+Exact original DEX SHA-256 values enforced (also in `XianyuBuild.kt`, `SigningCompatibilityPatch.kt` and `ScreenshotEdits.kt`):
+
+| File | SHA-256 | Used by |
+| --- | --- | --- |
+| `classes.dex` | `e658d9c2db58050626cff8db8bc699f9a994fc60a5eebb74334fe779f7d09a2d` | screenshots |
+| `classes2.dex` | `407af13c9b5569623f2fb640e1c1b3125c9533e34cc0877e8ffe8d043c07fd5a` | sharing |
+| `classes5.dex` | `3fd86b22cd48625e789c628719691812622aa990926cfb70c478908a2024384d` | signing, screenshots |
+| `classes6.dex` | `267be16ab2faf4d8a1daa87a77d186722b717f9926e16ee0a96f28fa00ba6600` | screenshots |
+| `classes7.dex` | `49c44772b435daeb850b47851c14d482806a8e35d5f3af48ba9e2d6d4571f78a` | screenshots |
+| `classes11.dex` | `f9f44fef8119b66f1cf0a814feada151e1f2557e1ae77832f3c342e9e55a76fd` | screenshots |
+| `classes12.dex` | `3dac1697ace9feeb70373a3323453d13df7d473f9421f8a005402948a35bbf62` | screenshots |
+
+Validation: `XIANYU_TEST_ARCHIVE=…/xianyu-7-29-10.apk ./gradlew build generatePatchesList` passed, including the external-archive integration. Morphe Desktop 1.19.1 with `--validate` applied all three patches to the new APK (0 failures); the output `libapp.so` hash equals the expected value. **No device validation of 7.29.10 yet**: signing (SecurityGuard AppKey), home/search, native sharing and screenshots must still be checked on a device after re-signing. Earlier device results below describe 7.28.86.1 only.
+
 
 ## Local item sharing replacement (2026-11-02)
 

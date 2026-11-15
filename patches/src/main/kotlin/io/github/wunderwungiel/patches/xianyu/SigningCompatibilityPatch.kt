@@ -16,9 +16,9 @@ internal val signingCompatibilityPatch = bytecodePatch {
     dependsOn(resourcePatch {
         execute {
             XianyuBuild.validate(packageMetadata)
-            val dex = get("classes2.dex")
+            val dex = get(SigningCompatibilityEdits.dexName)
             if (!dex.isFile || NativePatcher.sha256(dex.readBytes()) != SigningCompatibilityEdits.originalDexSha256) {
-                throw PatchException("Xianyu signing compatibility requires the original analyzed classes2.dex.")
+                throw PatchException("Xianyu signing compatibility requires the original analyzed ${SigningCompatibilityEdits.dexName}.")
             }
             val identity = SigningIdentity.create { path ->
                 val file = get(path)
@@ -34,7 +34,8 @@ internal val signingCompatibilityPatch = bytecodePatch {
 }
 
 internal object SigningCompatibilityEdits {
-    const val originalDexSha256 = "2d1ba49369d8cd5cd0f048234c3f08770de3079b5d1232b7030ea0012ccd51eb"
+    const val dexName = "classes5.dex"
+    const val originalDexSha256 = "3fd86b22cd48625e789c628719691812622aa990926cfb70c478908a2024384d"
     const val initializerClass = "Lcom/alibaba/wireless/security/open/initialize/b;"
     const val helperClass = "Lio/github/wunderwungiel/patches/xianyu/runtime/SdkContext;"
 

@@ -54,8 +54,8 @@ class XianyuPatchTest {
             assertNull(compatibility.apkFileType)
             val target = compatibility.targets.single()
             assertFalse(target.isExperimental)
-            assertEquals("7.28.86.1", target.version)
-            assertEquals(mapOf(SupportedAbi.ARM64_V8A to 529), target.versionCodes)
+            assertEquals("7.29.10", target.version)
+            assertEquals(mapOf(SupportedAbi.ARM64_V8A to 530), target.versionCodes)
         }
     }
 
@@ -194,7 +194,7 @@ class XianyuPatchTest {
         val path = System.getProperty("xianyu.test.archive")
         assumeTrue(!path.isNullOrBlank(), "Set XIANYU_TEST_ARCHIVE to an authorized external original")
         AppArchive(path!!).use { archive ->
-            val initDex = archive.read("classes2.dex")
+            val initDex = archive.read(SigningCompatibilityEdits.dexName)
             assertEquals(SigningCompatibilityEdits.originalDexSha256, NativePatcher.sha256(initDex))
             val initClasses = DexBackedDexFile.fromInputStream(Opcodes.getDefault(), ByteArrayInputStream(initDex)).classes
             val initializer = MutableClass(initClasses.single { it.type == SigningCompatibilityEdits.initializerClass })
@@ -213,7 +213,7 @@ class XianyuPatchTest {
             assertEquals(1, certificates.size)
             assertEquals("e4c15e30502f8da0e878e0fe73877403b8d99f8f761809507a6512ecfed84909",
                 NativePatcher.sha256(certificates.single().encoded))
-            val dex = archive.read("classes9.dex")
+            val dex = archive.read(XianyuBuild.sharingDex)
             assertEquals(XianyuBuild.dexSha256, NativePatcher.sha256(dex))
             val classes = DexBackedDexFile.fromInputStream(Opcodes.getDefault(), ByteArrayInputStream(dex)).classes
             val route = MutableClass(classes.single { it.type == GuestSharingEdits.routeClass })
@@ -230,7 +230,7 @@ class XianyuPatchTest {
             val patched = SearchLoginNativePatch.apply(library)
             assertEquals(XianyuBuild.searchNativeSha256, NativePatcher.sha256(patched))
             val at = SearchLoginNativePatch.build.edits.single().pattern.find(library, "search callback")
-            assertEquals(0xd6a428, at)
+            assertEquals(0xd3eb04, at)
             assertContentEquals(library.copyOfRange(0, at), patched.copyOfRange(0, at))
             assertContentEquals(library.copyOfRange(at + 8, library.size), patched.copyOfRange(at + 8, patched.size))
             assertFailsWith<PatchException> { SearchLoginNativePatch.apply(patched) }
@@ -247,9 +247,9 @@ class XianyuPatchTest {
             "Landroid/content/Context;", "Ljava/lang/String;",
             "Lcom/taobao/idlefish/protocol/nav/IRouteRequest;",
         ).map { ImmutableMethodParameter(it, emptySet(), null) }, "Z", 1, emptySet(), emptySet(),
-            ImmutableMethodImplementation(if (variant == "wrong registers") 8 else 9, urls.map {
+            ImmutableMethodImplementation(if (variant == "wrong registers") 9 else 10, urls.map {
                 ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(it))
-            } + listOf(ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 7, 0, 0, 0, 0,
+            } + listOf(ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 8, 0, 0, 0, 0,
                 ImmutableMethodReference("Landroid/net/Uri;", "parse", listOf("Ljava/lang/String;"), "Landroid/net/Uri;")),
                 ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN, 0)),
                 emptyList(), emptyList()))

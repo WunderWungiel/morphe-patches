@@ -10,10 +10,21 @@ import io.github.wunderwungiel.patches.shared.native.hex
 
 /** Uses the existing strict native validator; see docs/xianyu-analysis.md for the call trace. */
 internal object SearchLoginNativePatch {
-    private val callback = NativePattern(hex(
-        "fd79bfa9fd030faaef2100d1a00b40f9037041b863801c8ba3831ff8501f40f9" +
-            "ff0110eb29040054e10316aa020180d22c356394716742f911f000b8a1835ff8",
-    ))
+    // The `bl` allocator-stub displacement (bytes 48..51, imm26) differs between builds, so only
+    // its opcode bits are matched. All other bytes of the 64-byte callback prologue are exact.
+    private val callback = NativePattern(
+        hex(
+            "fd79bfa9fd030faaef2100d1a00b40f9037041b863801c8ba3831ff8501f40f9" +
+                "ff0110eb29040054e10316aa020180d20000009471 6742f911f000b8a1835ff8".replace(" ", ""),
+        ),
+        ByteArray(64) { index ->
+            when (index) {
+                48, 49, 50 -> 0x00
+                51 -> 0xfc.toByte()
+                else -> 0xff.toByte()
+            }
+        },
+    )
 
     val build = NativeBuild(
         version = XianyuBuild.version,
