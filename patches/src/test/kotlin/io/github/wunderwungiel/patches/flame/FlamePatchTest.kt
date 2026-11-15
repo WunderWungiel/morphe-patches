@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 class FlamePatchTest {
     @Test
     fun `unknown and truncated assets fail closed`() {
-        for (bytes in listOf(byteArrayOf(), ByteArray(128), ByteArray(5030992))) {
+        for (bytes in listOf(byteArrayOf(), ByteArray(128), ByteArray(5039124))) {
             assertFailsWith<PatchException> { PremiumEdits.apply(bytes) }
             assertFailsWith<PatchException> { SigningCompatibility.apply(bytes) }
         }
@@ -40,9 +40,9 @@ class FlamePatchTest {
             patched.copyOfRange(patched.size - 20, patched.size))
         // Execute the small straight-line selector bodies with either persisted state.
         for (state in listOf(false, true)) {
-            assertTrue(runSelector(patched, 0x4323de, state))
-            assertTrue(runSelector(patched, 0x445294, state))
-            assertTrue(runSelector(patched, 0x442ae2, state))
+            assertTrue(runSelector(patched, 0x432fca, state))
+            assertTrue(runSelector(patched, 0x4445ad, state))
+            assertTrue(runSelector(patched, 0x442fb4, state))
         }
         assertFailsWith<PatchException> { PremiumEdits.apply(patched) }
         val altered = original.copyOf().also { it[1000] = (it[1000].toInt() xor 1).toByte() }

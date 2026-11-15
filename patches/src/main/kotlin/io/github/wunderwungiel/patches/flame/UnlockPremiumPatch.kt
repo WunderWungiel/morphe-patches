@@ -12,14 +12,14 @@ import java.security.MessageDigest
 
 internal object FlameBuild {
     const val assetPath = "assets/index.android.bundle"
-    const val originalSha256 = "61355c6e2e1679781d43ab1f973a3138efb4028ee4054eca3d7a2af6a29fd153"
-    const val patchedSha256 = "d563ebfabb862e28235fc95a579d7e68ff5934476f1e6fb412e1e62ed4c25836"
+    const val originalSha256 = "c3d882a976aeef4f092e0d840bb0bbb2cd206b76cd2e6d54c6448afbe313bf8c"
+    const val patchedSha256 = "ddc8c0de3d85f2a3cde6c7e96497e5e70a29bce86d330ca0cefc35ba033d5dbc"
     val compatibility = Compatibility(
         packageName = "com.aura.streaktracker",
         name = "Habit Tracker - Flame",
         targets = listOf(AppTarget(
-            version = "1.15.0",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 90),
+            version = "1.15.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 92),
             minSdk = 24,
             isExperimental = true,
             description = "Analyzed APKPure ARM64 build; device validation pending.",
@@ -27,9 +27,9 @@ internal object FlameBuild {
     )
 
     fun validate(metadata: PackageMetadata) {
-        if (metadata.packageName != "com.aura.streaktracker" || metadata.versionName != "1.15.0" ||
-            metadata.versionCode != "90") {
-            throw PatchException("Only the analyzed Flame 1.15.0 (90) build is accepted.")
+        if (metadata.packageName != "com.aura.streaktracker" || metadata.versionName != "1.15.1" ||
+            metadata.versionCode != "92") {
+            throw PatchException("Only the analyzed Flame 1.15.1 (92) build is accepted.")
         }
     }
 }
@@ -40,13 +40,16 @@ internal object PremiumEdits {
     // Hermes v96: LoadConstTrue = 0x78, Ret = 0x5c, Unreachable = 0x00.
     // The first selector body is intentionally shared by 14 function headers.
     val edits = listOf(
-        Edit(0x4323e1, hex("37000001bd7c"), hex("780078007800")),
-        Edit(0x445297, hex("37010001bd7c"), hex("780178017801")),
+        Edit(0x432fcd, hex("370000012e86"), hex("780078007800")),
+        Edit(0x4445b0, hex("370100012e86"), hex("780178017801")),
+        // Inverse strict selector (`subStatus !== true`) used by non-premium upsell gating.
+        Edit(0x472a0e, hex("370100012e86"), hex("780178017801")),
+        // Lifetime-offer comeback decision reads the store directly: hasActiveSubscription.
+        Edit(0x435b39, hex("3708050a2e86"), hex("780878087808")),
         // Only replace the status tuple read; retain React hooks and async refresh completion.
-        Edit(0x423bdf, hex("49040205"), hex("78047804")),
-        Edit(0x442ae2, hex(
-            "6c010137000101aa7536020002a67a0014000200902c00370101036a7137010104994f" +
-                "37020105e85a77010e030201760190090337010206b8540b01010b00015c00",
+        Edit(0x4247cb, hex("49040205"), hex("78047804")),
+        Edit(0x442fb4, hex(
+            "6c010137000101257636020002a47a0014000200902c0037010103c67137010104964f37020105235b77010e030201760190090337010206ee540b01010b00015c00",
         ), hex("78005c00") + ByteArray(62)),
     )
 
