@@ -21,8 +21,8 @@ internal object FlameBuild {
             version = "1.15.1",
             versionCodes = mapOf(SupportedAbi.ARM64_V8A to 92),
             minSdk = 24,
-            isExperimental = true,
-            description = "Analyzed APKPure ARM64 build; device validation pending.",
+            isExperimental = false,
+            description = "Analyzed APKPure ARM64 build; device validated.",
         )),
     )
 

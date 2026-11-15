@@ -138,9 +138,9 @@
               "versionCodes": {
                 "ARM64_V8A": 92
               },
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 24,
-              "description": "Analyzed APKPure ARM64 build; device validation pending."
+              "description": "Analyzed APKPure ARM64 build; device validated."
             }
           ]
         }

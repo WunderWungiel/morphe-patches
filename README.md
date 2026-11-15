@@ -58,7 +58,7 @@ LICENSE: [com.aura.streaktracker.md](LICENSE). Included in the normal bundle and
 | --- | --- | --- | --- |
 | Habit Tracker - Flame `1.15.1` | `92` | ARM64 | 7.0 / API 24+ |
 
-**Unlock Flame Premium** is selected by default. It makes local subscription selectors and paywall checks report paid access and includes the startup licensing adjustment required after re-signing. Exact original Hermes and startup DEX hashes are checked; unrelated code is preserved. No store purchase or remote entitlement is created. The Desktop build starts and Settings shows Pro Plan Enabled; further device testing is left to the owner, so support remains experimental. See [analysis and validation](docs/flame-analysis.md).
+**Unlock Flame Premium** is selected by default. It makes local subscription selectors and paywall checks report paid access and includes the startup licensing adjustment required after re-signing. Exact original Hermes and startup DEX hashes are checked; unrelated code is preserved. No store purchase or remote entitlement is created. The Desktop build starts and Settings shows Pro Plan Enabled; the owner has since validated 1.15.1 on device. Compatibility is non-experimental. See [analysis and validation](docs/flame-analysis.md).
 
 Validate against the complete authorized APKPure archive with `FLAME_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew test --rerun-tasks`.
 
