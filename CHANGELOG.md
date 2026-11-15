@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.4.1...v1.5.0) (2026-11-15)
+
+### Features
+
+* add Flame 1.15.0 premium patch ([bc71bfb](https://github.com/WunderWungiel/morphe-patches/commit/bc71bfba84f64cca516533cad8c1de384a9ec4e3))
+
 ## [1.4.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.4.0...v1.4.1) (2026-11-02)
 
 ## [1.4.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.3.0...v1.4.0) (2026-11-02)

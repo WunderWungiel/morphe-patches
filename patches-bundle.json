@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-02T16:57:41",
-  "description": "## [1.4.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.4.0...v1.4.1) (2026-11-02)",
-  "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.4.1/morphe-patches-1.4.1.mpp",
+  "created_at": "2026-11-15T20:40:29",
+  "description": "## [1.5.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.4.1...v1.5.0) (2026-11-15)\n\n### Features\n\n* add Flame 1.15.0 premium patch ([bc71bfb](https://github.com/WunderWungiel/morphe-patches/commit/bc71bfba84f64cca516533cad8c1de384a9ec4e3))",
+  "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.5.0/morphe-patches-1.5.0.mpp",
   "signature_download_url": "",
-  "version": "1.4.1"
+  "version": "1.5.0"
 }
