@@ -1,14 +1,22 @@
 package io.github.wunderwungiel.patches.stepsapp
 
+import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.reandroid.arsc.chunk.xml.AndroidManifestBlock
 import io.github.wunderwungiel.patches.util.AppArchive
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -18,6 +26,33 @@ import kotlin.test.*
 import org.junit.jupiter.api.Assumptions.assumeTrue
 
 class StepsAppPatchTest {
+    @Test
+    fun `compatibility declares only analyzed 6_15_0 ARM64`() {
+        val targets = StepsAppBuild.compatibility.targets
+        assertEquals(listOf("6.15.0"), targets.map { it.version })
+        assertEquals(listOf(440), targets.map { it.versionCodes!!.values.single() })
+        assertTrue(targets.all { it.minSdk == 32 && !it.isExperimental })
+    }
+
+    @Test
+    fun `profile selection rejects unknown versions mixed version codes and other packages`() {
+        for (build in StepsAppBuild.builds) {
+            assertSame(build, StepsAppBuild.forMetadata(metadata(
+                StepsAppBuild.packageName, build.version, build.versionCode)))
+            for (metadata in listOf(
+                metadata(StepsAppBuild.packageName, build.version, "0"),
+                metadata("other.app", build.version, build.versionCode),
+                metadata(StepsAppBuild.packageName, "6.14.0", build.versionCode),
+            )) assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata) }
+        }
+        assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata(
+            StepsAppBuild.packageName, "6.15.0", "436")) }
+        assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata(
+            StepsAppBuild.packageName, "6.13.0", "440")) }
+        assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata(
+            StepsAppBuild.packageName, "6.13.0", "436")) }
+    }
+
     @Test
     fun `protected reader preserves modified UTF-8 including empty null and surrogate characters`() {
         for (text in listOf("", "plain", "a\u0000b", "Zażółć 😀")) {
@@ -95,29 +130,57 @@ class StepsAppPatchTest {
         val path = System.getProperty("stepsapp.test.archive")
         assumeTrue(!path.isNullOrBlank(), "Set STEPSAPP_TEST_ARCHIVE to the authorized original")
         AppArchive(path!!).use { archive ->
-            StepsAppBuild.inputHashes.forEach { (name, hash) -> StepsAppBuild.requireHash(archive.read(name), hash, name) }
-            val asset = archive.read(StepsAppBuild.startupAsset)
+            val manifest = AndroidManifestBlock.load(ByteArrayInputStream(archive.read("AndroidManifest.xml")))
+            val build = StepsAppBuild.forMetadata(metadata(manifest.packageName,
+                manifest.versionName, manifest.versionCode.toString()))
+            build.inputHashes.forEach { (name, hash) ->
+                val bytes = archive.read(name)
+                StepsAppBuild.requireHash(bytes, hash, name)
+                val changed = bytes.copyOf().apply { this[lastIndex] = (last().toInt() xor 1).toByte() }
+                assertFailsWith<PatchException> { StepsAppBuild.requireHash(changed, hash, name) }
+            }
+            val asset = archive.read(build.startupAsset)
+            assertSame(build, StepsAppBuild.forAsset(asset))
+            assertFailsWith<PatchException> {
+                PairipStrings.recover(asset.copyOf().apply { this[lastIndex] = (last().toInt() xor 1).toByte() })
+            }
             val strings = PairipStrings.recover(asset)
             assertEquals(32, strings.size)
-            assertEquals(1475, strings.values.sumOf { it.size })
-            assertEquals(", unsubscribeDetectedAt=", strings.getValue("Lcom/stepsappgmbh/api/base/cyKM/VasEvvwmrrxf;").getValue("ukOBOvqcKVMNSq"))
-            assertEquals("stepsapp_ultra_month_trial", strings.getValue("Lio/sentry/android/core/internal/profiling/Ojek/MYLycz;").getValue("jQvbHLeiUG"))
-            val original = StepsAppBuild.inputHashes.keys.filter { it.endsWith(".dex") }
+            assertEquals(1518, strings.values.sumOf { it.size })
+            assertEquals("stepsapp_ultra_year_trial", strings.getValue(
+                "Lcom/stepsappgmbh/stepsapp/insights/trends/view/vQx/qmiIVvZ;").getValue("ZqZj"))
+            val original = build.inputHashes.keys.filter { it.endsWith(".dex") }
                 .flatMap { dex(archive.read(it)) }.associateBy { it.type }
             val mutable = mutableMapOf<String, MutableClass>()
             fun classBy(type: String) = mutable.getOrPut(type) { MutableClass(original.getValue(type)) }
             PairipRestoration.apply(asset, ::classBy)
-            SdkCallbacks.apply(::classBy)
-            val writerBodies = listOf("Lq8b;" to "b", "La4f;" to "w").map { (type, name) ->
-                classBy(type).exactMethod(name, listOf("Llod;", "Lf0b;", "Lc93;"), "Ljava/lang/Object;")
+            SdkCallbacks.apply(::classBy, build.sdkSpecs)
+            val audio = build.sdkSpecs.single { it.body.contains("android.media.AUDIO_BECOMING_NOISY") }
+            val audioMethod = classBy(audio.type).exactMethod(audio.name, audio.parameters, audio.result)
+            val (runnable, runnableCase) = constructedCase(audioMethod, listOf("Ljava/lang/Object;", "B"))
+            val run = classBy(runnable).exactMethod("run", emptyList(), "V")
+            assertTrue(switchCase(run, runnableCase).any {
+                ((it as? ReferenceInstruction)?.reference as? FieldReference)?.definingClass == audio.type
+            }, "Audio receiver must select the Runnable branch that handles this receiver")
+
+            val glance = build.sdkSpecs.single { it.type == "Landroidx/glance/appwidget/MyPackageReplacedReceiver;" }
+            val glanceMethod = classBy(glance.type).exactMethod(glance.name, glance.parameters, glance.result)
+            val (lambda, lambdaCase) = constructedCase(glanceMethod, listOf("B"))
+            val invoke = classBy(lambda).exactMethod("invoke", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;")
+            assertTrue(switchCase(invoke, lambdaCase).any {
+                ((it as? ReferenceInstruction)?.reference as? FieldReference)?.definingClass == glance.type
+            }, "Glance receiver must select its package-replacement cleanup lambda")
+            val symbols = build.premium
+            val writerBodies = symbols.writers.map { (type, name) ->
+                classBy(type).exactMethod(name, listOf(symbols.tier, symbols.proType, symbols.continuation), "Ljava/lang/Object;")
             }.associateWith { it.implementation!!.instructions.toList() }
-            PremiumEdits.apply(::classBy)
+            PremiumEdits.apply(::classBy, symbols)
             writerBodies.forEach { (method, before) ->
                 assertEquals(listOf(Opcode.SGET_OBJECT, Opcode.SGET_OBJECT), method.implementation!!.instructions.take(2).map { it.opcode })
                 assertEquals(before, method.implementation!!.instructions.drop(2))
             }
-            for ((name, type) in listOf("L" to "Llod;", "K" to "Lf0b;")) {
-                val getter = classBy("Lr2f;").exactMethod(name, emptyList(), type)
+            for ((name, type) in listOf(symbols.tierGetter to symbols.tier, symbols.purchaseGetter to symbols.proType)) {
+                val getter = classBy(symbols.settingsType).exactMethod(name, emptyList(), type)
                 assertEquals(listOf(Opcode.SGET_OBJECT, Opcode.RETURN_OBJECT), getter.implementation!!.instructions.map { it.opcode })
                 assertEquals("$type->v:$type", (getter.implementation!!.instructions.first() as ReferenceInstruction).reference.toString())
             }
@@ -132,9 +195,19 @@ class StepsAppPatchTest {
                 owner.interfaces.forEach { yieldAll(ancestors(it)) }
             }
             val unresolved = mutableListOf<String>()
-            for (spec in SdkCallbacks.specs) {
+            for (spec in build.sdkSpecs) {
                 val method = classBy(spec.type).exactMethod(spec.name, spec.parameters, spec.result)
                 method.implementation!!.instructions.forEach { instruction ->
+                    val reference = (instruction as? ReferenceInstruction)?.reference
+                    val ownerType = when (reference) {
+                        is TypeReference -> reference.type
+                        is FieldReference -> reference.definingClass
+                        is MethodReference -> reference.definingClass
+                        else -> null
+                    }
+                    if (ownerType != null && ownerType.matches(Regex("L[^/;]+;"))) {
+                        assertTrue(ownerType in all, "Missing restored SDK type: $ownerType")
+                    }
                     when (val ref = (instruction as? ReferenceInstruction)?.reference) {
                         is FieldReference -> if (ref.definingClass in all && ancestors(ref.definingClass).none { owner ->
                             owner.fields.any { it.name == ref.name && it.type == ref.type }
@@ -156,10 +229,39 @@ class StepsAppPatchTest {
                 }
             }
             assertFailsWith<PatchException> { PairipRestoration.apply(asset, ::classBy) }
-            assertFailsWith<PatchException> { SdkCallbacks.apply(::classBy) }
-            assertFailsWith<PatchException> { PremiumEdits.apply(::classBy) }
+            assertFailsWith<PatchException> { SdkCallbacks.apply(::classBy, build.sdkSpecs) }
+            assertFailsWith<PatchException> { PremiumEdits.apply(::classBy, symbols) }
         }
     }
+
+    private fun constructedCase(method: Method, parameters: List<String>): Pair<String, Int> {
+        val instructions = method.implementation!!.instructions.toList()
+        val index = instructions.indexOfFirst {
+            val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.name == "<init>" && ref.parameterTypes.map(CharSequence::toString) == parameters
+        }
+        assertTrue(index >= 0, "Expected synthetic constructor in $method")
+        val constructor = (instructions[index] as ReferenceInstruction).reference as MethodReference
+        val discriminator = instructions.take(index).filterIsInstance<WideLiteralInstruction>().last().wideLiteral.toInt()
+        return constructor.definingClass to discriminator
+    }
+
+    private fun switchCase(method: Method, key: Int): List<Instruction> {
+        var offset = 0
+        val instructions = method.implementation!!.instructions.associateBy { instruction ->
+            offset.also { offset += instruction.codeUnits }
+        }
+        val dispatch = instructions.entries.first { it.value.opcode == Opcode.PACKED_SWITCH }
+        val payload = instructions.getValue(dispatch.key + (dispatch.value as OffsetInstruction).codeOffset) as SwitchPayload
+        val target = dispatch.key + payload.switchElements.single { it.key == key }.offset
+        return instructions.entries.dropWhile { it.key < target }.map { it.value }
+            .takeWhile { it.opcode != Opcode.RETURN_VOID && it.opcode != Opcode.RETURN_OBJECT }
+    }
+
+    // The patcher exposes metadata to patches but keeps its Kotlin constructor internal.
+    private fun metadata(packageName: String, version: String, code: String): PackageMetadata =
+        PackageMetadata::class.java.declaredConstructors.single()
+            .newInstance(packageName, version, code, null) as PackageMetadata
 
     private fun dex(bytes: ByteArray): Set<ClassDef> = DexBackedDexFile.fromInputStream(
         Opcodes.getDefault(), ByteArrayInputStream(bytes)).classes

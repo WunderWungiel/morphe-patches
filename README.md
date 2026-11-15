@@ -38,7 +38,7 @@ LICENSE: [com.stepsappgmbh.stepsapp.md](LICENSE). Included in the same personal-
 
 | Analyzed app | Version code | ABI | Android |
 | --- | --- | --- | --- |
-| StepsApp `6.13.0` | `436` | ARM64 | 12L / API 32+ |
+| StepsApp `6.15.0` | `440` | ARM64 | 12L / API 32+ |
 
 Both patches are non-experimental. Unlock StepsApp Premium is selected by default and automatically includes Restore StepsApp without PairIP; the restoration patch is deselected on its own. Exact original DEX, startup asset and native library hashes are checked before editing.
 

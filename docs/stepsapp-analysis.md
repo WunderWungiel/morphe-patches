@@ -1,8 +1,49 @@
-# StepsApp 6.13.0 analysis and local validation
+# StepsApp analysis and local validation
+
+## StepsApp 6.15.0 (440)
+
+Work date: 2026-11-12. Added to the normal bundle and generated catalog. 6.13.0 (436) support was dropped; its section below is a historical record only. Archive integration, complete Desktop patching and local APK signature validation pass. **No 6.15.0 device validation is claimed:** `adb devices -l` returned no attached devices. The device results below belong to 6.13.0 only. See the [LICENSE](LICENSE) for personal-use restrictions.
+
+### Exact input
+
+The binary manifest identifies package `com.stepsappgmbh.stepsapp`, version `6.15.0`, code `440`, minimum SDK 32 and target SDK 37. The supplied XAPK contains ARM64 and ARMv7 splits; support remains ARM64 only. Original XAPK SHA-256: `ecb510e38d89ff48cba03670856b9ea4eeda7a8c3094083201c6ab4d476c7cc0`. Base APK SHA-256: `65590092756b8ce297de50db27d26d75809b9c0782fa4f40dafe75426c19ba3d`. The original APK signature verifies with publisher certificate SHA-256 `63e7caf7c3f7ba0c038b9956d1d05481afc84620bb69475410c52af28c4dcb69`.
+
+`StepsAppRelease.kt` pins all five new DEX files, startup asset `assets/O6v3J7yHQF8FYXlD`, `libpairipcore.so` and the wrapped RenderScript toolkit. Profiles are selected by the exact package/version/code tuple before any edits; unknown versions and mixed version/code pairs fail. Protected recovery independently selects a profile by its exact asset hash. No mutable global active profile is used. The 6.13.0 profile has been removed.
+
+### Restoration and local Premium state
+
+The new startup asset has 32 protected string holders with 1,518 fields. Native dispatcher analysis and decoded class/name/value operands identify their table pairings; all recovered names are checked against the new original DEX. Only holder names and table addresses are tracked. Original values and keys remain in the user's input and ignored local analysis files. The modified UTF-8 reader is unchanged.
+
+The embedded lifecycle DEX starts at offset 99,043, contains 12,184 bytes and hashes to `6a98858ea8441afae0ae40faed2b432b8fa36413ab0e2616dbb78d85571e5ec8`. The existing restoration engine validates and reconnects all nine reflection wrappers, initializes the protected strings and disables the same four protection entry points. `StepsAppSymbols.kt` maps the 20 reconstructed SDK callbacks to the new exact classes, member names and VM asset identities. These remain reconstructed behaviors with the background-path limitations described below.
+
+Two synthetic dispatch IDs changed and required separate analysis: the audio receiver's `Lj1.run()` branch moved from case 11 to case 12, and the Glance package-replacement cleanup lambda moved from `Lix7` case 19 to `Lvi9` case 0. Archive tests inspect the actual switch destinations and confirm each restored callback selects its intended branch. Mutation controls with the previous IDs fail those checks.
+
+The wrapped toolkit retains GNU build ID `0238a84c0ff47d66a66ba3fcd8539a263b81687d`. The same official Cloudy 0.7.1 ARM64 replacement is used, with unchanged pinned SHA-256 `c0422aaaceeda2c60585256e3fdfaf3130e90753bb32b02986e753a531bf21a0`. The output removes the protection native library, all 26 VM programs and other ABIs.
+
+Local tier getters are now `Lnnf;->M()Le8e;` and `Lnnf;->L()Lnhb;`, returning the validated ULTRA and LIFETIME enum fields respectively. Writers `Laqb;->b` and `Lzof;->w` normalize their tier/purchase parameters while preserving the existing coroutine bodies and completion behavior. This does not create a store purchase or remote entitlement.
+
+### Validation record and artifacts
+
+- `STEPSAPP_TEST_ARCHIVE=/absolute/path/to/stepsapp-6-15-0.xapk ./gradlew build generatePatchesList --no-daemon` passes. The full suite has 25 passing tests and three unrelated external-archive skips. The compatibility catalog is generated from the bundle; it lists 6.15.0 only.
+- Archive integration validates every pinned input, rejects one-byte changes, validates all protected holders and the recovered lifecycle DEX, resolves restored SDK references, checks the two synthetic switch destinations, verifies getter results and preservation of writer instructions, checks for remaining app-owned VM calls, and rejects repeat edits.
+- A complete pinned Desktop patch run with only `Unlock StepsApp Premium` selected succeeds, executing its hidden restoration dependency and rebuilding the merged 6.15.0 APK. No app-specific build gate was added.
+- The locally signed output verifies with the existing personal certificate `bc82fb0bbbb0e931e5d38891f7d4f147b331b4c9dc577cc5b906a9a74648e289`. Output inspection confirms ARM64 only, no protection native library or VM program headers, and the exact stock Cloudy hash. All nine retained native libraries are uncompressed and aligned to 16 KiB.
+- Independent code review found no actionable defects. No device was attached for startup or feature testing; cold launch, on-device Premium persistence, counting, background callbacks and all prior device limitations remain unverified on 6.15.0.
+
+Local artifacts are ignored and private; no app binaries or signing material are tracked or published:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `.work/stepsapp-6.15.0/premium-unsigned.apk` | `9577d3596099c555130c3be876758fab0599ce1c6addc52b3673b19933fb2eb0` |
+| `.work/stepsapp-6.15.0/premium-signed.apk` | `137103bb1b9d5405747060b3ad6177dd2059d455dafbd085ea6d0129420059af` |
+
+The normal local bundle is `patches/build/libs/morphe-patches-1.4.1.mpp`; its filename retains the current bundle version until the existing release workflow creates a new release. No release was published.
+
+## StepsApp 6.13.0 (436) — historical, no longer supported
 
 Work date: 2026-11-02. Implemented and tested locally; compatibility is marked non-experimental. Background and account coverage remains incomplete as detailed below. Included in the normal personal-use bundle and generated catalog. See the [LICENSE](LICENSE) for terms.
 
-## Exact input and local build
+### Exact input and local build
 
 Package `com.stepsappgmbh.stepsapp`, version `6.13.0`, code `436`, ARM64, minimum SDK 32, target SDK 37. These values were checked against the binary manifest. Original XAPK SHA-256: `166c764e9d759949a1a9b57e8e5e2e51d2a0efa142b497f3257df08189f58306`. Base APK SHA-256: `402ef748e78e045cab51501bb3a1eafb9d9603fc4e16029251321063af84ff95`. Publisher certificate SHA-256: `63e7caf7c3f7ba0c038b9956d1d05481afc84620bb69475410c52af28c4dcb69`.
 
@@ -18,7 +59,7 @@ This creates `patches/build/libs/morphe-patches-<version>.mpp` with all three ap
 
 The patch inventories both input-archive entries and staged workspace files. After all pinned input hashes pass, it removes native-library directories for other ABIs from merged/universal inputs, leaving only the analyzed ARM64 implementation. Extra ABIs do not receive restoration or Premium support. A missing or changed required ARM64 library or DEX still fails validation. This replaces the former exact-ABI-set check, which rejected an otherwise verified ARM64 payload when other architectures were retained. Remaining ABI errors include the detected architectures.
 
-## Why narrow bypasses failed
+### Why narrow bypasses failed
 
 Rootless Samsung SM-S931B, Android 17. The user authorized replacing the installation and erasing StepsApp data. Publisher-signed Play installation launches normally. Re-signing unchanged split contents, merging with no selected edits, and bypassing Java signature/licensing checks while retaining the native VM each reproduce a Play redirect and a native abort. Native crash message: `length_error was thrown in -fno-exceptions mode with message "vector"`; core stack offsets include `0x1cd44` and `0x2ad78`. These controls establish a native signing-sensitive failure independent of the diagnostic package rename.
 
@@ -26,7 +67,7 @@ Reinstalling the saved publisher APKs with ADB also triggers the separate Java i
 
 See Google's [installer-check description](https://support.google.com/googleplay/android-developer/answer/15621622?hl=en-GB). Research references include [hxreborn's implementation](https://github.com/hxreborn/morphe-patches), the [PairIP restoration discussion](https://github.com/hoo-dles/morphe-patches/discussions/866), and [MatrixEditor's VM string notes](https://matrixeditor.github.io/pairipcore-vm/strings.html). The implementation here was written for this exact input; no third-party patch implementation was copied.
 
-## Rootless restoration
+### Rootless restoration
 
 The startup VM asset contains encrypted tables for 32 static string holders: 1,475 fields in total. `PairipStrings` decodes the exact recovered name/value array pairs with bounds, count, uniqueness, modified UTF-8 and input-hash validation. Modified UTF-8 preserves JNI null and surrogate encoding. The tracked table holds addresses and holder names, not original values or SDK keys. Integration checks compare all recovered field names to the original DEX and verify independent semantic anchors.
 
@@ -36,13 +77,13 @@ Twenty remaining Java VM callbacks belong to SDK receivers, AsyncTasks and offli
 
 The wrapped RenderScript toolkit links to PairIP and uses five additional native VM programs. Replace it with the official Cloudy 0.7.1 ARM64 library. Both versions have GNU build ID `0238a84c0ff47d66a66ba3fcd8539a263b81687d`; stock SHA-256 is `c0422aaaceeda2c60585256e3fdfaf3130e90753bb32b02986e753a531bf21a0`. Gradle fetches the official AAR from Maven Central and the patch checks the extracted library hash. Dependency license notices accompany the local bundle. After restoring Java and replacing the native dependency, remove `libpairipcore.so` and the 26 verified VM programs. App-owned Java code is checked for remaining VM invocations.
 
-## Local Premium boundary
+### Local Premium boundary
 
 This build has FREE, PRO and ULTRA tiers (`lod.e`, `.i`, `.v`) and NONE, SUBSCRIPTION and LIFETIME purchase types (`f0b.e`, `.i`, `.v`). `r2f.L()` and `r2f.K()` deserialize persistent settings and feed app-owned feature gates. The Premium edit returns ULTRA and LIFETIME respectively. Incoming values in `q8b.b` and `a4f.w` are normalized to the same pair before their existing coroutine bodies execute, preserving completion and preventing a free billing refresh from scheduling a downgrade.
 
 The local state edit does not create a purchase or a server entitlement. Account/cloud features and store purchase operations require separate evidence. Do not infer that a visible Ultra label proves all remote functionality.
 
-## Validation record
+### Validation record
 
 - Manager compatibility fix: `STEPSAPP_TEST_ARCHIVE="$PWD/.work/stepsapp/original.xapk" ./gradlew build generatePatchesList --no-daemon` passed (27 tests passed; three unrelated external-archive tests skipped). A full Desktop patch run selecting only Premium executed the hidden restoration dependency successfully. A second full run used the original merged ARM64 payload plus synthetic ARMv7/x86 library entries; it succeeded, removed both extra ABI directories and all PairIP VM programs/native libraries, and retained the exact pinned Cloudy replacement. Tests also cover staged-only native inventories, deduplication and rejection of inputs without ARM64. No new Android Manager or device run is claimed for this fix.
 - Default-bundle integration: `STEPSAPP_TEST_ARCHIVE="$PWD/.work/stepsapp/original.xapk" ./gradlew build generatePatchesList --no-daemon` passed (26 tests passed; three unrelated external-archive tests skipped). The standard `.mpp` contains all three app packages, both StepsApp patch descriptors in Manager DEX, the runtime helper, license notices and the correctly hashed Cloudy library. The initial generated catalog added only the two StepsApp entries; existing patch entries are unchanged. No new device testing was performed for this packaging change.

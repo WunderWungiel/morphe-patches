@@ -11,13 +11,22 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 
 internal object PremiumEdits {
-    const val settingsType = "Lr2f;"
-    private const val tier = "Llod;"
-    private const val proType = "Lf0b;"
+    data class Symbols(
+        val settingsType: String,
+        val tier: String,
+        val proType: String,
+        val continuation: String,
+        val tierGetter: String,
+        val purchaseGetter: String,
+        val writers: List<Pair<String, String>>,
+    )
 
-    fun apply(classBy: (String) -> MutableClass) {
+    fun apply(classBy: (String) -> MutableClass, symbols: Symbols) {
+        val settingsType = symbols.settingsType
+        val tier = symbols.tier
+        val proType = symbols.proType
         val settings = classBy(settingsType)
-        val getters = listOf(Triple("L", "f1", tier), Triple("K", "g1", proType)).map { (name, field, type) ->
+        val getters = listOf(Triple(symbols.tierGetter, "f1", tier), Triple(symbols.purchaseGetter, "g1", proType)).map { (name, field, type) ->
             val method = settings.exactMethod(name, emptyList(), type)
             val body = method.implementation ?: throw PatchException("Missing StepsApp tier getter body.")
             val references = body.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
@@ -30,9 +39,9 @@ internal object PremiumEdits {
             method to type
         }
         // Preserve coroutine bodies and billing refresh completion while normalizing incoming state.
-        val writers = listOf("Lq8b;" to "b", "La4f;" to "w").map { (type, name) ->
+        val writers = symbols.writers.map { (type, name) ->
             val owner = classBy(type)
-            val method = owner.exactMethod(name, listOf(tier, proType, "Lc93;"), "Ljava/lang/Object;")
+            val method = owner.exactMethod(name, listOf(tier, proType, symbols.continuation), "Ljava/lang/Object;")
             val body = method.implementation ?: throw PatchException("Missing StepsApp entitlement writer body.")
             if (body.registerCount !in 4..255 || body.instructions.firstOrNull()?.opcode == Opcode.SGET_OBJECT) {
                 throw PatchException("StepsApp entitlement writer is already modified or has an unexpected body.")

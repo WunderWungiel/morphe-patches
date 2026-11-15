@@ -407,8 +407,8 @@ internal object SdkCallbacks {
         return-object v0
     """
 
-    fun apply(classBy: (String) -> MutableClass) {
-        val prepared = specs.map { spec ->
+    fun apply(classBy: (String) -> MutableClass, specifications: List<Spec> = specs) {
+        val prepared = specifications.map { spec ->
             val owner = classBy(spec.type)
             val method = owner.exactMethod(spec.name, spec.parameters, spec.result)
             val instructions = method.implementation?.instructions

@@ -17,15 +17,15 @@ internal val removePairipPatch = bytecodePatch {
         execute {
             asset = byteArrayOf()
             recoveredDex = byteArrayOf()
-            StepsAppBuild.validate(packageMetadata)
-            StepsAppBuild.inputHashes.forEach { (path, hash) ->
+            val build = StepsAppBuild.forMetadata(packageMetadata)
+            build.inputHashes.forEach { (path, hash) ->
                 val input = get(path)
                 if (!input.isFile) throw PatchException("Missing StepsApp original entry: $path")
                 StepsAppBuild.requireHash(input.readBytes(), hash, path)
             }
             val libraries = StepsAppResources.entries(listApkEntries("lib/"), get("lib"), "lib")
             StepsAppResources.otherArchitectureDirectories(libraries).forEach { delete(it) }
-            asset = get(StepsAppBuild.startupAsset).readBytes()
+            asset = get(build.startupAsset).readBytes()
             recoveredDex = PairipStrings.recoverDex(asset)
             val stock = StepsAppBuild::class.java.getResourceAsStream("/stepsapp/librenderscript-toolkit.so")
                 ?.use { it.readBytes() } ?: throw PatchException("Missing the official Cloudy 0.7.1 native dependency.")
@@ -46,9 +46,9 @@ internal val removePairipPatch = bytecodePatch {
     extendWithAll { listOf(Supplier { ByteArrayInputStream(recoveredDex) }) }
     extendWith("extensions/stepsapp/runtime.rve")
     execute {
-        StepsAppBuild.validate(packageMetadata)
+        val build = StepsAppBuild.forMetadata(packageMetadata)
         PairipRestoration.apply(asset, ::mutableClassDefBy)
-        SdkCallbacks.apply(::mutableClassDefBy)
+        SdkCallbacks.apply(::mutableClassDefBy, build.sdkSpecs)
         val remaining = mutableListOf<String>()
         classDefForEach { type ->
             if (!type.type.startsWith("Lcom/pairip/")) type.methods.forEach { method ->
@@ -92,7 +92,7 @@ val unlockPremiumPatch = bytecodePatch(
     compatibleWith(StepsAppBuild.compatibility)
     dependsOn(removePairipPatch)
     execute {
-        StepsAppBuild.validate(packageMetadata)
-        PremiumEdits.apply(::mutableClassDefBy)
+        val build = StepsAppBuild.forMetadata(packageMetadata)
+        PremiumEdits.apply(::mutableClassDefBy, build.premium)
     }
 }
