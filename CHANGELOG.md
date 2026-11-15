@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.5.0...v1.6.0) (2026-11-15)
+
+### Features
+
+* add SAFE Intercom 2.0.0.6528 local network patch ([1f5d562](https://github.com/WunderWungiel/morphe-patches/commit/1f5d562e59975687e1927ca7788b68907afc2135))
+
 ## [1.5.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.4.1...v1.5.0) (2026-11-15)
 
 ### Features
