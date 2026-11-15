@@ -2,7 +2,7 @@
 
 Personal-use [Morphe](https://morphe.software) patches. Each app has its own personal-use LICENSE in [LICENSE](LICENSE).
 
-> Patches for 3 apps. Add the bundle in Morphe Manager (see [Install](#install)).
+> Patches for 4 apps. Add the bundle in Morphe Manager (see [Install](#install)).
 
 ## Patches list
 
@@ -11,6 +11,7 @@ Personal-use [Morphe](https://morphe.software) patches. Each app has its own per
 | [Xianyu](#xianyu) | `com.taobao.idlefish` | 3 |
 | [StepsApp](#stepsapp) | `com.stepsappgmbh.stepsapp` | 2 |
 | [Flame](#flame) | `com.aura.streaktracker` | 1 |
+| [SAFE Intercom](#safe-intercom) | `pl.safe.intercom` | 1 |
 
 ## Full list
 
@@ -61,6 +62,18 @@ LICENSE: [com.aura.streaktracker.md](LICENSE). Included in the normal bundle and
 
 Validate against the complete authorized APKPure archive with `FLAME_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew test --rerun-tasks`.
 
+### SAFE Intercom
+
+LICENSE: [pl.safe.intercom.md](LICENSE). Included in the normal bundle and generated catalog.
+
+| Analyzed app | Version code | ABI | Android |
+| --- | --- | --- | --- |
+| SAFE Intercom `2.0.0.6528` | `6528` | ARM64 | 10 / API 29+ |
+
+**Allow local network access** is selected by default. The app targets Android 17 but never declares `ACCESS_LOCAL_NETWORK`, so Android 17 silently blocks its connections to the intercom on Wi-Fi (it works only over a VPN). The patch declares the permission and asks for it once per launch when the app is opened. The exact original `classes.dex` is checked; the only code change is one call at the start of the launcher activity's `onResume`. The patched app replaces the stock one, so uninstall the original first. Device validation is still to be recorded. See [analysis and validation](docs/safe-intercom-analysis.md).
+
+Validate against the original with `SAFE_INTERCOM_TEST_ARCHIVE=/absolute/path/to/base.apk ./gradlew test --rerun-tasks`.
+
 ## Install
 
 Download the `.mpp` bundle from your repository's releases and import it in Morphe Manager through **Sources → + → Local**. For automatic bundle updates, see [source setup](docs/releases.md).
@@ -95,13 +108,14 @@ Both integration fixtures accept a standalone APK or a complete XAPK/APKM and lo
 
 ## Development
 
-Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `xianyu/`, `stepsapp/` and `flame/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/xianyuRuntime/java/` and `patches/src/stepsappRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
+Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `xianyu/`, `stepsapp/`, `flame/` and `safeintercom/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/xianyuRuntime/java/` and `patches/src/stepsappRuntime/java/` and `patches/src/safeintercomRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
 
 - [Release automation and sources](docs/releases.md)
 - [Adding support for another app build](docs/updating-app-support.md)
 - [Xianyu analysis and validation](docs/xianyu-analysis.md)
 - [StepsApp analysis and validation](docs/stepsapp-analysis.md)
 - [Flame analysis and validation](docs/flame-analysis.md)
+- [SAFE Intercom analysis and validation](docs/safe-intercom-analysis.md)
 
 Keep app archives and signed outputs outside the repository. Private signing material belongs in ignored `.local/signing/`; preserve both the keystore and its password.
 

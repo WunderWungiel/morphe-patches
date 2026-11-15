@@ -60,6 +60,11 @@ tasks.test {
         systemProperty("flame.test.archive", flameFixture.get())
         inputs.file(flameFixture).withPropertyName("authorizedFlameArchive")
     }
+    val safeIntercomFixture = providers.environmentVariable("SAFE_INTERCOM_TEST_ARCHIVE")
+    if (safeIntercomFixture.isPresent) {
+        systemProperty("safeintercom.test.archive", safeIntercomFixture.get())
+        inputs.file(safeIntercomFixture).withPropertyName("authorizedSafeIntercomArchive")
+    }
     testLogging { events("passed", "skipped", "failed") }
 }
 
@@ -122,6 +127,35 @@ val dexStepsAppRuntime = tasks.register<JavaExec>("dexStepsAppRuntime") {
             "--output", output.get().asFile.absolutePath, stepsAppRuntimeJar.get().archiveFile.get().asFile.absolutePath)
     }
 }
+val compileSafeIntercomRuntime = tasks.register<JavaCompile>("compileSafeIntercomRuntime") {
+    dependsOn(":setupTools")
+    source(fileTree("src/safeintercomRuntime/java") { include("**/*.java") })
+    classpath = androidApi + files(desktopJar)
+    destinationDirectory.set(layout.buildDirectory.dir("safeintercom-runtime/classes"))
+    options.release.set(8)
+    options.encoding = "UTF-8"
+}
+val safeIntercomRuntimeJar = tasks.register<Jar>("safeIntercomRuntimeJar") {
+    dependsOn(compileSafeIntercomRuntime)
+    from(compileSafeIntercomRuntime.flatMap { it.destinationDirectory })
+    destinationDirectory.set(layout.buildDirectory.dir("safeintercom-runtime"))
+    archiveFileName.set("runtime.jar")
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
+}
+val dexSafeIntercomRuntime = tasks.register<JavaExec>("dexSafeIntercomRuntime") {
+    dependsOn(safeIntercomRuntimeJar)
+    classpath = d8
+    mainClass.set("com.android.tools.r8.D8")
+    val output = layout.buildDirectory.dir("safeintercom-runtime/dex")
+    inputs.file(safeIntercomRuntimeJar.flatMap { it.archiveFile })
+    outputs.dir(output)
+    doFirst {
+        output.get().asFile.mkdirs()
+        args = listOf("--release", "--min-api", "29", "--lib", androidApi.singleFile.absolutePath,
+            "--output", output.get().asFile.absolutePath, safeIntercomRuntimeJar.get().archiveFile.get().asFile.absolutePath)
+    }
+}
 tasks.processResources {
     dependsOn(dexXianyuRuntime)
     from(layout.buildDirectory.dir("xianyu-runtime/dex")) {
@@ -133,6 +167,12 @@ tasks.processResources {
     from(layout.buildDirectory.dir("stepsapp-runtime/dex")) {
         include("classes.dex")
         into("extensions/stepsapp")
+        rename("classes.dex", "runtime.rve")
+    }
+    dependsOn(dexSafeIntercomRuntime)
+    from(layout.buildDirectory.dir("safeintercom-runtime/dex")) {
+        include("classes.dex")
+        into("extensions/safeintercom")
         rename("classes.dex", "runtime.rve")
     }
     from(provider { zipTree(stepsAppCloudy.singleFile) }) {

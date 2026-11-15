@@ -32,6 +32,35 @@
       "options": []
     },
     {
+      "name": "Allow local network access",
+      "description": "Declares the Android 17 local network permission and asks for it when SAFE Intercom is opened, so the app can reach intercoms on the local network without a VPN.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.safe.intercom",
+          "name": "SAFE Intercom",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.0.6528",
+              "versionCodes": {
+                "ARM64_V8A": 6528
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "Declares and requests local network access on Android 17."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Allow screenshots",
       "description": "Allow screenshots on Xianyu login, payment, QR-code and mini-app screens and disable the screenshot feedback popup and upload, with scoped SecurityGuard signing compatibility.",
       "default": true,
