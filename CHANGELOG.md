@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.6.0...v1.7.0) (2026-11-22)
+
+### Features
+
+* support Xianyu 7.29.20 ([104547e](https://github.com/WunderWungiel/morphe-patches/commit/104547ec25edb09bf6f0b1060c9a2ed457673109))
+
 ## [1.6.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.5.0...v1.6.0) (2026-11-15)
 
 ### Features
