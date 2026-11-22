@@ -1,6 +1,20 @@
 # StepsApp analysis and local validation
 
+## StepsApp 6.16.0 (441)
+
+The APKPure XAPK contains the base APK and English, hdpi and ARM64 splits. The binary manifest declares `com.stepsappgmbh.stepsapp`, version `6.16.0`, code `441`, minimum SDK 32 and target SDK 37. The XAPK SHA-256 is `38159eb8ad9eae5295891d1e17e7824d9ae93fac7b89e6d3a380d573185bb8ef`. Support is ARM64 under the existing [personal-use LICENSE](LICENSE).
+
+- The 6.16.0 profile pins four DEX files, startup asset `assets/IzvsHUgXfbPGZaM7`, `libpairipcore.so` and the wrapped RenderScript toolkit. Metadata must match package, version and code before applying edits.
+- The asset contains 32 string holders with 1,500 fields. Matching the native dispatcher's class, name and value operands yields one complete pairing of the tables. The recovered field names match the new DEX definitions, and aligned callers provide independent checks of the recovered values. The embedded lifecycle DEX starts at offset 316,495 and is 12,196 bytes. It reconnects the same nine lifecycle wrappers.
+- All 20 SDK callbacks were remapped to their new classes, member names and VM asset IDs. The audio receiver dispatches to `Ls1;->run()V` at case 12. The Glance package-replacement receiver selects the default cleanup branch of `Lrc8;->invoke` with discriminator 29. Background paths still require device coverage.
+- The wrapped toolkit retains GNU build ID `0238a84c0ff47d66a66ba3fcd8539a263b81687d`. The patch uses the same pinned Cloudy 0.7.1 ARM64 replacement and removes the 26 VM programs and protection native library.
+- `Lgqf;->L()Lnae;` and `Lgqf;->K()Lkjb;` return the local ULTRA and LIFETIME enum fields. Writers `Lbsb;->b` and `Lsrf;->w` normalize incoming state while preserving their coroutine bodies.
+
+The archive integration suite passed. It checked exact hashes and mutated inputs, holder definitions and the recovered DEX, callback branch destinations and reference resolution, local entitlement edits, and rejection of repeated edits. Morphe Desktop patched the complete XAPK with only Unlock StepsApp Premium selected. The output signed with the existing local key, verified successfully, retained nine 16 KiB-aligned ARM64 libraries and contained the exact stock toolkit with the protected programs removed. The generated catalog lists 6.16.0. Device validation for this build is pending.
+
 ## StepsApp 6.15.0 (440)
+
+Historical validation record. This build has been removed from the supported profile and generated catalog.
 
 Work date: 2026-11-12. Added to the normal bundle and generated catalog. 6.13.0 (436) support was dropped; its section below is a historical record only. Archive integration, complete Desktop patching and local APK signature validation pass. **No 6.15.0 device validation is claimed:** `adb devices -l` returned no attached devices. The device results below belong to 6.13.0 only. See the [LICENSE](LICENSE) for personal-use restrictions.
 

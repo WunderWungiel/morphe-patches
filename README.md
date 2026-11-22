@@ -39,16 +39,16 @@ LICENSE: [com.stepsappgmbh.stepsapp.md](LICENSE). Included in the same personal-
 
 | Analyzed app | Version code | ABI | Android |
 | --- | --- | --- | --- |
-| StepsApp `6.15.0` | `440` | ARM64 | 12L / API 32+ |
+| StepsApp `6.16.0` | `441` | ARM64 | 12L / API 32+ |
 
-Both patches are non-experimental. Unlock StepsApp Premium is selected by default and automatically includes Restore StepsApp without PairIP; the restoration patch is deselected on its own. Exact original DEX, startup asset and native library hashes are checked before editing.
+Unlock StepsApp Premium is non-experimental and selected by default. It automatically runs restoration as a hidden dependency. Exact original DEX, startup asset and native library hashes are checked before editing.
 
 | Patch | Description |
 | --- | --- |
 | Restore StepsApp without PairIP | Restores protected strings, lifecycle methods and SDK callbacks, replaces the wrapped Cloudy native library with its pinned official version, and removes PairIP and its VM assets. Required automatically by Unlock StepsApp Premium. |
 | Unlock StepsApp Premium | Makes local entitlement state report Ultra with lifetime access and normalizes entitlement-writer inputs. Does not create a store purchase or server entitlement. |
 
-Complete restoration-only and Premium builds passed rootless device startup checks. Premium persisted across reinstall and cold launch; accent colors, charts, insights and extra goal controls were exercised without a paywall. Physical step counting, background/reboot behavior, completed export/import, full plan generation and account/cloud features still need validation. See [analysis and validation](docs/stepsapp-analysis.md) for exact scope and remaining checks.
+The 6.16.0 archive passed integration tests, and Morphe Desktop produced a locally signed APK with a verified signature. Device startup, step counting and background behavior for 6.16.0 remain untested. See [analysis and validation](docs/stepsapp-analysis.md) for coverage by version.
 
 ### Flame
 
@@ -56,9 +56,9 @@ LICENSE: [com.aura.streaktracker.md](LICENSE). Included in the normal bundle and
 
 | Analyzed app | Version code | ABI | Android |
 | --- | --- | --- | --- |
-| Habit Tracker - Flame `1.15.1` | `92` | ARM64 | 7.0 / API 24+ |
+| Habit Tracker - Flame `1.15.2` | `94` | ARM64 | 7.0 / API 24+ |
 
-**Unlock Flame Premium** is selected by default. It makes local subscription selectors and paywall checks report paid access and includes the startup licensing adjustment required after re-signing. Exact original Hermes and startup DEX hashes are checked; unrelated code is preserved. No store purchase or remote entitlement is created. The Desktop build starts and Settings shows Pro Plan Enabled; the owner has since validated 1.15.1 on device. Compatibility is non-experimental. See [analysis and validation](docs/flame-analysis.md).
+**Unlock Flame Premium** is non-experimental and selected by default. It makes local subscription selectors and paywall checks report paid access and includes the startup licensing adjustment required after re-signing. The patch checks the original Hermes and startup DEX hashes and preserves unrelated code. The 1.15.2 archive passed integration tests and the locally signed Desktop output verified. Device validation for 1.15.2 is pending. See [analysis and validation](docs/flame-analysis.md).
 
 Validate against the complete authorized APKPure archive with `FLAME_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew test --rerun-tasks`.
 

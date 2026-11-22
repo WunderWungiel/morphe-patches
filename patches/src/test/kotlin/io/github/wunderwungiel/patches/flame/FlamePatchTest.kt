@@ -1,6 +1,8 @@
 package io.github.wunderwungiel.patches.flame
 
+import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.SupportedAbi
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
@@ -12,8 +14,26 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 
 class FlamePatchTest {
     @Test
+    fun `compatibility accepts only analyzed Flame 1_15_2 ARM64 metadata`() {
+        val target = FlameBuild.compatibility.targets.single()
+        assertEquals("1.15.2", target.version)
+        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 94), target.versionCodes)
+        assertEquals(24, target.minSdk)
+        assertFalse(target.isExperimental)
+
+        fun metadata(packageName: String, version: String, code: String): PackageMetadata =
+            PackageMetadata::class.java.declaredConstructors.single()
+                .newInstance(packageName, version, code, null) as PackageMetadata
+
+        FlameBuild.validate(metadata("com.aura.streaktracker", "1.15.2", "94"))
+        for ((version, code) in listOf("1.15.1" to "92", "1.15.2" to "92", "1.15.1" to "94")) {
+            assertFailsWith<PatchException> { FlameBuild.validate(metadata("com.aura.streaktracker", version, code)) }
+        }
+    }
+
+    @Test
     fun `unknown and truncated assets fail closed`() {
-        for (bytes in listOf(byteArrayOf(), ByteArray(128), ByteArray(5039124))) {
+        for (bytes in listOf(byteArrayOf(), ByteArray(128), ByteArray(5_039_208))) {
             assertFailsWith<PatchException> { PremiumEdits.apply(bytes) }
             assertFailsWith<PatchException> { SigningCompatibility.apply(bytes) }
         }
@@ -40,9 +60,10 @@ class FlamePatchTest {
             patched.copyOfRange(patched.size - 20, patched.size))
         // Execute the small straight-line selector bodies with either persisted state.
         for (state in listOf(false, true)) {
-            assertTrue(runSelector(patched, 0x432fca, state))
-            assertTrue(runSelector(patched, 0x4445ad, state))
-            assertTrue(runSelector(patched, 0x442fb4, state))
+            assertTrue(runSelector(patched, 0x432fd6, state))
+            assertTrue(runSelector(patched, 0x44460b, state))
+            assertFalse(runSelector(patched, 0x472a62, state))
+            assertTrue(runSelector(patched, 0x44301e, state))
         }
         assertFailsWith<PatchException> { PremiumEdits.apply(patched) }
         val altered = original.copyOf().also { it[1000] = (it[1000].toInt() xor 1).toByte() }
@@ -81,11 +102,11 @@ class FlamePatchTest {
                     assertEquals(1, bytes[pc++].toInt())
                 }
                 0x78 -> registers[bytes[pc++].toInt() and 255] = true
-                0x0f -> {
+                0x0f, 0x11 -> { // StrictEq and StrictNeq
                     val destination = bytes[pc++].toInt() and 255
                     val left = bytes[pc++].toInt() and 255
                     val right = bytes[pc++].toInt() and 255
-                    registers[destination] = registers[left] == registers[right]
+                    registers[destination] = (registers[left] == registers[right]) == (opcode == 0x0f)
                 }
                 0x5c -> return registers[bytes[pc].toInt() and 255] as Boolean
                 else -> error("Unexpected selector opcode $opcode")

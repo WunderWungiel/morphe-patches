@@ -134,13 +134,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.15.1",
+              "version": "1.15.2",
               "versionCodes": {
-                "ARM64_V8A": 92
+                "ARM64_V8A": 94
               },
               "isExperimental": false,
               "minSdk": 24,
-              "description": "Analyzed APKPure ARM64 build; device validated."
+              "description": "Analyzed APKPure ARM64 build."
             }
           ]
         }
@@ -163,9 +163,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.15.0",
+              "version": "6.16.0",
               "versionCodes": {
-                "ARM64_V8A": 440
+                "ARM64_V8A": 441
               },
               "isExperimental": false,
               "minSdk": 32,
