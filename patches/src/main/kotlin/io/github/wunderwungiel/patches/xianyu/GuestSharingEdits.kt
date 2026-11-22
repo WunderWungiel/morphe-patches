@@ -29,7 +29,7 @@ internal object GuestSharingEdits {
             "Lcom/taobao/idlefish/protocol/nav/IRouteRequest;",
         ), "Z")
         val routeBody = routing.implementation ?: throw PatchException("Missing share route body.")
-        // The outer patch also verifies the exact original classes9 hash.
+        // The outer patch also verifies the exact original sharing DEX hash.
         requireTarget(routeBody.registerCount == 10)
         originalUrls.forEach { url ->
             requireTarget(routeBody.instructions.count {
@@ -45,8 +45,8 @@ internal object GuestSharingEdits {
         requireTarget(routeBody.instructions.none {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == helperClass
         })
-        // Here v7/v8/v9 are context/raw route/request. v0 still holds the original release/prerelease
-        // selector, so the hook uses v4 and v1, which are first assigned after this point.
+        // Here v7/v8/v9 are context/raw route/request. The hook uses scratch registers v4 and v1.
+        // The original code assigns both before reading them again.
         // Fall through to the untouched publisher flow for unrecognized non-item shares.
         val original = routeBody.newLabelForIndex(insertion)
         val hook = listOf(

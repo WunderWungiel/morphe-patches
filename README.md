@@ -21,9 +21,9 @@ LICENSE: [com.taobao.idlefish.md](LICENSE). Included in the same personal-use re
 
 | Analyzed app | Version code | ABI | Android |
 | --- | --- | --- | --- |
-| Xianyu `7.29.10` | `530` | ARM64 | 5.0 / API 21+ |
+| Xianyu `7.29.20` | `531` | ARM64 | 5.0 / API 21+ |
 
-All patches are non-experimental and selected by default. Automated checks against the original APKM and an independently supplied XAPK pass. A scoped SecurityGuard compatibility dependency fixes the reproduced Mtop AppKey/signing failure after re-signing; the combined Desktop build loads home products and guest search results on the test device. The replacement item-sharing flow opens the native Android share sheet with a locally generated Goofish URL; two real products and the native Copy Link action passed device checks. A fresh Manager-generated build still needs separate validation.
+All patches are non-experimental and selected by default. Automated checks against the original 7.29.20 APK, Morphe Desktop patching and local APK signature verification passed. On-device checks for this version remain pending. See the [Xianyu analysis](docs/xianyu-analysis.md) for validation of this and earlier builds.
 
 | Patch | Description |
 | --- | --- |

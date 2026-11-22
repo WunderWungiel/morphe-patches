@@ -54,8 +54,8 @@ class XianyuPatchTest {
             assertNull(compatibility.apkFileType)
             val target = compatibility.targets.single()
             assertFalse(target.isExperimental)
-            assertEquals("7.29.10", target.version)
-            assertEquals(mapOf(SupportedAbi.ARM64_V8A to 530), target.versionCodes)
+            assertEquals("7.29.20", target.version)
+            assertEquals(mapOf(SupportedAbi.ARM64_V8A to 531), target.versionCodes)
         }
     }
 
@@ -190,7 +190,7 @@ class XianyuPatchTest {
     }
 
     @Test
-    fun `integration - verify both edits against the authorized external original`() {
+    fun `integration - verify Xianyu edits against the authorized external original`() {
         val path = System.getProperty("xianyu.test.archive")
         assumeTrue(!path.isNullOrBlank(), "Set XIANYU_TEST_ARCHIVE to an authorized external original")
         AppArchive(path!!).use { archive ->
@@ -230,7 +230,7 @@ class XianyuPatchTest {
             val patched = SearchLoginNativePatch.apply(library)
             assertEquals(XianyuBuild.searchNativeSha256, NativePatcher.sha256(patched))
             val at = SearchLoginNativePatch.build.edits.single().pattern.find(library, "search callback")
-            assertEquals(0xd3eb04, at)
+            assertEquals(0xe3add0, at)
             assertContentEquals(library.copyOfRange(0, at), patched.copyOfRange(0, at))
             assertContentEquals(library.copyOfRange(at + 8, library.size), patched.copyOfRange(at + 8, patched.size))
             assertFailsWith<PatchException> { SearchLoginNativePatch.apply(patched) }

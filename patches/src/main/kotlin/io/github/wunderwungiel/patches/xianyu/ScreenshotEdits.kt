@@ -55,12 +55,12 @@ internal object ScreenshotEdits {
 
     /** SHA-256 of each original DEX the edits touch. classes12 holds the screenshot detector. */
     val dexSha256: Map<String, String> = mapOf(
-        "classes.dex" to "e658d9c2db58050626cff8db8bc699f9a994fc60a5eebb74334fe779f7d09a2d",
+        "classes.dex" to "12e038b7dd0d9fd8c360eb4bf3bc801045e8df950b6d6da5d441f786d79b6fa2",
         SigningCompatibilityEdits.dexName to SigningCompatibilityEdits.originalDexSha256,
-        "classes6.dex" to "267be16ab2faf4d8a1daa87a77d186722b717f9926e16ee0a96f28fa00ba6600",
-        "classes7.dex" to "49c44772b435daeb850b47851c14d482806a8e35d5f3af48ba9e2d6d4571f78a",
-        "classes11.dex" to "f9f44fef8119b66f1cf0a814feada151e1f2557e1ae77832f3c342e9e55a76fd",
-        "classes12.dex" to "3dac1697ace9feeb70373a3323453d13df7d473f9421f8a005402948a35bbf62",
+        "classes6.dex" to "be483dc0c6f3fc686cb4ef36706f7a588e7a8b4b3dc69f0d131cac7a534dd6e5",
+        "classes7.dex" to "c05d32d29370bbeea4c9f84b53d4f72c76cd518b04211bd0e7ee43b23e773451",
+        "classes11.dex" to "bd35ecc6489b713d16a4fc8d3a9760abd6216b074c861c6824283ae0103dcfbd",
+        "classes12.dex" to "9bc6d87e0bf918d804311147cf500f1970f262f53a677b2e805239a33dac7df7",
     )
 
     /**
