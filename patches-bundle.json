@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-22T11:57:18",
-  "description": "## [1.7.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.6.0...v1.7.0) (2026-11-22)\n\n### Features\n\n* support Xianyu 7.29.20 ([104547e](https://github.com/WunderWungiel/morphe-patches/commit/104547ec25edb09bf6f0b1060c9a2ed457673109))",
-  "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.7.0/morphe-patches-1.7.0.mpp",
+  "created_at": "2026-12-05T20:31:24",
+  "description": "## [1.7.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.7.0...v1.7.1) (2026-12-05)",
+  "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.7.1/morphe-patches-1.7.1.mpp",
   "signature_download_url": "",
-  "version": "1.7.0"
+  "version": "1.7.1"
 }

@@ -1,3 +1,5 @@
+## [1.7.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.7.0...v1.7.1) (2026-12-05)
+
 ## [1.7.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.6.0...v1.7.0) (2026-11-22)
 
 ### Features
