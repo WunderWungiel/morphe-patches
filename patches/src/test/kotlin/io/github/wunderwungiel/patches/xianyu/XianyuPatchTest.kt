@@ -7,6 +7,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -54,8 +55,8 @@ class XianyuPatchTest {
             assertNull(compatibility.apkFileType)
             val target = compatibility.targets.single()
             assertFalse(target.isExperimental)
-            assertEquals("7.29.20", target.version)
-            assertEquals(mapOf(SupportedAbi.ARM64_V8A to 531), target.versionCodes)
+            assertEquals("7.29.42.2", target.version)
+            assertEquals(mapOf(SupportedAbi.ARM64_V8A to 532), target.versionCodes)
         }
     }
 
@@ -98,6 +99,9 @@ class XianyuPatchTest {
                 ?.definingClass == GuestSharingEdits.helperClass
         }
         assertTrue(helper >= 0)
+        assertEquals(8, (routeInstructions[helper - 2] as FiveRegisterInstruction).registerC)
+        val open = routeInstructions[helper] as FiveRegisterInstruction
+        assertEquals(listOf(6, 7, 4), listOf(open.registerC, open.registerD, open.registerE))
         assertEquals(Opcode.IF_EQZ, routeInstructions[helper + 2].opcode)
         val fallback = routeInstructions[helper + 2] as com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
         assertEquals(Opcode.INVOKE_STATIC, fallback.target.location.instruction!!.opcode)
@@ -217,7 +221,6 @@ class XianyuPatchTest {
             assertEquals(XianyuBuild.dexSha256, NativePatcher.sha256(dex))
             val classes = DexBackedDexFile.fromInputStream(Opcodes.getDefault(), ByteArrayInputStream(dex)).classes
             val route = MutableClass(classes.single { it.type == GuestSharingEdits.routeClass })
-            val activity = MutableClass(classes.single { it.type == GuestSharingEdits.activityClass })
             GuestSharingEdits.apply(route)
             assertEquals(GuestSharingEdits.originalUrls, urls(route))
             ScreenshotEdits.dexSha256.forEach { (name, hash) -> assertEquals(hash, NativePatcher.sha256(archive.read(name))) }
@@ -230,7 +233,7 @@ class XianyuPatchTest {
             val patched = SearchLoginNativePatch.apply(library)
             assertEquals(XianyuBuild.searchNativeSha256, NativePatcher.sha256(patched))
             val at = SearchLoginNativePatch.build.edits.single().pattern.find(library, "search callback")
-            assertEquals(0xe3add0, at)
+            assertEquals(0xd60694, at)
             assertContentEquals(library.copyOfRange(0, at), patched.copyOfRange(0, at))
             assertContentEquals(library.copyOfRange(at + 8, library.size), patched.copyOfRange(at + 8, patched.size))
             assertFailsWith<PatchException> { SearchLoginNativePatch.apply(patched) }
@@ -247,9 +250,9 @@ class XianyuPatchTest {
             "Landroid/content/Context;", "Ljava/lang/String;",
             "Lcom/taobao/idlefish/protocol/nav/IRouteRequest;",
         ).map { ImmutableMethodParameter(it, emptySet(), null) }, "Z", 1, emptySet(), emptySet(),
-            ImmutableMethodImplementation(if (variant == "wrong registers") 9 else 10, urls.map {
+            ImmutableMethodImplementation(if (variant == "wrong registers") 10 else 9, urls.map {
                 ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(it))
-            } + listOf(ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 8, 0, 0, 0, 0,
+            } + listOf(ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 7, 0, 0, 0, 0,
                 ImmutableMethodReference("Landroid/net/Uri;", "parse", listOf("Ljava/lang/String;"), "Landroid/net/Uri;")),
                 ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN, 0)),
                 emptyList(), emptyList()))

@@ -8,12 +8,12 @@ import app.morphe.patcher.patch.SupportedAbi
 
 internal object XianyuBuild {
     const val packageName = "com.taobao.idlefish"
-    const val version = "7.29.20"
-    const val versionCode = 531
-    const val sharingDex = "classes2.dex"
-    const val dexSha256 = "33d36e0806017efa154921591ab55f44a27b08ec27c3893918e2643cb49606a3"
-    const val nativeSha256 = "dce8a4c494fb639317832620cee7a3950bb60becefccd94781b6ea119f2a70a7"
-    const val searchNativeSha256 = "4bc99352059dd3fc6ab9a5de4954e4f19e09c48d3926f65842ead6adbaae3add"
+    const val version = "7.29.42.2"
+    const val versionCode = 532
+    const val sharingDex = "classes10.dex"
+    const val dexSha256 = "3168bcebd9344bc32df5eb66363c920e445d094dbcb07eaf14bb61b60a65d2e2"
+    const val nativeSha256 = "2de15d9af849ab250bffcba022e987577349dfd946690b4ffd77e5ec67e7eb25"
+    const val searchNativeSha256 = "59bacc7edcc6864a62dacbd142e0db63700eaf9df682285d562cb4610af5d6ba"
 
     val compatibility = Compatibility(
         packageName = packageName,

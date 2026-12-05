@@ -14,7 +14,7 @@ internal object SearchLoginNativePatch {
     private val callback = NativePattern(
         hex(
             "fd79bfa9fd030faaef2100d1a00b40f9037041b863801c8ba3831ff8501f40f9" +
-                "ff0110eb29040054e10316aa020180d20ad35f94716b42f911f000b8a1835ff8",
+                "ff0110eb29040054e10316aa020180d288af6494716b42f911f000b8a1835ff8",
         ),
     )
 

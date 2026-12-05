@@ -21,9 +21,9 @@ LICENSE: [com.taobao.idlefish.md](LICENSE). Included in the same personal-use re
 
 | Analyzed app | Version code | ABI | Android |
 | --- | --- | --- | --- |
-| Xianyu `7.29.20` | `531` | ARM64 | 5.0 / API 21+ |
+| Xianyu `7.29.42.2` | `532` | ARM64 | 5.0 / API 21+ |
 
-All patches are non-experimental and selected by default. Automated checks against the original 7.29.20 APK, Morphe Desktop patching and local APK signature verification passed. On-device checks for this version remain pending. See the [Xianyu analysis](docs/xianyu-analysis.md) for validation of this and earlier builds.
+All patches are non-experimental and selected by default. Automated checks against the original 7.29.42.2 XAPK, Morphe Desktop patching and local APK signature verification passed. On-device checks for this version remain pending. See the [Xianyu analysis](docs/xianyu-analysis.md) for validation of this and earlier builds.
 
 | Patch | Description |
 | --- | --- |
@@ -39,7 +39,7 @@ LICENSE: [com.stepsappgmbh.stepsapp.md](LICENSE). Included in the same personal-
 
 | Analyzed app | Version code | ABI | Android |
 | --- | --- | --- | --- |
-| StepsApp `6.16.0` | `441` | ARM64 | 12L / API 32+ |
+| StepsApp `6.19.1` | `445` | ARM64 | 12L / API 32+ |
 
 Unlock StepsApp Premium is non-experimental and selected by default. It automatically runs restoration as a hidden dependency. Exact original DEX, startup asset and native library hashes are checked before editing.
 
@@ -48,7 +48,7 @@ Unlock StepsApp Premium is non-experimental and selected by default. It automati
 | Restore StepsApp without PairIP | Restores protected strings, lifecycle methods and SDK callbacks, replaces the wrapped Cloudy native library with its pinned official version, and removes PairIP and its VM assets. Required automatically by Unlock StepsApp Premium. |
 | Unlock StepsApp Premium | Makes local entitlement state report Ultra with lifetime access and normalizes entitlement-writer inputs. Does not create a store purchase or server entitlement. |
 
-The 6.16.0 archive passed integration tests, and Morphe Desktop produced a locally signed APK with a verified signature. Device startup, step counting and background behavior for 6.16.0 remain untested. See [analysis and validation](docs/stepsapp-analysis.md) for coverage by version.
+The 6.19.1 archive passed integration tests and a full Morphe Desktop patch run. The locally signed APK passed signature and native library alignment checks. Device startup, step counting and background behavior remain unverified for this build. See [analysis and validation](docs/stepsapp-analysis.md) for coverage by version.
 
 ### Flame
 

@@ -28,10 +28,10 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 
 class StepsAppPatchTest {
     @Test
-    fun `compatibility declares only analyzed 6_16_0 ARM64`() {
+    fun `compatibility declares only analyzed 6_19_1 ARM64`() {
         val targets = StepsAppBuild.compatibility.targets
-        assertEquals(listOf("6.16.0"), targets.map { it.version })
-        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 441), targets.single().versionCodes)
+        assertEquals(listOf("6.19.1"), targets.map { it.version })
+        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 445), targets.single().versionCodes)
         assertTrue(targets.all { it.minSdk == 32 && !it.isExperimental })
     }
 
@@ -42,6 +42,8 @@ class StepsAppPatchTest {
                 StepsAppBuild.packageName, build.version, build.versionCode)))
             for (metadata in listOf(
                 metadata(StepsAppBuild.packageName, build.version, "0"),
+                metadata(StepsAppBuild.packageName, build.version, "441"),
+                metadata(StepsAppBuild.packageName, "6.16.0", build.versionCode),
                 metadata("other.app", build.version, build.versionCode),
                 metadata(StepsAppBuild.packageName, "6.14.0", build.versionCode),
             )) assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata) }
@@ -49,7 +51,7 @@ class StepsAppPatchTest {
         assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata(
             StepsAppBuild.packageName, "6.15.0", "440")) }
         assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata(
-            StepsAppBuild.packageName, "6.15.0", "441")) }
+            StepsAppBuild.packageName, "6.16.0", "441")) }
         assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata(
             StepsAppBuild.packageName, "6.13.0", "436")) }
     }
@@ -147,9 +149,9 @@ class StepsAppPatchTest {
             }
             val strings = PairipStrings.recover(asset)
             assertEquals(32, strings.size)
-            assertEquals(1500, strings.values.sumOf { it.size })
-            assertEquals("stepsapp_ultra_year_trial", strings.getValue(
-                "Landroidx/compose/ui/graphics/vector/xmGx/gajV;").getValue("DQV"))
+            assertEquals(1454, strings.values.sumOf { it.size })
+            assertEquals("android.intent.action.SENDTO", strings.getValue(
+                "Lcom/google/android/material/datepicker/sR/HSynYh;").getValue("zjHvhYghF"))
             val original = build.inputHashes.keys.filter { it.endsWith(".dex") }
                 .flatMap { dex(archive.read(it)) }.associateBy { it.type }
             val mutable = mutableMapOf<String, MutableClass>()
@@ -168,7 +170,7 @@ class StepsAppPatchTest {
             val glanceMethod = classBy(glance.type).exactMethod(glance.name, glance.parameters, glance.result)
             val (lambda, lambdaCase) = constructedCase(glanceMethod, listOf("B"))
             val invoke = classBy(lambda).exactMethod("invoke", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;")
-            assertTrue(switchCase(invoke, lambdaCase, expectDefault = true).any {
+            assertTrue(switchCase(invoke, lambdaCase).any {
                 ((it as? ReferenceInstruction)?.reference as? FieldReference)?.definingClass == glance.type
             }, "Glance receiver must select its package-replacement cleanup lambda")
             val symbols = build.premium
@@ -247,7 +249,7 @@ class StepsAppPatchTest {
         return constructor.definingClass to discriminator
     }
 
-    private fun switchCase(method: Method, key: Int, expectDefault: Boolean = false): List<Instruction> {
+    private fun switchCase(method: Method, key: Int): List<Instruction> {
         var offset = 0
         val instructions = method.implementation!!.instructions.associateBy { instruction ->
             offset.also { offset += instruction.codeUnits }
@@ -257,12 +259,7 @@ class StepsAppPatchTest {
         val payload = instructions.getValue(dispatch.key + payloadOffset) as SwitchPayload
         val branch = payload.switchElements.singleOrNull { it.key == key }
         val defaultOffset = dispatch.value.codeUnits
-        val branchOffset = if (expectDefault) {
-            assertNull(branch, "Expected $key to fall through to the default branch of $method")
-            defaultOffset
-        } else {
-            assertNotNull(branch, "Missing explicit switch case $key in $method").offset
-        }
+        val branchOffset = assertNotNull(branch, "Missing explicit switch case $key in $method").offset
         val endOffset = (payload.switchElements.map { it.offset } + defaultOffset)
             .filter { it > branchOffset }.minOrNull() ?: payloadOffset
         return instructions.entries.filter { it.key - dispatch.key in branchOffset until endOffset }.map { it.value }

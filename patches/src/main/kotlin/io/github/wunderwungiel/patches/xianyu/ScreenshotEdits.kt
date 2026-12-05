@@ -31,36 +31,33 @@ internal object ScreenshotEdits {
             Site("Lcom/ali/user/mobile/base/ui/BaseFragment;", "onCreate", listOf(BUNDLE), 3),
             Site("Lcom/ali/user/open/tbauth/ui/TbAuthWebViewActivity;", "onCreate", listOf(BUNDLE), 4),
         ),
-        "classes5.dex" to listOf(
+        "classes2.dex" to listOf(
             Site("Lcom/alibaba/ariver/app/activity/ActivityHelper;", "handleStartParams", emptyList(), 6),
+            Site("Lcom/aliyun/aliinteraction/uikit/uibase/util/AppUtil;", "setFlagSecure",
+                listOf("Landroid/app/Activity;"), 2),
         ),
-        "classes6.dex" to listOf(
-            Site("${PLUGIN}PasswordPluginWithoutUI;", "bindModule", listOf(MODULE_BIND, "Ljava/lang/String;"), 11),
-            Site("${PLUGIN}PasswordUnifiedPluginNew;", "bindModule", listOf(MODULE_BIND, "Ljava/lang/String;"), 11),
+        "classes3.dex" to listOf(
+            Site("${PLUGIN}PasswordPluginWithoutUI;", "bindModule", listOf(MODULE_BIND, "Ljava/lang/String;"), 12),
+            Site("${PLUGIN}PasswordUnifiedPluginNew;", "bindModule", listOf(MODULE_BIND, "Ljava/lang/String;"), 13),
             Site("Lcom/alipay/mobile/verifyidentity/module/internal/password/pay/ui/AbsPayPwdActivity;",
                 "forbidCapture", emptyList(), 3),
             Site("Lcom/alipay/mobile/verifyidentity/module/password/pay/ui/AbsPayPwdActivity;",
                 "forbidCapture", emptyList(), 3),
             Site("Lcom/alipay/sdk/auth/H5PayActivity;", "a", emptyList(), 3),
         ),
-        "classes7.dex" to listOf(
-            Site("Lcom/aliyun/aliinteraction/uikit/uibase/util/AppUtil;", "setFlagSecure",
-                listOf("Landroid/app/Activity;"), 2),
-        ),
-        "classes11.dex" to listOf(
+        "classes8.dex" to listOf(
             Site("Lcom/taobao/fleamarket/business/meet/activity/MeetBusinessActivity;", "onCreate", listOf(BUNDLE), 3),
             Site("Lcom/taobao/fleamarket/business/rent/activity/LocalQrCodeActivity;", "onCreate", listOf(BUNDLE), 3),
         ),
     )
 
-    /** SHA-256 of each original DEX the edits touch. classes12 holds the screenshot detector. */
+    /** SHA-256 of each original DEX the edits touch. classes9 holds the screenshot detector. */
     val dexSha256: Map<String, String> = mapOf(
-        "classes.dex" to "12e038b7dd0d9fd8c360eb4bf3bc801045e8df950b6d6da5d441f786d79b6fa2",
+        "classes.dex" to "3d90585a05166a664785dbb2640a72bb12b4bd3b13d489556e189497da6fc69b",
         SigningCompatibilityEdits.dexName to SigningCompatibilityEdits.originalDexSha256,
-        "classes6.dex" to "be483dc0c6f3fc686cb4ef36706f7a588e7a8b4b3dc69f0d131cac7a534dd6e5",
-        "classes7.dex" to "c05d32d29370bbeea4c9f84b53d4f72c76cd518b04211bd0e7ee43b23e773451",
-        "classes11.dex" to "bd35ecc6489b713d16a4fc8d3a9760abd6216b074c861c6824283ae0103dcfbd",
-        "classes12.dex" to "9bc6d87e0bf918d804311147cf500f1970f262f53a677b2e805239a33dac7df7",
+        "classes3.dex" to "f88da69b2928a366c8f4553b234522699a367f4114a809665882f16252aafef6",
+        "classes8.dex" to "c43366bfb9e4dda5ebf87c3225820bb44b378f9a28f65ff2c286a5822d5742c6",
+        "classes9.dex" to "6ceaeb0db618be05a8ef570635fdcd8ae40c92c09b2d0790c3ab68a86ef2c4c9",
     )
 
     /**

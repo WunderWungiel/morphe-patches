@@ -30,7 +30,7 @@ internal object GuestSharingEdits {
         ), "Z")
         val routeBody = routing.implementation ?: throw PatchException("Missing share route body.")
         // The outer patch also verifies the exact original sharing DEX hash.
-        requireTarget(routeBody.registerCount == 10)
+        requireTarget(routeBody.registerCount == 9)
         originalUrls.forEach { url ->
             requireTarget(routeBody.instructions.count {
                 ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == url
@@ -40,21 +40,21 @@ internal object GuestSharingEdits {
             val instruction = routeBody.instructions[i]
             val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
             ref?.definingClass == "Landroid/net/Uri;" && ref.name == "parse" &&
-                (instruction as? FiveRegisterInstruction)?.registerC == 8
+                (instruction as? FiveRegisterInstruction)?.registerC == 7
         } ?: throw PatchException("Missing original share route entry.")
         requireTarget(routeBody.instructions.none {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == helperClass
         })
-        // Here v7/v8/v9 are context/raw route/request. The hook uses scratch registers v4 and v1.
+        // Here v6/v7/v8 are context/raw route/request. The hook uses scratch registers v4 and v1.
         // The original code assigns both before reading them again.
         // Fall through to the untouched publisher flow for unrecognized non-item shares.
         val original = routeBody.newLabelForIndex(insertion)
         val hook = listOf(
-            BuilderInstruction35c(Opcode.INVOKE_INTERFACE, 1, 9, 0, 0, 0, 0,
+            BuilderInstruction35c(Opcode.INVOKE_INTERFACE, 1, 8, 0, 0, 0, 0,
                 ImmutableMethodReference("Lcom/taobao/idlefish/protocol/nav/IRouteRequest;", "getExtras",
                     emptyList(), "Landroid/os/Bundle;")),
             BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 4),
-            BuilderInstruction35c(Opcode.INVOKE_STATIC, 3, 7, 8, 4, 0, 0,
+            BuilderInstruction35c(Opcode.INVOKE_STATIC, 3, 6, 7, 4, 0, 0,
                 ImmutableMethodReference(helperClass, "open", listOf(
                     "Landroid/content/Context;", "Ljava/lang/String;", "Landroid/os/Bundle;"), "Z")),
             BuilderInstruction11x(Opcode.MOVE_RESULT, 1),

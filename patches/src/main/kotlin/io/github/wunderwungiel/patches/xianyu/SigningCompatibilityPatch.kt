@@ -34,8 +34,8 @@ internal val signingCompatibilityPatch = bytecodePatch {
 }
 
 internal object SigningCompatibilityEdits {
-    const val dexName = "classes5.dex"
-    const val originalDexSha256 = "83ee930c3f975ff5180cd6274ddf2aec99ecb688b7f4196a77f3fbb8abffda1c"
+    const val dexName = "classes2.dex"
+    const val originalDexSha256 = "2458b6c6e78bdf81d6650abc6b90fec5c170fb4618a2ead20165f306b08b2424"
     const val initializerClass = "Lcom/alibaba/wireless/security/open/initialize/b;"
     const val helperClass = "Lio/github/wunderwungiel/patches/xianyu/runtime/SdkContext;"
 

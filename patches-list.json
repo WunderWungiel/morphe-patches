@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "patches": [
     {
       "name": "Allow guest link sharing",
@@ -18,9 +18,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.29.20",
+              "version": "7.29.42.2",
               "versionCodes": {
-                "ARM64_V8A": 531
+                "ARM64_V8A": 532
               },
               "isExperimental": false,
               "minSdk": 21,
@@ -76,9 +76,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.29.20",
+              "version": "7.29.42.2",
               "versionCodes": {
-                "ARM64_V8A": 531
+                "ARM64_V8A": 532
               },
               "isExperimental": false,
               "minSdk": 21,
@@ -105,9 +105,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.29.20",
+              "version": "7.29.42.2",
               "versionCodes": {
-                "ARM64_V8A": 531
+                "ARM64_V8A": 532
               },
               "isExperimental": false,
               "minSdk": 21,
@@ -163,9 +163,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.16.0",
+              "version": "6.19.1",
               "versionCodes": {
-                "ARM64_V8A": 441
+                "ARM64_V8A": 445
               },
               "isExperimental": false,
               "minSdk": 32,

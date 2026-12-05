@@ -1,8 +1,23 @@
 # Xianyu analysis
 
-## Current build: 7.29.20 (531)
+## Current build — 7.29.42.2 (532)
 
-The bundle registers Xianyu 7.29.20 (531) for ARM64 and retires 7.29.10 (530). The supplied standalone APK, `xianyu-7-29-20.apk`, has SHA-256 `35442745f0c7456e189ba60db8bc6d92b4831ad55e328915f8ac3cb1ee35f23e`. Its manifest identifies `com.taobao.idlefish`, minimum SDK 21 and target SDK 33. It contains twelve DEX files. The Dart runtime is still 2.19.6 with snapshot `adb4292f3ec25074ca70abcd2d5c7251`.
+The bundle registers Xianyu 7.29.42.2 (532) for ARM64 and retires 7.29.20 (531). The supplied `闲鱼_7.29.42.2_APKPure.xapk` has SHA-256 `76e469017f0efd3019058fd46cddc7b0b20515f951b807375163f1df127de251`. The base manifest identifies `com.taobao.idlefish`, minimum SDK 21 and target SDK 35. The base APK contains twelve DEX files, and `config.arm64_v8a.apk` contains the native libraries. The XAPK also includes the `config.xhdpi` and `config.zh` splits. Dart remains at 2.19.6 with snapshot `adb4292f3ec25074ca70abcd2d5c7251`.
+
+| Edit | Verified 7.29.42.2 target |
+| --- | --- |
+| Scoped signing compatibility | `classes2.dex` contains the 16-register initializer with context in `v12`. All four input APK signatures verify with the expected publisher certificate. Both security images match the existing hashes. |
+| Local item sharing | `classes10.dex` contains the nine-register route. The hook runs before the first `Uri.parse`, after the original route and null checks. It takes context, route and request in `v6` through `v8` and uses scratch registers `v4` and `v1`. Both fallback URLs remain present. |
+| Screenshots | Scanning all twelve DEX files found the same eleven `Window.addFlags(FLAG_SECURE)` sites in `classes.dex`, `classes2.dex`, `classes3.dex` and `classes8.dex`. The two password plugin methods now use 12 and 13 registers. The detector callback is in `classes9.dex`. |
+| Search popup | The caller loads the `SearchLoginPlugin` closure from `pp+0xbdfb8` at `0xd60654`. The closure at executable file offset `0xd60694` passes `url` and `from` to `tryExtraOpenLogin` on `idlefish/login_plugin` without awaiting the result, then returns Dart null. The exact 64-byte prologue occurs once, and the edit changes just its first eight bytes. |
+
+The original `libapp.so` SHA-256 is `2de15d9af849ab250bffcba022e987577349dfd946690b4ffd77e5ec67e7eb25`. The patched SHA-256 is `59bacc7edcc6864a62dacbd142e0db63700eaf9df682285d562cb4610af5d6ba`. Exact DEX hashes are enforced in `XianyuBuild.kt`, `SigningCompatibilityPatch.kt` and `ScreenshotEdits.kt`.
+
+`./gradlew build generatePatchesList --offline --no-daemon` passed with `XIANYU_TEST_ARCHIVE` set to the supplied XAPK. The run passed 33 tests and skipped four unrelated external-archive tests. Morphe Desktop 1.19.1 merged the XAPK and applied all three patches with `--validate`. It skipped each as incompatible on 7.29.20. Android `apksig` verified the rebuilt APK after signing with a temporary validation key. The signed APK retained the expected manifest version and patched native hash. ADB listed no devices, so startup, home and guest search, item sharing and screenshots remain unverified on-device for 7.29.42.2.
+
+## Previous build — 7.29.20 (531)
+
+The 7.29.20 profile retired 7.29.10 (530). The supplied standalone APK, `xianyu-7-29-20.apk`, has SHA-256 `35442745f0c7456e189ba60db8bc6d92b4831ad55e328915f8ac3cb1ee35f23e`. Its manifest identifies `com.taobao.idlefish`, minimum SDK 21 and target SDK 33. It contains twelve DEX files. The Dart runtime is 2.19.6 with snapshot `adb4292f3ec25074ca70abcd2d5c7251`.
 
 | Edit | Verified 7.29.20 target |
 | --- | --- |
@@ -11,7 +26,7 @@ The bundle registers Xianyu 7.29.20 (531) for ARM64 and retires 7.29.10 (530). T
 | Screenshots | Scanning all twelve DEX files found the same eleven `Window.addFlags(FLAG_SECURE)` sites with the expected method descriptors and register counts. The detector callback remains in `classes12.dex`. |
 | Search popup | The `SearchLoginPlugin` closure is at executable file offset `0xe3add0`. Its caller loads the closure from `pp+0xbbb50` at `0xe3ad90`. The closure still passes `url` and `from` to `tryExtraOpenLogin` on `idlefish/login_plugin` without awaiting the result, then returns Dart null. The exact 64-byte prologue occurs once, and the edit changes only the first eight bytes. |
 
-The profile enforces the new DEX hashes in `XianyuBuild.kt`, `SigningCompatibilityPatch.kt` and `ScreenshotEdits.kt`. The original `libapp.so` SHA-256 is `dce8a4c494fb639317832620cee7a3950bb60becefccd94781b6ea119f2a70a7`. The patched SHA-256 is `4bc99352059dd3fc6ab9a5de4954e4f19e09c48d3926f65842ead6adbaae3add`.
+The profile enforced exact DEX hashes. The original `libapp.so` SHA-256 is `dce8a4c494fb639317832620cee7a3950bb60becefccd94781b6ea119f2a70a7`. The patched SHA-256 is `4bc99352059dd3fc6ab9a5de4954e4f19e09c48d3926f65842ead6adbaae3add`.
 
 `XIANYU_TEST_ARCHIVE=…/xianyu-7-29-20.apk ./gradlew build generatePatchesList --offline --no-daemon` passed with 33 tests passed and four unrelated external-archive tests skipped. Morphe Desktop 1.19.1 with `--validate` applied all three patches to 7.29.20 and skipped all three as incompatible on 7.29.10. Android `apksig` verified the original APK and the rebuilt APK after separate signing with a temporary validation key. The rebuilt APK retained the manifest version and contained the expected native hash. ADB found no attached device, so startup, home and guest search, item sharing and screenshots still need on-device verification for 7.29.20.
 
@@ -53,7 +68,7 @@ On the Samsung test device, two real products opened the native sheet with disti
 
 ## Current implementation and source layout
 
-Two non-experimental patches, selected by default as requested by the owner on 2026-11-02, are included in the normal release bundle and generated catalog. Only the exact analyzed ARM64 build is registered. The combined Desktop build passed home loading, guest search and native item-sharing checks with scoped signing compatibility; the validation limits above remain.
+The normal release bundle and generated catalog include three non-experimental patches selected by default. Only the exact analyzed ARM64 build is registered. Earlier device checks for home loading, guest search and native item sharing are recorded below.
 
 Patch sources live in `patches/src/main/kotlin/io/github/wunderwungiel/patches/xianyu/`; injected helpers live in `patches/src/xianyuRuntime/java/io/github/wunderwungiel/patches/xianyu/runtime/`. Native validation is shared through `io.github.wunderwungiel.patches.shared.native`. The namespace refactor changes helper class descriptors, not target app identities, native signatures or expected native hashes.
 
