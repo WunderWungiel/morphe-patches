@@ -14,10 +14,10 @@
     }],
     "gradle-semantic-release-plugin",
     ["@semantic-release/exec", {
-      "prepareCmd": "./gradlew clean build generatePatchesList --no-daemon"
+      "prepareCmd": "./gradlew clean build generatePatchesList --no-daemon && python3 .github/scripts/generate_patches_readme.py"
     }],
     ["@semantic-release/git", {
-      "assets": ["CHANGELOG.md", "gradle.properties", "patches-bundle.json", "patches-list.json"],
+      "assets": ["CHANGELOG.md", "gradle.properties", "patches-bundle.json", "patches-list.json", "README.md", "PATCHES.md"],
       "message": "chore: Release v${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
     }],
     ["@semantic-release/github", {

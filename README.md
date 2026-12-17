@@ -1,63 +1,26 @@
 # Wunder's patches
 
-Personal-use [Morphe](https://morphe.software) patches. Each app has its own personal-use LICENSE in [LICENSE](LICENSE).
+Personal-use [Morphe](https://morphe.software) patches for apps I use.
 
-> Patches for 3 apps. Add the bundle in Morphe Manager (see [Install](#install)).
+<a href="https://morphe.software/add-source?github=WunderWungiel/morphe-patches">
+  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
+</a>
 
-## Patches list
+## Patches
 
-| App | Package | Patches |
-| --- | --- | --- |
-| [StepsApp](#stepsapp) | `com.stepsappgmbh.stepsapp` | 2 |
-| [Flame](#flame) | `com.aura.streaktracker` | 1 |
-| [SAFE Intercom](#safe-intercom) | `pl.safe.intercom` | 1 |
+<!-- PATCHES_START -->
+> **[v1.7.2](https://github.com/WunderWungiel/morphe-patches/releases/tag/v1.7.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
-## Full list
-
-### StepsApp
-
-LICENSE: [com.stepsappgmbh.stepsapp.md](LICENSE). Included in the same personal-use release bundle and generated catalog.
-
-| Analyzed app | Version code | ABI | Android |
-| --- | --- | --- | --- |
-| StepsApp `6.20.0` | `446` | ARM64 | 10 / API 29+ |
-
-Unlock StepsApp Premium is non-experimental and selected by default. It automatically runs restoration as a hidden dependency. Exact original DEX, startup asset and native library hashes are checked before editing.
-
-| Patch | Description |
-| --- | --- |
-| Restore StepsApp without PairIP | Restores protected strings, lifecycle methods and SDK callbacks, replaces the wrapped Cloudy native library with its pinned official version, and removes PairIP and its VM assets. Required automatically by Unlock StepsApp Premium. |
-| Unlock StepsApp Premium | Makes local entitlement state report Ultra with lifetime access and normalizes entitlement-writer inputs. Does not create a store purchase or server entitlement. |
-
-The 6.20.0 archive passed integration tests and a full Morphe Desktop patch run. The locally signed APK passed signature and native library alignment checks. Device startup, step counting and background behavior remain unverified for this build. See [analysis and validation](docs/stepsapp-analysis.md) for coverage by version.
-
-### Flame
-
-LICENSE: [com.aura.streaktracker.md](LICENSE). Included in the normal bundle and generated catalog.
-
-| Analyzed app | Version code | ABI | Android |
-| --- | --- | --- | --- |
-| Habit Tracker - Flame `1.15.2` | `94` | ARM64 | 7.0 / API 24+ |
-
-**Unlock Flame Premium** is non-experimental and selected by default. It makes local subscription selectors and paywall checks report paid access and includes the startup licensing adjustment required after re-signing. The patch checks the original Hermes and startup DEX hashes and preserves unrelated code. The 1.15.2 archive passed integration tests and the locally signed Desktop output verified. Device validation for 1.15.2 is pending. See [analysis and validation](docs/flame-analysis.md).
-
-Validate against the complete authorized APKPure archive with `FLAME_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew test --rerun-tasks`.
-
-### SAFE Intercom
-
-LICENSE: [pl.safe.intercom.md](LICENSE). Included in the normal bundle and generated catalog.
-
-| Analyzed app | Version code | ABI | Android |
-| --- | --- | --- | --- |
-| SAFE Intercom `2.0.0.6528` | `6528` | ARM64 | 10 / API 29+ |
-
-**Allow local network access** is selected by default. The app targets Android 17 but never declares `ACCESS_LOCAL_NETWORK`, so Android 17 silently blocks its connections to the intercom on Wi-Fi (it works only over a VPN). The patch declares the permission and asks for it once per launch when the app is opened. The exact original `classes.dex` is checked; the only code change is one call at the start of the launcher activity's `onResume`. The patched app replaces the stock one, so uninstall the original first. Device validation is still to be recorded. See [analysis and validation](docs/safe-intercom-analysis.md).
-
-Validate against the original with `SAFE_INTERCOM_TEST_ARCHIVE=/absolute/path/to/base.apk ./gradlew test --rerun-tasks`.
+| # | App | Patches | Version | Package |
+|---|---|---|---|---|
+| 1 | [**Habit Tracker - Flame**](PATCHES.md#habit-tracker---flame-comaurastreaktracker) | 1 | `1.15.2` | [`com.aura.streaktracker`](https://play.google.com/store/apps/details?id=com.aura.streaktracker) |
+| 2 | [**SAFE Intercom**](PATCHES.md#safe-intercom-plsafeintercom) | 1 | `2.0.0.6528` | [`pl.safe.intercom`](https://play.google.com/store/apps/details?id=pl.safe.intercom) |
+| 3 | [**StepsApp**](PATCHES.md#stepsapp-comstepsappgmbhstepsapp) | 1 | `6.20.0` | [`com.stepsappgmbh.stepsapp`](https://play.google.com/store/apps/details?id=com.stepsappgmbh.stepsapp) |
+<!-- PATCHES_END -->
 
 ## Install
 
-Download the `.mpp` bundle from your repository's releases and import it in Morphe Manager through **Sources → + → Local**. For automatic bundle updates, see [source setup](docs/releases.md).
+Download the `.mpp` bundle from the releases page and import it in Morphe Manager through **Sources → + → Local**, or add this repository as a remote source. For automatic bundle updates and remote source setup, see [release setup](docs/releases.md).
 
 For each app, select a lawfully acquired, complete original of the listed **ARM64 build**. Use an APK containing the required code, resources and native libraries, or a complete XAPK/APKM that Morphe can merge. A base APK missing its native split is insufficient. The archive format alone does not establish compatibility: exact content checks still apply, and another distribution of the same version may contain different bytes. Manager can help search for the declared app version; if it cannot find the exact build, select your original from storage.
 
@@ -71,15 +34,7 @@ Requirements: JDK **27**, Bash, curl and sha256sum. The first build downloads de
 ./gradlew build
 ```
 
-The Desktop/Manager bundle is written to `patches/build/libs/morphe-patches-<version>.mpp`. Run `./gradlew generatePatchesList` to generate the catalog from the built bundle.
-
-Tests use synthetic fixtures. To also validate StepsApp against an authorized external original:
-
-```sh
-STEPSAPP_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew test --rerun-tasks
-```
-
-Integration fixtures accept a standalone APK or a complete XAPK/APKM and locate entries by content path, independent of split filenames. Recorded original-archive checks above describe the formats actually tested; they do not establish device validation for every packaging variant.
+The Desktop/Manager bundle is written to `patches/build/libs/morphe-patches-<version>.mpp`. Run `./gradlew generatePatchesList` to build the bundle and generate the catalog from it.
 
 ## Development
 
@@ -93,4 +48,6 @@ Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/
 
 Keep app archives and signed outputs outside the repository. Private signing material belongs in ignored `.local/signing/`; preserve both the keystore and its password.
 
-[LICENSE](LICENSE) and [NOTICE](NOTICE) retain upstream notices. They do not expand the personal-use permission in each app's LICENSE under [LICENSE](LICENSE).
+## License
+
+Licensed under the [GNU General Public License v3.0](LICENSE). [NOTICE](NOTICE) retains the upstream Morphe project notice. This repository is for personal use only.
