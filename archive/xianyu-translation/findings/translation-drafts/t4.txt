@@ -1,9 +1,0 @@
-请输入手机号码 => Enter phone number
-多张限时优惠券待领取 => Several limited-time coupons to claim
-一键领取 => Claim all
-回复超快 => Replies fast
-{#1}期0息 => {#1}x 0% interest
-市场价{#1}元 => Market price ¥{#1}
-市场价{#1}元 {#2}人想要 => Market price ¥{#1} · {#2} want this
-{#1}小时发货 => Ships within {#1}h
-{#1}分钟内回复 => Replies within {#1} min

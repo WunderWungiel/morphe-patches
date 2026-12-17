@@ -3,35 +3,6 @@
   "version": "1.7.2",
   "patches": [
     {
-      "name": "Allow guest link sharing",
-      "description": "Share recognized item links locally using the Android share sheet, with scoped SecurityGuard signing compatibility.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.taobao.idlefish",
-          "name": "Xianyu",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "7.29.42.2",
-              "versionCodes": {
-                "ARM64_V8A": 532
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": "Scoped signing compatibility, guest search, local item link sharing, and screenshots."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Allow local network access",
       "description": "Declares the Android 17 local network permission and asks for it when SAFE Intercom is opened, so the app can reach intercoms on the local network without a VPN.",
       "default": true,
@@ -54,64 +25,6 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": "Declares and requests local network access on Android 17."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Allow screenshots",
-      "description": "Allow screenshots on Xianyu login, payment, QR-code and mini-app screens and disable the screenshot feedback popup and upload, with scoped SecurityGuard signing compatibility.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.taobao.idlefish",
-          "name": "Xianyu",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "7.29.42.2",
-              "versionCodes": {
-                "ARM64_V8A": 532
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": "Scoped signing compatibility, guest search, local item link sharing, and screenshots."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Suppress search login popup",
-      "description": "Suppress Xianyu's delayed extra-login prompt from search activity and suggestions, with scoped SecurityGuard signing compatibility. Authenticated APIs still require login.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.taobao.idlefish",
-          "name": "Xianyu",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "7.29.42.2",
-              "versionCodes": {
-                "ARM64_V8A": 532
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": "Scoped signing compatibility, guest search, local item link sharing, and screenshots."
             }
           ]
         }
