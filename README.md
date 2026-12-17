@@ -9,7 +9,7 @@ Personal-use [Morphe](https://morphe.software) patches for apps I use.
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v1.7.2](https://github.com/WunderWungiel/morphe-patches/releases/tag/v1.7.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.7.3](https://github.com/WunderWungiel/morphe-patches/releases/tag/v1.7.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|

@@ -1,3 +1,9 @@
+## [1.7.3](https://github.com/WunderWungiel/morphe-patches/compare/v1.7.2...v1.7.3) (2026-12-17)
+
+### Bug Fixes
+
+* drop LICENSE references from bundle metadata ([f22b4db](https://github.com/WunderWungiel/morphe-patches/commit/f22b4dbddad1ea320a65acf7ac3256f7e381c5b8))
+
 ## [1.7.2](https://github.com/WunderWungiel/morphe-patches/compare/v1.7.1...v1.7.2) (2026-12-17)
 
 ## [1.7.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.7.0...v1.7.1) (2026-12-05)
