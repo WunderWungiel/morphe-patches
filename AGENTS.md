@@ -27,8 +27,8 @@ Follow the configured Conventional Commits release rules: `feat:` produces minor
 
 ## Private Publication Policy
 
-This is a personal-use repository. New patches SHOULD be included in the normal release bundle and generated catalog through the existing release workflow. Do not add app-specific opt-in build gates or require separate inclusion approval. Keep releases for the owner's personal use; do not share patches or modified app files with third parties. Preserve each app's LICENSE as written.
+This is a personal-use repository. New patches SHOULD be included in the normal release bundle and generated catalog through the existing release workflow. Do not add app-specific opt-in build gates or require separate inclusion approval. Keep releases for the owner's personal use; do not share patches or modified app files with third parties. The developer is assumed to hold any permissions required for the patched apps.
 
 ## Compatibility & Private Materials
 
-Follow each app's LICENSE in `LICENSE` and `docs/updating-app-support.md`. Current implementation and validation records are in `docs/stepsapp-analysis.md`, `docs/flame-analysis.md` and `docs/safe-intercom-analysis.md`; app plans and session handoffs are historical records, not current workspace or device instructions. Never relax native hash checks or advertise unanalyzed builds. Let tooling generate release catalogs. Keep original archives outside the repository; never commit app binaries, tokens, or signing material. Preserve private signing keys in ignored `.local/signing/`.
+Follow `docs/updating-app-support.md`. Current implementation and validation records are in `docs/stepsapp-analysis.md`, `docs/flame-analysis.md` and `docs/safe-intercom-analysis.md`; app plans and session handoffs are historical records, not current workspace or device instructions. Never relax native hash checks or advertise unanalyzed builds. Let tooling generate release catalogs. Keep original archives outside the repository; never commit app binaries, tokens, or signing material. Preserve private signing keys in ignored `.local/signing/`.
