@@ -31,4 +31,4 @@ This is a personal-use repository. New patches SHOULD be included in the normal 
 
 ## Compatibility & Private Materials
 
-Follow `docs/updating-app-support.md`. Current implementation and validation records are in `docs/stepsapp-analysis.md`, `docs/flame-analysis.md` and `docs/safe-intercom-analysis.md`; app plans and session handoffs are historical records, not current workspace or device instructions. Never relax native hash checks or advertise unanalyzed builds. Let tooling generate release catalogs. Keep original archives outside the repository; never commit app binaries, tokens, or signing material. Preserve private signing keys in ignored `.local/signing/`.
+Follow `docs/updating-app-support.md`. Current implementation and validation records are in `docs/stepsapp-analysis.md`, `docs/flame-analysis.md` and `docs/safe-intercom-analysis.md`. Never relax native hash checks or advertise unanalyzed builds. Let tooling generate release catalogs. Keep original archives outside the repository; never commit app binaries, tokens, or signing material. Preserve private signing keys in ignored `.local/signing/`.
