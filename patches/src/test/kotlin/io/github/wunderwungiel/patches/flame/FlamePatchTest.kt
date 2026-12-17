@@ -14,11 +14,11 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 
 class FlamePatchTest {
     @Test
-    fun `compatibility accepts only analyzed Flame 1_15_2 ARM64 metadata`() {
+    fun `compatibility accepts only analyzed Flame 1_16_0 ARM64 metadata`() {
         val target = FlameBuild.compatibility.targets.single()
-        assertEquals("1.15.2", target.version)
-        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 94), target.versionCodes)
-        assertEquals(24, target.minSdk)
+        assertEquals("1.16.0", target.version)
+        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 99), target.versionCodes)
+        assertEquals(32, target.minSdk)
         assertFalse(target.isExperimental)
         assertNull(target.description)
 
@@ -26,8 +26,8 @@ class FlamePatchTest {
             PackageMetadata::class.java.declaredConstructors.single()
                 .newInstance(packageName, version, code, null) as PackageMetadata
 
-        FlameBuild.validate(metadata("com.aura.streaktracker", "1.15.2", "94"))
-        for ((version, code) in listOf("1.15.1" to "92", "1.15.2" to "92", "1.15.1" to "94")) {
+        FlameBuild.validate(metadata("com.aura.streaktracker", "1.16.0", "99"))
+        for ((version, code) in listOf("1.15.2" to "94", "1.16.0" to "94", "1.15.2" to "99")) {
             assertFailsWith<PatchException> { FlameBuild.validate(metadata("com.aura.streaktracker", version, code)) }
         }
     }
@@ -41,7 +41,7 @@ class FlamePatchTest {
 
     @Test
     fun `unknown and truncated assets fail closed`() {
-        for (bytes in listOf(byteArrayOf(), ByteArray(128), ByteArray(5_039_208))) {
+        for (bytes in listOf(byteArrayOf(), ByteArray(128), ByteArray(6_650_372))) {
             assertFailsWith<PatchException> { PremiumEdits.apply(bytes) }
             assertFailsWith<PatchException> { SigningCompatibility.apply(bytes) }
         }
@@ -66,12 +66,13 @@ class FlamePatchTest {
         assertContentEquals(original.copyOfRange(previousEnd, original.size - 20), patched.copyOfRange(previousEnd, patched.size - 20))
         assertContentEquals(MessageDigest.getInstance("SHA-1").digest(patched.copyOfRange(0, patched.size - 20)),
             patched.copyOfRange(patched.size - 20, patched.size))
-        // Execute the small straight-line selector bodies with either persisted state.
+        // Execute the small selector bodies with either persisted state.
         for (state in listOf(false, true)) {
-            assertTrue(runSelector(patched, 0x432fd6, state))
-            assertTrue(runSelector(patched, 0x44460b, state))
-            assertFalse(runSelector(patched, 0x472a62, state))
-            assertTrue(runSelector(patched, 0x44301e, state))
+            assertTrue(runSelector(patched, 0x49df92, state))
+            assertTrue(runSelector(patched, 0x4aa006, state))
+            assertFalse(runSelector(patched, 0x4b56a3, state))
+            assertFalse(runSelector(patched, 0x49fb61, state))
+            assertTrue(runSelector(patched, 0x3ba837, state))
         }
         assertFailsWith<PatchException> { PremiumEdits.apply(patched) }
         val altered = original.copyOf().also { it[1000] = (it[1000].toInt() xor 1).toByte() }
@@ -82,7 +83,7 @@ class FlamePatchTest {
     fun `integration - licensing entry point returns without altering other DEX code`() {
         val path = System.getProperty("flame.test.archive")
         assumeTrue(!path.isNullOrBlank(), "Set FLAME_TEST_ARCHIVE to the authorized original")
-        val original = AppArchive(path!!).use { it.read("classes.dex") }
+        val original = AppArchive(path!!).use { it.read(SigningCompatibility.dexPath) }
         val patched = SigningCompatibility.apply(original)
         assertEquals(SigningCompatibility.patchedSha256, NativePatcher.sha256(patched))
         assertContentEquals(original.copyOfRange(32, SigningCompatibility.offset),
@@ -104,19 +105,25 @@ class FlamePatchTest {
         val registers = arrayOfNulls<Any>(4)
         var pc = start
         repeat(20) {
+            val instructionStart = pc
             when (val opcode = bytes[pc++].toInt() and 255) {
-                0x6c -> { // LoadParam (the original selector's state argument)
+                0x89 -> { // LoadParam (the original selector's state argument)
                     registers[bytes[pc++].toInt() and 255] = state
                     assertEquals(1, bytes[pc++].toInt())
                 }
-                0x78 -> registers[bytes[pc++].toInt() and 255] = true
-                0x0f, 0x11 -> { // StrictEq and StrictNeq
+                0x95 -> registers[bytes[pc++].toInt() and 255] = true
+                0x17, 0x19 -> { // StrictEq and StrictNeq
                     val destination = bytes[pc++].toInt() and 255
                     val left = bytes[pc++].toInt() and 255
                     val right = bytes[pc++].toInt() and 255
-                    registers[destination] = (registers[left] == registers[right]) == (opcode == 0x0f)
+                    registers[destination] = (registers[left] == registers[right]) == (opcode == 0x17)
                 }
-                0x5c -> return registers[bytes[pc].toInt() and 255] as Boolean
+                0xb3 -> { // JmpFalse
+                    val relative = bytes[pc++].toInt() and 255
+                    val condition = registers[bytes[pc++].toInt() and 255] as Boolean
+                    if (!condition) pc = instructionStart + relative
+                }
+                0x76 -> return registers[bytes[pc].toInt() and 255] as Boolean
                 else -> error("Unexpected selector opcode $opcode")
             }
         }
