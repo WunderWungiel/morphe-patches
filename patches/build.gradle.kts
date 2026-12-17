@@ -63,72 +63,58 @@ tasks.test {
 }
 
 // App-side Java is compiled separately from the JVM/Manager patch implementation.
-val compileStepsAppRuntime = tasks.register<JavaCompile>("compileStepsAppRuntime") {
-    source(fileTree("src/stepsappRuntime/java") { include("**/*.java") })
-    classpath = files()
-    destinationDirectory.set(layout.buildDirectory.dir("stepsapp-runtime/classes"))
-    options.release.set(8)
-    options.encoding = "UTF-8"
-}
-val stepsAppRuntimeJar = tasks.register<Jar>("stepsAppRuntimeJar") {
-    dependsOn(compileStepsAppRuntime)
-    from(compileStepsAppRuntime.flatMap { it.destinationDirectory })
-    destinationDirectory.set(layout.buildDirectory.dir("stepsapp-runtime"))
-    archiveFileName.set("runtime.jar")
-    isPreserveFileTimestamps = false
-    isReproducibleFileOrder = true
-}
-val dexStepsAppRuntime = tasks.register<JavaExec>("dexStepsAppRuntime") {
-    dependsOn(stepsAppRuntimeJar)
-    classpath = d8
-    mainClass.set("com.android.tools.r8.D8")
-    val output = layout.buildDirectory.dir("stepsapp-runtime/dex")
-    inputs.file(stepsAppRuntimeJar.flatMap { it.archiveFile })
-    outputs.dir(output)
-    doFirst {
-        output.get().asFile.mkdirs()
-        args = listOf("--release", "--min-api", "32", "--lib", androidApi.singleFile.absolutePath,
-            "--output", output.get().asFile.absolutePath, stepsAppRuntimeJar.get().archiveFile.get().asFile.absolutePath)
+fun registerRuntimePipeline(
+    name: String,
+    minApi: Int,
+    compileClasspath: FileCollection,
+): Provider<Directory> {
+    val slug = name.lowercase()
+    val taskPrefix = name.replaceFirstChar { it.lowercase() }
+    val compile = tasks.register<JavaCompile>("compile${name}Runtime") {
+        source(fileTree("src/${slug}Runtime/java") { include("**/*.java") })
+        classpath = compileClasspath
+        destinationDirectory.set(layout.buildDirectory.dir("${slug}-runtime/classes"))
+        options.release.set(8)
+        options.encoding = "UTF-8"
     }
+    val runtimeJar = tasks.register<Jar>("${taskPrefix}RuntimeJar") {
+        dependsOn(compile)
+        from(compile.flatMap { it.destinationDirectory })
+        destinationDirectory.set(layout.buildDirectory.dir("${slug}-runtime"))
+        archiveFileName.set("runtime.jar")
+        isPreserveFileTimestamps = false
+        isReproducibleFileOrder = true
+    }
+    val output = layout.buildDirectory.dir("${slug}-runtime/dex")
+    tasks.register<JavaExec>("dex${name}Runtime") {
+        dependsOn(runtimeJar)
+        classpath = d8
+        mainClass.set("com.android.tools.r8.D8")
+        inputs.file(runtimeJar.flatMap { it.archiveFile })
+        outputs.dir(output)
+        doFirst {
+            output.get().asFile.mkdirs()
+            args = listOf("--release", "--min-api", minApi.toString(), "--lib", androidApi.singleFile.absolutePath,
+                "--output", output.get().asFile.absolutePath, runtimeJar.get().archiveFile.get().asFile.absolutePath)
+        }
+    }
+    return output
 }
-val compileSafeIntercomRuntime = tasks.register<JavaCompile>("compileSafeIntercomRuntime") {
+
+val stepsAppRuntimeDex = registerRuntimePipeline("StepsApp", 32, files())
+val safeIntercomRuntimeDex = registerRuntimePipeline("SafeIntercom", 29, androidApi + files(desktopJar))
+tasks.named<JavaCompile>("compileSafeIntercomRuntime") {
     dependsOn(":setupTools")
-    source(fileTree("src/safeintercomRuntime/java") { include("**/*.java") })
-    classpath = androidApi + files(desktopJar)
-    destinationDirectory.set(layout.buildDirectory.dir("safeintercom-runtime/classes"))
-    options.release.set(8)
-    options.encoding = "UTF-8"
-}
-val safeIntercomRuntimeJar = tasks.register<Jar>("safeIntercomRuntimeJar") {
-    dependsOn(compileSafeIntercomRuntime)
-    from(compileSafeIntercomRuntime.flatMap { it.destinationDirectory })
-    destinationDirectory.set(layout.buildDirectory.dir("safeintercom-runtime"))
-    archiveFileName.set("runtime.jar")
-    isPreserveFileTimestamps = false
-    isReproducibleFileOrder = true
-}
-val dexSafeIntercomRuntime = tasks.register<JavaExec>("dexSafeIntercomRuntime") {
-    dependsOn(safeIntercomRuntimeJar)
-    classpath = d8
-    mainClass.set("com.android.tools.r8.D8")
-    val output = layout.buildDirectory.dir("safeintercom-runtime/dex")
-    inputs.file(safeIntercomRuntimeJar.flatMap { it.archiveFile })
-    outputs.dir(output)
-    doFirst {
-        output.get().asFile.mkdirs()
-        args = listOf("--release", "--min-api", "29", "--lib", androidApi.singleFile.absolutePath,
-            "--output", output.get().asFile.absolutePath, safeIntercomRuntimeJar.get().archiveFile.get().asFile.absolutePath)
-    }
 }
 tasks.processResources {
-    dependsOn(dexStepsAppRuntime)
-    from(layout.buildDirectory.dir("stepsapp-runtime/dex")) {
+    dependsOn("dexStepsAppRuntime")
+    from(stepsAppRuntimeDex) {
         include("classes.dex")
         into("extensions/stepsapp")
         rename("classes.dex", "runtime.rve")
     }
-    dependsOn(dexSafeIntercomRuntime)
-    from(layout.buildDirectory.dir("safeintercom-runtime/dex")) {
+    dependsOn("dexSafeIntercomRuntime")
+    from(safeIntercomRuntimeDex) {
         include("classes.dex")
         into("extensions/safeintercom")
         rename("classes.dex", "runtime.rve")
