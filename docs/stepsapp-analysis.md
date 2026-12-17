@@ -1,8 +1,34 @@
 # StepsApp analysis and local validation
 
+## StepsApp 6.20.0 (446)
+
+The supplied APKPure XAPK contains the base APK plus 17 split configuration APKs, including ARM64, English and density splits. Its binary manifest declares `com.stepsappgmbh.stepsapp`, version `6.20.0`, code `446`, minimum SDK 29 and target SDK 37. The XAPK SHA-256 is `24229796bd1d35663115add39a24b07f7133caea9eb8cfb613adc96e2368f170`. The base APK SHA-256 is `6997e872bde00249143aa79b7a782056b03c43973ae11886b421c730fd3a0b74`. This is the sole supported StepsApp build under the [personal-use LICENSE](LICENSE).
+
+- The profile pins the four DEX files, startup asset `assets/Y88lUZ2PaoG2yADM` (379,409 bytes, SHA-256 `bce677631af128a982fcc0f1b0cd59c8fc9463af4a318ced1a3a49c537b868bc`), `libpairipcore.so` and the wrapped RenderScript toolkit. Package, version and build code must match before editing. The wrapped toolkit retains GNU build ID `0238a84c0ff47d66a66ba3fcd8539a263b81687d` and the prior build's dynsym inventory. Restoration uses the same pinned Cloudy 0.7.1 ARM64 replacement, removes the 26 VM programs and protection native library, and retains only the analyzed ARM64 native libraries.
+- The native dispatcher's class, field-name and value operands yield 32 matching string holders with 1,454 fields. Every recovered field name matches the new DEX definitions; a unique one-to-one pairing of candidate name/value tables selects the 32 value tables. The archive test checks `android.intent.action.BOOT_COMPLETED` at `Lcom/google/android/material/progressindicator/AEe/ywdRBbfWD;->cOFmNRbgEzMaie`, an intent action also present independently in the DEX.
+- The embedded lifecycle DEX starts at offset 264,823, is 17,000 bytes and hashes to `6fb1cb76e74fcb373d5ab9066723888dda25b9352074bbf8c59ba587113a117c`. It reconnects 11 lifecycle wrappers: the prior nine plus `HealthDataSdkService.onBind` and `HealthConnectRationaleActivity.onCreate`. The archive test verifies the holders, recovered DEX, callback references, branch destinations, Premium edits and rejection of repeated edits.
+- The build still has 20 protected SDK callbacks, but their composition changed. The 19 retained callback classes were remapped to the new symbols and VM asset IDs. The AndroidX Glance `UnmanagedSessionReceiver.onReceive` callback is newly virtualized and is restored from the recovered 6.19.1 plaintext behavior using `Lnpg;->l(I)V` and `Lqx0;->j(Ljava/lang/String;)V`. The previous connectivity receiver callback (source `Lh9j;`) is no longer virtualized in the new original and is left untouched. The Glance package-replacement synthetic lambda `Lp49;->invoke(Ljava/lang/Object;)Ljava/lang/Object;` dispatches cleanup at case 19 (`0x13`). The audio becoming noisy callback still dispatches its branch at case 11 of `Ls1;->run()V`. Archive tests inspect both switch destinations.
+- Local getters are now `Lf1h;->M()Lzkf;` and `Lf1h;->L()Lvdc;`, returning the validated ULTRA and LIFETIME enum fields respectively; they read settings fields `g1` and `h1`. Writers `Lomc;->b(Lzkf;Lvdc;Ljm3;)Ljava/lang/Object;` and `Lp2h;->w(Lzkf;Lvdc;Ljm3;)Ljava/lang/Object;` normalize incoming tier/purchase state while preserving their existing coroutine bodies and completion behavior. This does not create a store purchase or remote entitlement.
+
+Validation record:
+
+- `STEPSAPP_TEST_ARCHIVE="$PWD/.work/stepsapp-6.20.0/original.xapk" ./gradlew build generatePatchesList --no-daemon` passed: 33 tests passed and four unrelated external-archive integration tests skipped. The generated catalog lists only 6.20.0 (446), minSdk 29.
+- A complete pinned Morphe Desktop run with only `Unlock StepsApp Premium` selected succeeded, applying the hidden restoration dependency and rebuilding the merged APK (`65` classes changed). The patch result contains no failed patches.
+- The output signed and verified with the existing personal certificate `bc82fb0bbb0e931e5d38891f7d4f147b331b4c9dc577cc5b906a9a74648e289`. The signed APK contains no `libpairipcore.so` and no VM program assets, retains nine uncompressed 16 KiB-aligned ARM64 libraries, and contains the exact pinned Cloudy 0.7.1 toolkit hash `c0422aaaceeda2c60585256e3fdfaf3130e90753bb32b02986e753a531bf21a0`.
+- No ADB device was attached (`adb devices -l` showed none). Startup, on-device Premium persistence, physical step counting, widgets, completed exports and background callback behavior remain unverified on 6.20.0.
+
+Local artifacts are ignored and private:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `.work/stepsapp-6.20.0/premium-unsigned.apk` | `e17af49b14e93343acd64fe16aeb456ea7e55aec23dd53df5913eb8e69b358b6` |
+| `.work/stepsapp-6.20.0/premium-signed.apk` | `05435b82d53ef3563189bf7a6b8526efc80e6f986ae56fe66110a35f459f6b41` |
+
 ## StepsApp 6.19.1 (445)
 
-The supplied APKPure XAPK contains the base APK and ARM64, English and hdpi splits. Its binary manifest declares `com.stepsappgmbh.stepsapp`, version `6.19.1`, code `445`, minimum SDK 32 and target SDK 37. The XAPK SHA-256 is `919f5add5428872f691a8277681339a80b6526edd6671a533784c63c1bfa6c43`. This is the sole supported StepsApp build under the [personal-use LICENSE](LICENSE).
+Historical validation record. This build has been removed from the supported profile and generated catalog.
+
+The supplied APKPure XAPK contains the base APK and ARM64, English and hdpi splits. Its binary manifest declares `com.stepsappgmbh.stepsapp`, version `6.19.1`, code `445`, minimum SDK 32 and target SDK 37. The XAPK SHA-256 is `919f5add5428872f691a8277681339a80b6526edd6671a533784c63c1bfa6c43`. This was the sole supported StepsApp build under the [personal-use LICENSE](LICENSE).
 
 - The profile pins the four DEX files, startup asset `assets/mkh0yyUP7F4GfCNK`, `libpairipcore.so` and the wrapped RenderScript toolkit. Package, version and build code must match before editing.
 - The native dispatcher's class, field-name and value operands identify 32 matching string holders with 1,454 fields. The recovered names match the DEX definitions. The archive test checks an intent action independently identified in its DEX caller. The embedded lifecycle DEX starts at offset 333,799 and is 15,164 bytes. It reconnects nine lifecycle wrappers.

@@ -163,12 +163,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.19.1",
+              "version": "6.20.0",
               "versionCodes": {
-                "ARM64_V8A": 445
+                "ARM64_V8A": 446
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": "Personal-use support; see docs/stepsapp-analysis.md for validation."
             }
           ]

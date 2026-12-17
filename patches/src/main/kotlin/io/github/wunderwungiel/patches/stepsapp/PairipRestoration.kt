@@ -44,7 +44,7 @@ internal object PairipRestoration {
             }
             Triple(owner, method, target)
         }
-        if (lifecycle.size != 9) throw PatchException("Expected nine protected StepsApp lifecycle methods.")
+        if (lifecycle.size != 11) throw PatchException("Expected eleven protected StepsApp lifecycle methods.")
         val checks = listOf(
             Triple("Lcom/pairip/StartupLauncher;", "launch", emptyList()),
             Triple("Lcom/pairip/VMRunner;", "<clinit>", emptyList()),

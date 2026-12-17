@@ -26,7 +26,7 @@ internal object PremiumEdits {
         val tier = symbols.tier
         val proType = symbols.proType
         val settings = classBy(settingsType)
-        val getters = listOf(Triple(symbols.tierGetter, "f1", tier), Triple(symbols.purchaseGetter, "g1", proType)).map { (name, field, type) ->
+        val getters = listOf(Triple(symbols.tierGetter, "g1", tier), Triple(symbols.purchaseGetter, "h1", proType)).map { (name, field, type) ->
             val method = settings.exactMethod(name, emptyList(), type)
             val body = method.implementation ?: throw PatchException("Missing StepsApp tier getter body.")
             val references = body.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
