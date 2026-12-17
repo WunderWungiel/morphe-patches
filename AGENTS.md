@@ -1,34 +1,36 @@
 # Repository Guidelines
 
-## Project Structure & Module Organization
+## App version bumps
 
-This repository builds Wunder's personal-use patches for Morphe, currently for StepsApp, Flame and SAFE Intercom. Kotlin sources live under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, with one package per app (`stepsapp/`, `flame/`, `safeintercom/`). Keep app-specific signatures, compatibility declarations and edits in the app's package. Shared native validation and edit primitives live in `shared/native/`; app packages must not import one another. Catalog generation utilities live in `util/` under the same namespace. Tests mirror this layout under `patches/src/test/kotlin/`, including shared native engine tests. StepsApp's injected Java helper lives under `patches/src/stepsappRuntime/java/io/github/wunderwungiel/patches/stepsapp/runtime/`, and SAFE Intercom's helper lives under `patches/src/safeintercomRuntime/java/io/github/wunderwungiel/patches/safeintercom/runtime/`; keep their package names and the patch-side DEX descriptors in sync. All apps are included in the default bundle; StepsApp is non-experimental, with its Premium patch selected by default and restoration included as a dependency. See `docs/` for analysis and instructions for supporting another app version. `scripts/setup-tools.sh` fetches and verifies the pinned Morphe Desktop dependency.
+For requests like “bump Flame to 1.16.0” or “add support for StepsApp X.Y.Z”, start with [Updating app support](docs/updating-app-support.md). Follow its archive check, app-specific instructions and validation steps. Inspect the supplied archive first, especially its manifest and actual native ABI. Use the existing profile and test as the starting point. If an input is missing or incompatible, report exactly which build or split is needed. Keep exact input checks and advertise only analyzed builds.
 
-## Build, Test, and Development Commands
+## Repository layout
+
+This repository builds Wunder’s personal-use Morphe patches for StepsApp, Flame and SAFE Intercom.
+
+- Kotlin patches live under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`. Keep app-specific compatibility, signatures and edits inside `stepsapp/`, `flame/` or `safeintercom/`. App packages must not import one another.
+- Shared native validation and edit primitives live in `shared/native/`. Catalog generation lives in `util/`. Tests mirror the main Kotlin packages under `patches/src/test/kotlin/`.
+- The injected Java helpers live in `patches/src/stepsappRuntime/java/` and `patches/src/safeintercomRuntime/java/`. Keep their package names in sync with the patch-side DEX descriptors.
+
+## Build and test
 
 Use JDK 27, Bash, curl, and sha256sum with the checked-in Gradle wrapper. Building requires no Android SDK or original app archive.
 
 - `./gradlew build` — compile, run tests, and package the Desktop/Manager bundle in `patches/build/libs/` as an `.mpp` file.
 - `./gradlew test` — run the automated test suite.
 - `./gradlew generatePatchesList` — build the bundle and generate `patches-list.json`.
-- `STEPSAPP_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew test --rerun-tasks` — additionally validate StepsApp restoration and Premium edits against an authorized external archive.
+- `./scripts/setup-tools.sh` — fetch and verify the pinned Morphe Desktop dependency.
 
-## Coding Style & Naming Conventions
+Use Kotlin Test with JUnit 5. Name test classes `*Test` and use descriptive backtick function names. Use synthetic fixtures for valid edits, rejected inputs, exact hashes, non-overlap and preservation of unrelated bytes. External archive tests skip when their environment variables are unset. See the [app test commands](docs/updating-app-support.md#validate-the-bump) when changing compatibility.
 
-Follow Kotlin official style and `.editorconfig`: four spaces, UTF-8, LF endings, and a final newline; JSON and YAML use two spaces. Use PascalCase for classes and files, such as `NativeBuild.kt` and `NativePattern.kt`, and camelCase for functions and properties. No standalone formatter or linter is currently configured.
+## Coding style
 
-## Testing Guidelines
+Follow Kotlin official style and `.editorconfig`. Use four spaces, UTF-8, LF endings and a final newline. Use two spaces for JSON and YAML. Use PascalCase for classes and files and camelCase for functions and properties.
 
-Tests use Kotlin Test with JUnit 5. Name test classes `*Test` and use descriptive backtick function names. Cover valid edits, rejected inputs, hash checks, non-overlap, and preservation of unrelated bytes with synthetic fixtures. External-archive integration tests skip when their environment variables are unset. No numeric coverage threshold is configured. Record device validation and remaining limitations for new app support.
+## Commits and releases
 
-## Commit & Pull Request Guidelines
+Use Conventional Commits. `feat:` produces a minor release and `fix:` or `bump:` produces a patch release. Documentation and `chore:` changes do not trigger releases. In PRs, describe the behavior change, supported builds, validation and any relevant issue. CI must pass `./gradlew build --no-daemon`.
 
-Follow the configured Conventional Commits release rules: `feat:` produces minor releases; `fix:` and `bump:` produce patch releases. Documentation and `chore:` changes do not trigger releases. In PRs, describe the behavior changed, supported builds affected, validation performed, and any relevant issue. CI must pass `./gradlew build --no-daemon`.
+Include all patches in the normal [release workflow](docs/releases.md) and generated catalog. Use the existing inclusion rules without app-specific build gates or separate inclusion approval. Keep StepsApp non-experimental, with Premium selected by default and restoration as a dependency. Keep releases and patched apps for the owner’s personal use. The owner is assumed to hold the required permissions.
 
-## Private Publication Policy
-
-This is a personal-use repository. New patches SHOULD be included in the normal release bundle and generated catalog through the existing release workflow. Do not add app-specific opt-in build gates or require separate inclusion approval. Keep releases for the owner's personal use; do not share patches or modified app files with third parties. The developer is assumed to hold any permissions required for the patched apps.
-
-## Compatibility & Private Materials
-
-Follow `docs/updating-app-support.md`. Current implementation and validation records are in `docs/stepsapp-analysis.md`, `docs/flame-analysis.md` and `docs/safe-intercom-analysis.md`. Never relax native hash checks or advertise unanalyzed builds. Let tooling generate release catalogs. Keep original archives outside the repository; never commit app binaries, tokens, or signing material. Preserve private signing keys in ignored `.local/signing/`.
+Keep original archives outside the repository and private signing keys in ignored `.local/signing/`. Never commit app binaries, tokens or signing material. Generate release catalogs through the existing tooling.
