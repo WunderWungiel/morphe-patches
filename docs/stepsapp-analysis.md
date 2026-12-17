@@ -9,10 +9,10 @@
 - Restoration uses Cloudy 0.7.1 ARM64 (`c0422aaaceeda2c60585256e3fdfaf3130e90753bb32b02986e753a531bf21a0`), removes the 26 VM programs and `libpairipcore.so`, and retains only the analyzed ARM64 native libraries.
 
 ## Patches
-- **Unlock StepsApp Premium** — makes local subscription state consistently report Ultra with lifetime access, including after billing refresh; includes required PairIP restoration. Selected by default: yes.
+- **Unlock premium** — unlocks Ultra features with lifetime access. Selected by default: yes.
 
 ## Validation
-- Verified: `STEPSAPP_TEST_ARCHIVE="$PWD/.work/stepsapp-6.20.0/original.xapk" ./gradlew build generatePatchesList --no-daemon` passed 33 tests and four unrelated external-archive integration tests skipped; the catalog lists only 6.20.0 (446), minSdk 29. A complete pinned Morphe Desktop run with only `Unlock StepsApp Premium` selected succeeded, applying the hidden restoration dependency and rebuilding the merged APK (`65` classes changed), with no failed patches. The output signed and verified with personal certificate `bc82fb0bbb0e931e5d38891f7d4f147b331b4c9dc577cc5b906a9a74648e289`, contains no `libpairipcore.so` and no VM program assets, retains nine uncompressed 16 KiB-aligned ARM64 libraries, and contains the exact pinned Cloudy 0.7.1 toolkit hash.
+- Verified: `STEPSAPP_TEST_ARCHIVE="$PWD/.work/stepsapp-6.20.0/original.xapk" ./gradlew build generatePatchesList --no-daemon` passed 33 tests and four unrelated external-archive integration tests skipped; the catalog lists only 6.20.0 (446), minSdk 29. A complete pinned Morphe Desktop run with only `Unlock premium` selected succeeded, applying the hidden restoration dependency and rebuilding the merged APK (`65` classes changed), with no failed patches. The output signed and verified with personal certificate `bc82fb0bbb0e931e5d38891f7d4f147b331b4c9dc577cc5b906a9a74648e289`, contains no `libpairipcore.so` and no VM program assets, retains nine uncompressed 16 KiB-aligned ARM64 libraries, and contains the exact pinned Cloudy 0.7.1 toolkit hash.
 - Not verified: no ADB device was attached; startup, on-device Premium persistence, physical step counting, widgets, completed exports and background callback behavior remain unverified on 6.20.0.
 - Local artifacts (ignored): `.work/stepsapp-6.20.0/premium-unsigned.apk` `e17af49b14e93343acd64fe16aeb456ea7e55aec23dd53df5913eb8e69b358b6`; `.work/stepsapp-6.20.0/premium-signed.apk` `05435b82d53ef3563189bf7a6b8526efc80e6f986ae56fe66110a35f459f6b41`.
 

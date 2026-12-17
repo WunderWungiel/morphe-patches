@@ -85,8 +85,8 @@ internal object StepsAppResources {
 
 @Suppress("unused")
 val unlockPremiumPatch = bytecodePatch(
-    name = "Unlock StepsApp Premium",
-    description = "Makes local subscription state consistently report Ultra with lifetime access, including after billing refresh. Includes required PairIP restoration.",
+    name = "Unlock premium",
+    description = "Unlocks Ultra features with lifetime access.",
     default = true,
 ) {
     compatibleWith(StepsAppBuild.compatibility)

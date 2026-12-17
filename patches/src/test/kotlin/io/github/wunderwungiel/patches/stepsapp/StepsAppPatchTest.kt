@@ -33,6 +33,13 @@ class StepsAppPatchTest {
         assertEquals(listOf("6.20.0"), targets.map { it.version })
         assertEquals(mapOf(SupportedAbi.ARM64_V8A to 446), targets.single().versionCodes)
         assertTrue(targets.all { it.minSdk == 29 && !it.isExperimental })
+        assertNull(targets.single().description)
+    }
+
+    @Test
+    fun `patch metadata is concise`() {
+        assertEquals("Unlock premium", unlockPremiumPatch.name)
+        assertEquals("Unlocks Ultra features with lifetime access.", unlockPremiumPatch.description)
     }
 
     @Test

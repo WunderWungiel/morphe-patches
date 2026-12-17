@@ -8,7 +8,7 @@ import io.github.wunderwungiel.patches.shared.native.NativePatcher
 @Suppress("unused")
 val allowLocalNetworkPatch = bytecodePatch(
     name = "Allow local network access",
-    description = "Declares the Android 17 local network permission and asks for it when SAFE Intercom is opened, so the app can reach intercoms on the local network without a VPN.",
+    description = "Adds and requests local network access on Android 17 so intercoms work without a VPN.",
     default = true,
 ) {
     compatibleWith(SafeIntercomBuild.compatibility)

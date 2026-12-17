@@ -20,6 +20,7 @@ class FlamePatchTest {
         assertEquals(mapOf(SupportedAbi.ARM64_V8A to 94), target.versionCodes)
         assertEquals(24, target.minSdk)
         assertFalse(target.isExperimental)
+        assertNull(target.description)
 
         fun metadata(packageName: String, version: String, code: String): PackageMetadata =
             PackageMetadata::class.java.declaredConstructors.single()
@@ -29,6 +30,13 @@ class FlamePatchTest {
         for ((version, code) in listOf("1.15.1" to "92", "1.15.2" to "92", "1.15.1" to "94")) {
             assertFailsWith<PatchException> { FlameBuild.validate(metadata("com.aura.streaktracker", version, code)) }
         }
+    }
+
+    @Test
+    fun `patch metadata is concise`() {
+        assertEquals("Unlock premium", unlockPremiumPatch.name)
+        assertEquals("Unlocks premium features and removes paywall restrictions.", unlockPremiumPatch.description)
+        assertTrue(unlockPremiumPatch.default)
     }
 
     @Test

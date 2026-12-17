@@ -10,7 +10,7 @@
 
 | Patch | Details |
 |---|---|
-| **Unlock Flame Premium** | Makes local premium selectors and paywall access checks report paid access, including offline and after billing refresh. |
+| **Unlock premium** | Unlocks premium features and removes paywall restrictions. |
 
 ---
 
@@ -20,7 +20,7 @@
 
 | Patch | Details |
 |---|---|
-| **Allow local network access** | Declares the Android 17 local network permission and asks for it when SAFE Intercom is opened, so the app can reach intercoms on the local network without a VPN. |
+| **Allow local network access** | Adds and requests local network access on Android 17 so intercoms work without a VPN. |
 
 ---
 
@@ -30,6 +30,6 @@
 
 | Patch | Details |
 |---|---|
-| **Unlock StepsApp Premium** | Makes local subscription state consistently report Ultra with lifetime access, including after billing refresh. Includes required PairIP restoration. |
+| **Unlock premium** | Unlocks Ultra features with lifetime access. |
 
 ---

@@ -20,7 +20,6 @@ internal object SafeIntercomBuild {
             versionCodes = mapOf(SupportedAbi.ARM64_V8A to versionCode),
             minSdk = 29,
             isExperimental = false,
-            description = "Declares and requests local network access on Android 17.",
         )),
     )
 

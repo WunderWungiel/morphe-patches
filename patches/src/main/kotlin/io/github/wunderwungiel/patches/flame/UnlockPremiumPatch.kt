@@ -25,7 +25,6 @@ internal object FlameBuild {
             versionCodes = mapOf(SupportedAbi.ARM64_V8A to versionCode),
             minSdk = 24,
             isExperimental = false,
-            description = "Analyzed APKPure ARM64 build.",
         )),
     )
 
@@ -83,8 +82,8 @@ internal object PremiumEdits {
 
 @Suppress("unused")
 val unlockPremiumPatch = rawResourcePatch(
-    name = "Unlock Flame Premium",
-    description = "Makes local premium selectors and paywall access checks report paid access, including offline and after billing refresh.",
+    name = "Unlock premium",
+    description = "Unlocks premium features and removes paywall restrictions.",
     default = true,
 ) {
     compatibleWith(FlameBuild.compatibility)

@@ -7,7 +7,7 @@
 - `classes.dex` (only DEX) SHA-256: `2ff2bda76f1dc9ac839d6eb465eb77c3133df1d3bf935cc0e49a61316cb18200`; original binary `AndroidManifest.xml` SHA-256: `3bb3128383862a20e6ae6999ef13c924effd770d52fed1e682bd28e1a8725b47` (recorded only; patch rejects a manifest already declaring the permission).
 
 ## Patches
-- **Allow local network access** — declares the Android 17 `ACCESS_LOCAL_NETWORK` permission and requests it when SAFE Intercom opens, so the app can reach local-network intercoms without a VPN. Selected by default: yes.
+- **Allow local network access** — adds and requests local network access on Android 17 so intercoms work without a VPN. Selected by default: yes.
 
 ## Validation
 - Verified: `./gradlew test` passes synthetic fixtures for the manifest edit, hook placement, rejection of missing, bodiless, wrong-signature and already-hooked targets, and build metadata. `SAFE_INTERCOM_TEST_ARCHIVE=/absolute/path/to/base.apk ./gradlew test --rerun-tasks` verifies the original `classes.dex` hash and the hook against the real `AppActivity`. Morphe Desktop 1.19.1 patched the real `base.apk` end to end (unsigned); decoding the output showed the new `uses-permission`, `onResume` starting with the hook call followed by its original instructions, and the helper class in the DEX.

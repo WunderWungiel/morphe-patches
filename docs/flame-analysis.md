@@ -8,7 +8,7 @@
 - Exact original hashes, instruction bytes, output hashes, Hermes footer/checksums and unrelated bytes are validated before writing either edited file.
 
 ## Patches
-- **Unlock Flame Premium** — makes local premium selectors and paywall access checks report paid access, including offline and after billing refresh; disables the PairIP Java license check so signed builds start. Selected by default: yes.
+- **Unlock premium** — unlocks premium features and removes paywall restrictions. Selected by default: yes.
 
 ## Validation
 - Verified: `FLAME_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew build generatePatchesList --no-daemon` validates the exact external asset and DEX, rejected unknown/already modified files, output hashes, non-overlap, unchanged unrelated bytes, checksums, selector execution with both stored boolean states, and a parsed DEX `return-void` licensing entry point. Original and modified Hermes bundles disassemble successfully, including shared selector aliases. Morphe Desktop patched the complete XAPK with the normal `.mpp`; the locally signed APK verified, both edited entries matched independently calculated hashes, and all 23 ARM64 native libraries were stored uncompressed and aligned to 16 KiB.

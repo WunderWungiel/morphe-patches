@@ -120,6 +120,7 @@ class SafeIntercomPatchTest {
     @Test
     fun `patch is selected by default non-experimental and restricted to the analyzed ARM64 build`() {
         assertEquals("Allow local network access", allowLocalNetworkPatch.name)
+        assertEquals("Adds and requests local network access on Android 17 so intercoms work without a VPN.", allowLocalNetworkPatch.description)
         assertTrue(allowLocalNetworkPatch.default)
         val compatibility = allowLocalNetworkPatch.compatibility!!.single()
         assertEquals("pl.safe.intercom", compatibility.packageName)
@@ -128,6 +129,7 @@ class SafeIntercomPatchTest {
         assertEquals("2.0.0.6528", target.version)
         assertEquals(mapOf(SupportedAbi.ARM64_V8A to 6528), target.versionCodes)
         assertEquals(29, target.minSdk)
+        assertNull(target.description)
     }
 
     @Test
