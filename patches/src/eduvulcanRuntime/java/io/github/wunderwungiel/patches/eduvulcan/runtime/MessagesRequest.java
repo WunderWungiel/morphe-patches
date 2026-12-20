@@ -66,17 +66,18 @@ final class MessagesRequest extends UrlRequest {
 
     @Override public void start() {
         advance(State.NEW, State.WORKING);
+        long started = System.currentTimeMillis();
         TIMER.schedule(() -> respond(MessagesProtocol.failure()), timeoutMs, TimeUnit.MILLISECONDS);
-        WORKERS.execute(() -> respond(work()));
+        WORKERS.execute(() -> respond(work(started)));
     }
 
-    private String work() {
+    private String work(long started) {
         try {
             byte[] sent = readUpload();
             MessagesProtocol.Operation operation = MessagesProtocol.operation(method, url);
             if (operation == null) return MessagesProtocol.failure();
             JsonElement body = sent == null ? null : JsonParser.parseString(new String(sent, StandardCharsets.UTF_8));
-            return MessagesProtocol.success(backend.handle(new MessagesBackend.Call(operation, MessagesProtocol.query(url), body)));
+            return MessagesProtocol.success(backend.handle(new MessagesBackend.Call(operation, MessagesProtocol.query(url), body, started)));
         } catch (Throwable ex) {
             // Details can contain account data, so the app only receives a fixed message.
             return MessagesProtocol.failure();

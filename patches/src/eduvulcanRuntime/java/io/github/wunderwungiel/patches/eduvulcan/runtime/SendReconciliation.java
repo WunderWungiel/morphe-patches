@@ -13,8 +13,8 @@ public final class SendReconciliation {
     private static final long DUPLICATE_MS = TimeUnit.MINUTES.toMillis(2);
     /** The app shows a failure after 20 s. A send confirmed later than this was probably never reported to it. */
     private static final long REPORTED_MS = TimeUnit.SECONDS.toMillis(19);
-    /** How long an identical message counts as the retry of such a send. */
-    private static final long LATE_MS = TimeUnit.DAYS.toMillis(1);
+    /** How long an identical message counts as the retry of such a send. Later ones are meant as new messages. */
+    private static final long LATE_MS = TimeUnit.MINUTES.toMillis(10);
 
     public interface Store {
         String load(String key);
@@ -46,10 +46,6 @@ public final class SendReconciliation {
     public SendReconciliation(Store store, LongSupplier clock) {
         this.store = store;
         this.clock = clock;
-    }
-
-    long now() {
-        return clock.getAsLong();
     }
 
     /** The app generates new IDs on a retry. The mailbox, recipients, subject, body and reply target identify it. */
@@ -99,7 +95,7 @@ public final class SendReconciliation {
         store.remove(attempt.key);
     }
 
-    /** @param started when the app's request began */
+    /** @param started when the app's request began, on the same clock */
     void confirmed(Attempt attempt, long started) {
         boolean late = clock.getAsLong() - started >= REPORTED_MS;
         if (attempt.confirmedAt != 0 && (late || !attempt.late)) return;

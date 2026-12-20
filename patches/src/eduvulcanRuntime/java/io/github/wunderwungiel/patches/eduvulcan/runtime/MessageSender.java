@@ -7,6 +7,7 @@ import io.github.wunderwungiel.patches.eduvulcan.runtime.SessionException.Reason
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import org.jsoup.Jsoup;
 
 /** Sends one composer submission through the mailbox's own web session. */
 public final class MessageSender {
@@ -26,15 +27,21 @@ public final class MessageSender {
         this.identity = identity;
     }
 
-    public JsonObject send(JsonObject message) throws Exception {
-        long started = reconciliation.now();
+    /** @param started when the app's request began */
+    public JsonObject send(JsonObject message, long started) throws Exception {
         synchronized (reconciliation) {
             checkIdentity();
             JsonObject payload = payload(message);
             String globalKey = MessageMapper.text(payload, "globalKey");
             String fingerprint = reconciliation.fingerprint(binding, payload);
             SendReconciliation.Attempt attempt = reconciliation.previous(fingerprint, globalKey);
-            if (attempt != null) return reconcile(attempt, payload, started);
+            if (attempt != null) {
+                JsonObject row = sent(attempt, MessageMapper.text(payload, "tytul"));
+                if (row != null) return confirm(attempt, row, payload, started);
+                // A confirmed message that has left Sent was removed by the owner, who now sends it anew.
+                boolean removed = attempt.confirmedAt != 0 || removed(attempt, payload);
+                if (!removed || attempt.globalKey.equals(globalKey)) throw new SessionException(Reason.UNAVAILABLE);
+            }
             authorize(payload);
             JsonArray before = WebFolder.SENT.page(session, binding.box, 0, WebFolder.PAGE);
             checkIdentity();
@@ -49,7 +56,9 @@ public final class MessageSender {
                 // The server might have committed the message. Only a read can establish that outcome.
                 checkIdentity();
             }
-            return reconcile(attempt, payload, started);
+            JsonObject row = sent(attempt, MessageMapper.text(payload, "tytul"));
+            if (row == null) throw new SessionException(Reason.UNAVAILABLE);
+            return confirm(attempt, row, payload, started);
         }
     }
 
@@ -111,9 +120,7 @@ public final class MessageSender {
         return context;
     }
 
-    private JsonObject reconcile(SendReconciliation.Attempt attempt, JsonObject payload, long started) throws Exception {
-        JsonObject row = sent(attempt, MessageMapper.text(payload, "tytul"));
-        if (row == null) throw new SessionException(Reason.UNAVAILABLE);
+    private JsonObject confirm(SendReconciliation.Attempt attempt, JsonObject row, JsonObject payload, long started) throws Exception {
         JsonObject result = answer(row, payload);
         reconciliation.confirmed(attempt, started);
         return result;
@@ -121,21 +128,54 @@ public final class MessageSender {
 
     /** The Sent list exposes mailbox-row keys. Its reply context exposes the underlying message key. */
     private JsonObject sent(SendReconciliation.Attempt attempt, String subject) throws Exception {
+        return newer(WebFolder.SENT, attempt, subject, row -> {
+            // A withdrawn message has no reply context.
+            if (MessageMapper.flag(row, "wycofana")) return false;
+            if (attempt.globalKey.equals(MessageMapper.text(row, "apiGlobalKey"))) return true;
+            JsonObject context = context(row);
+            return binding.box.equals(MessageMapper.text(context, "nadawcaSkrzynkaGlobalKey")) && attempt.globalKey.equals(MessageMapper.text(context, "apiGlobalKey"));
+        });
+    }
+
+    /**
+     * Whether the owner has withdrawn the attempted message or moved it to the trash. Neither place reveals its
+     * underlying key, so the subject, the text and the position after the attempt identify it.
+     */
+    private boolean removed(SendReconciliation.Attempt attempt, JsonObject payload) throws Exception {
+        String subject = MessageMapper.text(payload, "tytul");
+        String text = plain(MessageMapper.text(payload, "tresc"));
+        return newer(WebFolder.SENT, attempt, subject, row -> MessageMapper.flag(row, "wycofana") && sameText(row, text, false)) != null ||
+            newer(WebFolder.DELETED, attempt, subject, row -> sameText(row, text, true)) != null;
+    }
+
+    private boolean sameText(JsonObject row, String text, boolean checkSender) throws Exception {
+        JsonObject details = session.get("api/WiadomoscSzczegoly?apiGlobalKey=" + PortalSite.encode(MessageMapper.text(row, "apiGlobalKey"))).getAsJsonObject();
+        // The trash also holds received messages.
+        if (checkSender && !MessageMapper.text(row, "skrzynka").equals(MessageMapper.text(details, "nadawca"))) return false;
+        JsonElement body = details.get("tresc");
+        // The portal may hide the text of a withdrawn message.
+        if (body == null || body.isJsonNull() || body.getAsString().isEmpty()) return MessageMapper.flag(row, "wycofana");
+        return text.equals(plain(body.getAsString()));
+    }
+
+    private static String plain(String html) {
+        return Jsoup.parse(html).text();
+    }
+
+    private interface Match {
+        boolean test(JsonObject row) throws Exception;
+    }
+
+    /** @return the newest matching row with this subject that appeared after the attempt, or null */
+    private JsonObject newer(WebFolder folder, SendReconciliation.Attempt attempt, String subject, Match match) throws Exception {
         long cursor = 0;
         for (int page = 0; page < WebFolder.MAX_PAGES; page++) {
-            JsonArray rows = WebFolder.SENT.page(session, binding.box, cursor, WebFolder.PAGE);
+            JsonArray rows = folder.page(session, binding.box, cursor, WebFolder.PAGE);
             for (JsonElement item : rows) {
                 JsonObject row = item.getAsJsonObject();
                 if (id(row) <= attempt.after) return null;
                 if (id(row) == cursor || !subject.equals(MessageMapper.text(row, "temat"))) continue;
-                String key = MessageMapper.text(row, "apiGlobalKey");
-                if (!attempt.globalKey.equals(key)) {
-                    // A withdrawn message has no reply context.
-                    if (MessageMapper.flag(row, "wycofana")) continue;
-                    JsonObject context = context(row);
-                    if (!binding.box.equals(MessageMapper.text(context, "nadawcaSkrzynkaGlobalKey")) || !attempt.globalKey.equals(MessageMapper.text(context, "apiGlobalKey"))) continue;
-                }
-                return row;
+                if (match.test(row)) return row;
             }
             if (rows.size() < WebFolder.PAGE) break;
             long next = id(rows.get(rows.size() - 1));

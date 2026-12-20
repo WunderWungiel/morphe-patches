@@ -174,7 +174,21 @@ public final class WebSession {
     }
 
     /** @param stale the generation that was refused; a session renewed since then is used as it is */
-    private synchronized int open(int stale) throws Exception {
+    private synchronized int open(int stale) throws IOException, SessionException {
+        try {
+            return renew(stale);
+        } catch (IOException | SessionException ex) {
+            throw ex;
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new SessionException(Reason.UNAVAILABLE);
+        } catch (Exception ex) {
+            // A busy Keystore or an odd page. Callers must see a failed session, not a failure of their own request.
+            throw new SessionException(Reason.UNAVAILABLE);
+        }
+    }
+
+    private int renew(int stale) throws Exception {
         checkOpen();
         if (generation > stale) return generation;
         // The app repeats a failed request about once a second, so a hopeless one must not reach the portal.

@@ -12,11 +12,14 @@ public interface MessagesBackend {
         public final Map<String, String> query;
         /** The parsed request body, or null for reads. */
         public final JsonElement body;
+        /** Wall clock in milliseconds when the app's request, and with it its time limit, began. */
+        public final long started;
 
-        public Call(MessagesProtocol.Operation operation, Map<String, String> query, JsonElement body) {
+        public Call(MessagesProtocol.Operation operation, Map<String, String> query, JsonElement body, long started) {
             this.operation = operation;
             this.query = query;
             this.body = body;
+            this.started = started;
         }
     }
 }

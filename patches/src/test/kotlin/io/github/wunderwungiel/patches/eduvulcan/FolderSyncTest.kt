@@ -44,8 +44,9 @@ class FolderSyncTest {
     private fun stored(folder: Int = 1, read: Boolean = true, important: Boolean = false, withdrawn: Boolean = false, readers: Int = 0, receivers: Int = 1) =
         Stored(folder, read, important, withdrawn, readers, receivers, true)
 
-    private fun sync(web: Web, known: Map<String, Stored> = emptyMap(), folder: Int = 1, deadline: Long = limit, resume: Long = 0) =
-        FolderSync.run(web, folder, known, { now }, deadline, resume)
+    private fun sync(web: Web, known: Map<String, Stored> = emptyMap(), folder: Int = 1, deadline: Long = limit, resume: Long = 0,
+        failing: MutableSet<String> = mutableSetOf()) =
+        FolderSync.run(web, folder, known, { now }, deadline, resume, failing)
 
     private fun ids(result: FolderSync.Result) = result.messages.map { it.asJsonObject["Id"].asString }
 
@@ -100,7 +101,7 @@ class FolderSyncTest {
             override fun page(cursor: Long, size: Int) = JsonArray().apply { rows.take(size).forEach(::add) }
             override fun message(row: JsonObject) = row
         }
-        assertEquals(Reason.UNAVAILABLE, assertFailsWith<SessionException> { FolderSync.run(stuck, 1, emptyMap(), { 0 }, limit, 0) }.reason)
+        assertEquals(Reason.UNAVAILABLE, assertFailsWith<SessionException> { FolderSync.run(stuck, 1, emptyMap(), { 0 }, limit, 0, mutableSetOf()) }.reason)
         assertEquals(Reason.UNAVAILABLE, assertFailsWith<SessionException> { sync(Web(listOf(row(1), row(2)))) }.reason)
     }
 
@@ -158,7 +159,7 @@ class FolderSyncTest {
         val web = Web((20 downTo 1).map { row(it) })
         web.beforeMessage = { if (it == "m-20" || it == "m-5") release.await(4, java.util.concurrent.TimeUnit.SECONDS) }
         try {
-            val result = FolderSync.run(web, 1, emptyMap(), System::nanoTime, started + 500_000_000, 0)
+            val result = FolderSync.run(web, 1, emptyMap(), System::nanoTime, started + 500_000_000, 0, mutableSetOf())
             assertTrue(System.nanoTime() - started < 3_000_000_000)
             assertFalse(result.complete)
             assertEquals((20 downTo 1).filter { it != 20 && it != 5 }.map { "m-$it" }, ids(result))
@@ -171,7 +172,7 @@ class FolderSyncTest {
         val web = Web((80 downTo 1).map { row(it) })
         web.beforePage = { if (it == 2) release.await(4, java.util.concurrent.TimeUnit.SECONDS) }
         try {
-            val result = FolderSync.run(web, 1, emptyMap(), System::nanoTime, System.nanoTime() + 500_000_000, 0)
+            val result = FolderSync.run(web, 1, emptyMap(), System::nanoTime, System.nanoTime() + 500_000_000, 0, mutableSetOf())
             assertEquals((80 downTo 31).map { "m-$it" }, ids(result))
             assertFalse(result.complete)
         } finally { release.countDown() }
@@ -247,5 +248,44 @@ class FolderSyncTest {
         }
         sync(web)
         assertTrue(most.get() in 2..4, "${most.get()}")
+    }
+
+    @Test
+    fun `only the first failure of a single message is reported`() {
+        val web = Web((3 downTo 1).map { row(it) })
+        val known = mapOf("m-3" to stored(), "m-1" to stored())
+        val failing = mutableSetOf<String>()
+        web.beforeMessage = { throw IOException("offline") }
+        // The app repeats a failed sync at once, which is enough for a short outage.
+        assertFailsWith<IOException> { sync(web, known, failing = failing) }
+        assertEquals(0, sync(web, known, failing = failing).messages.size())
+        web.beforeMessage = { }
+        assertEquals(listOf("m-2"), ids(sync(web, known, failing = failing)))
+        assertTrue(failing.isEmpty())
+        // Without any stored message seen again, the portal itself may be the problem.
+        web.beforeMessage = { throw IOException("offline") }
+        repeat(3) { assertFails { sync(web, failing = failing) } }
+    }
+
+    @Test
+    fun `a message that always fails does not hold up the rest of a huge folder`() {
+        for (problem in listOf(IOException("offline"), IllegalStateException("Missing tresc"))) {
+            val known = (500 downTo 1).associate { "m-$it" to stored() } - "m-499" - "m-20"
+            val web = Web((500 downTo 1).map { row(it) })
+            web.beforeMessage = { if (it == "m-499") throw problem }
+            val failing = mutableSetOf("m-499")
+            val found = mutableListOf<String>()
+            var resume = 0L
+            repeat(14) {
+                now = 0
+                val first = web.cursors.size
+                // Every run has time for the newest page and one more. The third comes too late.
+                web.beforePage = { if (web.cursors.size - first == 3) now = limit }
+                val result = sync(web, known, resume = resume, failing = failing)
+                found += ids(result)
+                resume = result.resume
+            }
+            assertTrue("m-20" in found, "$problem")
+        }
     }
 }

@@ -40,7 +40,7 @@ class BackgroundMessagesTest {
     private fun client() = MessagesClient(host, SendReconciliation(FakePortal.Journal()) { 0 })
 
     private val received = MessagesBackend.Call(Operation.RECEIVED,
-        mapOf("box" to "box-1", "pupilId" to "1", "lastId" to "-2147483648"), null)
+        mapOf("box" to "box-1", "pupilId" to "1", "lastId" to "-2147483648"), null, 0)
 
     @Test
     fun `foreground and worker requests share one renewed session`() {

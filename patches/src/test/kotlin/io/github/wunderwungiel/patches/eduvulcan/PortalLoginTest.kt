@@ -62,7 +62,9 @@ class PortalLoginTest {
             "<div class='message-error' style='display: none'>Podaj hasło</div>", "<div class='message-error'></div>")) {
             assertEquals(Outcome.RETURNED, PortalLogin.classify(200, null, page + other), other)
         }
-        for (status in listOf(400, 403, 408, 429)) assertEquals(Outcome.UNAVAILABLE, PortalLogin.classify(status, null, FakePortal.REJECTED))
+        for (status in listOf(408, 429, 500)) assertEquals(Outcome.UNAVAILABLE, PortalLogin.classify(status, null, FakePortal.REJECTED))
+        // These count toward the limit of three attempts but never delete the saved login.
+        for (status in listOf(400, 401, 403, 404)) assertEquals(Outcome.RETURNED, PortalLogin.classify(status, null, FakePortal.REJECTED))
         assertEquals(Outcome.VERIFICATION_REQUIRED, PortalLogin.classify(200, null, "<form id='formTwoFactor'></form>"))
         assertEquals(Outcome.CONSENT_REQUIRED, PortalLogin.classify(200, null, "<form id='formConsents'></form>"))
         assertEquals(Outcome.PASSWORD_CHANGE_REQUIRED, PortalLogin.classify(200, null, "<form id='formChangePassword'></form>"))

@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
@@ -49,6 +50,8 @@ public final class MessagesClient implements MessagesBackend {
     private final Map<String, Entry> sessions = new HashMap<>();
     /** Where the last sync of a large folder ended. Losing it only starts a new pass. */
     private final Map<String, Long> resume = new ConcurrentHashMap<>();
+    /** Messages of each folder whose requests failed in the last syncs. */
+    private final Map<String, Set<String>> failing = new ConcurrentHashMap<>();
 
     public MessagesClient(Host host, SendReconciliation reconciliation) {
         this.host = host;
@@ -63,7 +66,7 @@ public final class MessagesClient implements MessagesBackend {
             case CONTACTS:
                 return inSession(call.query.get("box"), call.query.get("pupilId"),
                     (binding, session) -> ContactsMapper.addressBook(session, binding.box));
-            case SEND: return send(payload(call).getAsJsonObject());
+            case SEND: return send(payload(call).getAsJsonObject(), call.started);
             default: return change(call);
         }
     }
@@ -75,16 +78,17 @@ public final class MessagesClient implements MessagesBackend {
             if (!FIRST_PAGE.equals(call.query.get("lastId"))) return new JsonArray();
             String place = binding.box + "/" + folder;
             FolderSync.Result result = FolderSync.run(new Source(session, folder, binding.box), folder.number, host.stored(binding),
-                System::nanoTime, deadline, resume.getOrDefault(place, 0L));
+                System::nanoTime, deadline, resume.getOrDefault(place, 0L),
+                failing.computeIfAbsent(place, key -> ConcurrentHashMap.newKeySet()));
             resume.put(place, result.resume);
             return result.messages;
         });
     }
 
-    private JsonElement send(JsonObject message) throws Exception {
+    private JsonElement send(JsonObject message, long started) throws Exception {
         String box = MessageMapper.text(message, "Owner");
         return inSession(box, null, (binding, session) -> new MessageSender(reconciliation, session, binding,
-            () -> binding.equals(MailboxBinding.find(host.accounts(), box, null))).send(message));
+            () -> binding.equals(MailboxBinding.find(host.accounts(), box, null))).send(message, started));
     }
 
     /** Read, trash, delete, importance and withdrawal. */

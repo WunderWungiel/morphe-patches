@@ -34,7 +34,7 @@ class MessagesClientTest {
     }, SendReconciliation(FakePortal.Journal()) { 0 })
 
     private fun call(operation: Operation = Operation.RECEIVED, box: String = "box-1", pupil: String = "1", lastId: String = "-2147483648") =
-        MessagesBackend.Call(operation, mapOf("box" to box, "pupilId" to pupil, "lastId" to lastId, "pageSize" to "500"), null)
+        MessagesBackend.Call(operation, mapOf("box" to box, "pupilId" to pupil, "lastId" to lastId, "pageSize" to "500"), null, 0)
 
     private fun row(id: Int, read: Boolean = true) = """{"apiGlobalKey":"m-$id","id":$id,"data":"2026-12-20T08:00:00+01:00",
         "temat":"Temat $id","korespondenci":"Nadawca","skrzynka":"Odbiorca","przeczytana":$read,"wazna":false,"wycofana":false,"hasZalaczniki":false}"""
@@ -214,7 +214,7 @@ class MessagesClientTest {
 
     /** The app sends the payload inside an envelope with its own metadata. */
     private fun change(operation: Operation, body: String) =
-        MessagesBackend.Call(operation, emptyMap(), com.google.gson.JsonParser.parseString("""{"AppName":"x","RequestId":"r","Envelope":$body}"""))
+        MessagesBackend.Call(operation, emptyMap(), com.google.gson.JsonParser.parseString("""{"AppName":"x","RequestId":"r","Envelope":$body}"""), 0)
 
     private fun item(key: String, extra: String) = """{"BoxKey":"box-1","MessageKey":"$key",$extra}"""
 
@@ -453,5 +453,24 @@ class MessagesClientTest {
         portal.write = { throw java.io.IOException("lost") }
         assertFailsWith<SessionException> { client.handle(change(Operation.STATUS, item("m-1", "\"Status\":1"))) }
         assertEquals(3, portal.writes.size)
+    }
+
+    @Test
+    fun `a message whose request always fails does not fail every later sync`() {
+        serve(3, 2, 1)
+        val working = portal.api
+        portal.api = { if (it.endsWith("m-2")) WebSession.Response(500, null, null, emptyList(), "") else working(it) }
+        assertEquals(2, client.handle(call()).asJsonArray.size())
+        stored = listOf("m-3", "m-1").associateWith { FolderSync.Stored(1, true, false, false, 0, 1, true) }
+        assertEquals(0, client.handle(call()).asJsonArray.size())
+        portal.api = working
+        assertEquals(listOf("m-2"), client.handle(call()).asJsonArray.map { it.asJsonObject["Id"].asString })
+    }
+
+    @Test
+    fun `do not call a message deleted when another folder is too long to know`() {
+        val web = Trash(listOf(7), (1000..1600).toList() + 5)
+        assertFailsWith<SessionException> { web.remove(3, listOf(5)) }
+        assertTrue(portal.writes.isEmpty())
     }
 }

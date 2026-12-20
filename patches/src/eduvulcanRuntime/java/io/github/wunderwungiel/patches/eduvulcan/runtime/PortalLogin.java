@@ -23,7 +23,7 @@ public final class PortalLogin {
 
     public enum Outcome {
         SUCCESS(false), UNAVAILABLE(false),
-        /** The login form came back without naming the password as the reason. */
+        /** The portal refused the login without naming the password as the reason. */
         RETURNED(false),
         REJECTED(true), VERIFICATION_REQUIRED(true),
         CONSENT_REQUIRED(true), PASSWORD_CHANGE_REQUIRED(true), UNKNOWN_STEP(true);
@@ -109,7 +109,9 @@ public final class PortalLogin {
 
     /** Classifies the answer to the credentials POST. Anything unfamiliar is left to the owner. */
     public static Outcome classify(int status, URI redirect, String html) {
-        if (status >= 400) return Outcome.UNAVAILABLE;
+        if (status >= 500 || status == 408 || status == 429) return Outcome.UNAVAILABLE;
+        // An expired form, but also a locked account. Only a few more attempts may follow.
+        if (status >= 400) return Outcome.RETURNED;
         if (status >= 300 && status < 400) {
             if (redirect == null || redirect.getPath() == null || !"https".equals(redirect.getScheme()) ||
                 !"eduvulcan.pl".equals(redirect.getHost()) || redirect.getPort() != -1) return Outcome.UNKNOWN_STEP;

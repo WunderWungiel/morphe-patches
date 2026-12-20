@@ -229,4 +229,23 @@ class WebSessionTest {
         assertEquals(Reason.CLOSED, reason { session.get("api/Test") })
         assertNull(login.cookies)
     }
+
+    @Test
+    fun `an unexpected error during a renewal leaves the write unprocessed`() {
+        for (problem in listOf(java.security.KeyStoreException("busy"), IllegalStateException("Login attempt not saved"))) {
+            val saved = FakePortal.Login()
+            var broken = false
+            val session = WebSession(PortalSite("city"), "box-1", portal, object : WebSession.Login by saved {
+                override fun load() = if (broken) throw problem else saved.load()
+            }, CookieJar(), "TestAgent", { }) { now }
+            session.get("api/Test")
+            portal.write = { error("not reached") }
+            portal.expire()
+            broken = true
+            val failure = assertFailsWith<SessionException> { session.write("POST", "api/Test", com.google.gson.JsonObject()) }
+            assertEquals(Reason.UNAVAILABLE, failure.reason)
+            assertTrue(failure.unprocessed)
+            assertEquals(Reason.UNAVAILABLE, reason { session.get("api/Test") })
+        }
+    }
 }

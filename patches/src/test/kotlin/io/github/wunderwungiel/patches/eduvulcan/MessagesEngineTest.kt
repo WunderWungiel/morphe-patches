@@ -108,6 +108,27 @@ class MessagesEngineTest {
     }
 
     @Test
+    fun `tell the backend when the request began and not when its body was read`() {
+        var started = 0L
+        val slow = object : UploadDataProvider() {
+            override fun getLength() = 2L
+            override fun read(sink: UploadDataSink, buffer: ByteBuffer) {
+                Thread.sleep(300)
+                buffer.put("{}".toByteArray())
+                sink.onReadSucceeded(false)
+            }
+            override fun rewind(sink: UploadDataSink) = error("unused")
+        }
+        val callback = Recorder()
+        val request = MessagesEngine(RecordingEngine(), Backend { started = it.started; JsonArray() }, 5000)
+            .newUrlRequestBuilder(base + "webmsg/messages/status", callback, pool).setHttpMethod("POST").setUploadDataProvider(slow, pool).build()
+        val before = System.currentTimeMillis()
+        request.start()
+        assertTrue(callback.done.await(5, TimeUnit.SECONDS))
+        assertTrue(started - before in 0..200, "${started - before}")
+    }
+
+    @Test
     fun `cancel completes exactly once`() {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)

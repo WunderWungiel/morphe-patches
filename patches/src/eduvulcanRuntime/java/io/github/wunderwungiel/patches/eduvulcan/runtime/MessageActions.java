@@ -45,12 +45,16 @@ final class MessageActions {
         if (left != (toTrash ? pending.size() : 0)) throw new SessionException(Reason.UNAVAILABLE);
     }
 
-    /** Messages missing from the trash count as deleted only if the whole trash was read and they are in no other folder. */
+    /** Messages missing from the trash count as deleted only if every folder was read to its end without them. */
     private static void requireGone(WebSession session, String box, List<String> keys, WebFolder.Lookup trash) throws Exception {
         List<String> missing = new ArrayList<>(keys);
         missing.removeAll(trash.rows.keySet());
-        if (!trash.whole || !WebFolder.RECEIVED.find(session, box, missing).rows.isEmpty() ||
-            !WebFolder.SENT.find(session, box, missing).rows.isEmpty()) throw new SessionException(Reason.UNAVAILABLE);
+        if (!trash.whole || !absent(WebFolder.RECEIVED.find(session, box, missing)) ||
+            !absent(WebFolder.SENT.find(session, box, missing))) throw new SessionException(Reason.UNAVAILABLE);
+    }
+
+    private static boolean absent(WebFolder.Lookup lookup) {
+        return lookup.whole && lookup.rows.isEmpty();
     }
 
     /** The web only toggles importance, so the current value must decide whether to write. */

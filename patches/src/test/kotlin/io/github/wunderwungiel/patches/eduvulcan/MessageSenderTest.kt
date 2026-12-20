@@ -28,6 +28,8 @@ class MessageSenderTest {
         return MessageSender(SendReconciliation(journal) { time }, session, binding) { true }
     }
 
+    private fun MessageSender.send(message: JsonObject) = send(message, time)
+
     private fun message(global: String = submitted, reply: Boolean = false): JsonObject = JsonParser.parseString("""{
         "Id":"55555555-5555-4555-8555-555555555555", "GlobalKey":"$global", "ThreadKey":"${if (reply) original else global}",
         "Owner":"box-1", "Subject":"${if (reply) "RE: " else ""}Test", "Content":"Hello & <world>\nAgain", "Folder":2,
@@ -44,6 +46,7 @@ class MessageSenderTest {
                 path.startsWith("Pracownicy?") -> FakePortal.json("""[{"skrzynkaGlobalKey":"recipient","nazwa":"Recipient"}]""")
                 path.startsWith("Uczniowie?") -> FakePortal.json("""[{"skrzynkaGlobalKey":"pupil","nazwa":"Pupil","oddzial":"2A"}]""")
                 path.startsWith("Opiekunowie?") -> FakePortal.json("""[{"skrzynkaGlobalKey":"guardian","nazwa":"Guardian","oddzial":"2A"}]""")
+                path.startsWith("UsunieteSkrzynka?") -> FakePortal.json("[]")
                 path.startsWith("OdebraneSkrzynka?") -> FakePortal.json("[${row(original, "Test") }]")
                 path.startsWith("WyslaneSkrzynka?") -> FakePortal.json(if (key == null) "[]" else "[${row("sent-row", sentSubject, sentId)}]")
                 path.endsWith(original) -> FakePortal.json("""{"id":42,"apiGlobalKey":"$thread","uzytkownikSkrzynkaGlobalKey":"box-1","nadawcaSkrzynkaGlobalKey":"recipient","temat":"Test","tresc":"<p>Original</p>"}""")
@@ -146,7 +149,7 @@ class MessageSenderTest {
             override fun loginNeeded(account: String) { }
         }, SendReconciliation(journal) { time })
         val envelope = JsonObject().apply { add("Envelope", message()) }
-        val call = MessagesBackend.Call(MessagesProtocol.Operation.SEND, emptyMap(), envelope)
+        val call = MessagesBackend.Call(MessagesProtocol.Operation.SEND, emptyMap(), envelope, time)
         assertEquals("sent-row", client.handle(call).asJsonObject["Id"].asString)
         assertEquals(1, portal.writes.size)
     }
@@ -254,21 +257,21 @@ class MessageSenderTest {
         val write = portal.write
         portal.write = { time += 25_000; write(it) }
         assertEquals("sent-row", sender().send(message())["Id"].asString)
-        time += 60 * 60 * 1000
+        time += 5 * 60 * 1000
         portal.write = write
         assertEquals("sent-row", sender().send(message(retry))["Id"].asString)
         assertEquals(1, portal.writes.size)
         // The app has now been told, so the same text may be sent again after the usual pause.
-        time += 60 * 60 * 1000
+        time += 3 * 60 * 1000
         sender().send(message("66666666-6666-4666-8666-666666666666"))
         assertEquals(2, portal.writes.size)
     }
 
-    @Test fun `an identical message can be sent again a day after a late confirmation`() {
+    @Test fun `an identical message can be sent again soon after a late confirmation`() {
         val write = portal.write
         portal.write = { time += 25_000; write(it) }
         sender().send(message())
-        time += 25L * 60 * 60 * 1000
+        time += 10 * 60 * 1000
         sender().send(message(retry))
         assertEquals(2, portal.writes.size)
     }
@@ -303,5 +306,98 @@ class MessageSenderTest {
         val attachment = message().apply { getAsJsonArray("Attachments").add(JsonObject()) }
         for (invalid in listOf(wrongSender, wrongRecipient, attachment)) assertFails { sender().send(invalid) }
         assertTrue(portal.writes.isEmpty())
+    }
+
+    @Test fun `time spent before sending counts toward the limit of the app`() {
+        var delay = 2_000L
+        val client = MessagesClient(object : MessagesClient.Host {
+            override fun accounts() = listOf(binding).also { time += delay; delay = 0 }
+            override fun open(binding: MailboxBinding) = WebSession(PortalSite("city"), binding.box,
+                portal, FakePortal.Login(), CookieJar(), "TestAgent") { }
+            override fun stored(binding: MailboxBinding) = emptyMap<String, FolderSync.Stored>()
+            override fun loginNeeded(account: String) { }
+        }, SendReconciliation(journal) { time })
+        fun send(message: JsonObject) = client.handle(MessagesBackend.Call(MessagesProtocol.Operation.SEND, emptyMap(),
+            JsonObject().apply { add("Envelope", message) }, time))
+        val write = portal.write
+        portal.write = { time += 18_500; write(it) }
+        send(message())
+        time += 3 * 60 * 1000
+        send(message(retry))
+        assertEquals(1, portal.writes.size)
+    }
+
+    /** The owner withdraws the sent message or moves it to the trash. */
+    private fun remove(trash: Boolean, body: String?) {
+        val api = portal.api
+        val gone = sentId
+        val row = """{"apiGlobalKey":"gone-row","id":$gone,"temat":"$sentSubject","skrzynka":"Owner","przeczytana":true,"wazna":false,"wycofana":${!trash}}"""
+        portal.api = { path ->
+            val sent = if (sentId > gone) listOf(row("sent-row", sentSubject, sentId)) else emptyList()
+            when {
+                path.startsWith("WyslaneSkrzynka?") -> FakePortal.json((if (trash) sent else sent + row).toString())
+                path.startsWith("UsunieteSkrzynka?") -> FakePortal.json(if (trash) "[$row]" else "[]")
+                path.startsWith("WiadomoscSzczegoly?") && path.endsWith("gone-row") -> FakePortal.json(
+                    """{"apiGlobalKey":"gone-row","nadawca":"Owner","tresc":${body?.let { "\"$it\"" }}}""")
+                path.endsWith("gone-row") -> WebSession.Response(500, null, null, emptyList(), "")
+                else -> api(path)
+            }
+        }
+    }
+
+    @Test fun `a late message that the owner removed can be sent again at once`() {
+        for (trash in listOf(false, true)) {
+            journal.entries.clear()
+            portal.writes.clear()
+            val write = portal.write
+            portal.write = { time += 25_000; write(it) }
+            sender().send(message())
+            portal.write = write
+            remove(trash, sentBody)
+            assertEquals("sent-row", sender().send(message(retry))["Id"].asString)
+            assertEquals(2, portal.writes.size)
+        }
+    }
+
+    @Test fun `an unconfirmed message that the owner removed can be sent again`() {
+        val api = portal.api
+        for ((trash, body) in listOf(false to null, false to "Hello &amp; &lt;world&gt;<br />Again", true to "Hello &amp; &lt;world&gt;<br>Again")) {
+            portal.api = api
+            sentKey = null
+            journal.entries.clear()
+            portal.writes.clear()
+            loseAnswer = true
+            commit = false
+            assertFails { sender().send(message()) }
+            loseAnswer = false
+            commit = true
+            sentKey = submitted
+            remove(trash, body)
+            assertEquals("sent-row", sender().send(message(retry))["Id"].asString)
+            assertEquals(2, portal.writes.size)
+        }
+    }
+
+    @Test fun `another removed message of the same subject does not release an uncertain send`() {
+        val api = portal.api
+        for (trash in listOf(false, true)) {
+            portal.api = api
+            sentKey = null
+            journal.entries.clear()
+            portal.writes.clear()
+            loseAnswer = true
+            commit = false
+            assertFails { sender().send(message()) }
+            remove(trash, "Something else")
+            assertFails { sender().send(message(retry)) }
+            assertEquals(1, portal.writes.size)
+        }
+    }
+
+    @Test fun `the same submission is never posted twice even when its message was removed`() {
+        sender().send(message())
+        remove(false, sentBody)
+        assertFails { sender().send(message()) }
+        assertEquals(1, portal.writes.size)
     }
 }

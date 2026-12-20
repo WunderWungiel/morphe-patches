@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -70,9 +71,8 @@ public final class FolderSync {
         /** Where the next run should go on, or 0 for a whole new pass. */
         public long resume;
 
-        /** Keeps the first unfinished place, so that nothing behind it is forgotten. */
         private void stop(long cursor) {
-            if (complete) resume = cursor;
+            resume = cursor;
             complete = false;
         }
     }
@@ -81,10 +81,13 @@ public final class FolderSync {
 
     /**
      * Answers in time with what is finished. A message that cannot be shown is left out, and a failed request only
-     * leaves its message or page for the next run. The run fails if that leaves nothing to return.
-     * @param resume where an earlier run ended, or 0. The sync goes on there as soon as a page has no news.
+     * leaves its message or page for a later run. The run fails if that leaves nothing to return, so that the app soon
+     * tries again. A message that fails repeatedly is no reason for that.
+     * @param resume where an earlier run ended, or 0. The sync goes on there as soon as a page brings nothing new.
+     * @param failing the keys of messages whose requests failed in earlier runs, which this run updates
      */
-    public static Result run(Source source, int folder, Map<String, Stored> stored, LongSupplier clock, long deadline, long resume) throws Exception {
+    public static Result run(Source source, int folder, Map<String, Stored> stored, LongSupplier clock, long deadline, long resume,
+        Set<String> failing) throws Exception {
         Result result = new Result();
         ExecutorService pool = Executors.newFixedThreadPool(PARALLEL, task -> {
             Thread thread = new Thread(task, "eduvulcan-sync");
@@ -94,8 +97,8 @@ public final class FolderSync {
         AtomicBoolean stopped = new AtomicBoolean();
         Exception failure = null;
         boolean unchanged = false; // a stored message was seen again
-        boolean waiting = false; // a message is known to be missing in the answer
         boolean unreadable = false;
+        boolean late = false; // a message is missing in the answer because the time was over
         long cursor = 0;
         try {
             while (true) {
@@ -111,6 +114,8 @@ public final class FolderSync {
                     break;
                 }
                 long last = start;
+                int before = result.messages.size();
+                List<String> keys = new ArrayList<>();
                 List<Future<JsonObject>> pending = new ArrayList<>();
                 for (JsonElement item : page) {
                     JsonObject row = item.getAsJsonObject();
@@ -118,34 +123,37 @@ public final class FolderSync {
                     if (id <= 0 || last != 0 && id > last) throw new SessionException(Reason.UNAVAILABLE);
                     if (id == last) continue;
                     last = id;
-                    Stored known = stored.get(MessageMapper.text(row, "apiGlobalKey"));
+                    String key = MessageMapper.text(row, "apiGlobalKey");
+                    Stored known = stored.get(key);
                     if (known != null && known.matches(row, folder)) {
                         unchanged = true;
                         continue;
                     }
+                    keys.add(key);
                     pending.add(pool.submit(() -> !stopped.get() && clock.getAsLong() < deadline ? source.message(row) : null));
                 }
-                boolean late = false;
-                for (Future<JsonObject> future : pending) {
+                for (int i = 0; i < pending.size(); i++) {
                     try {
-                        JsonObject message = await(future, clock, deadline);
-                        if (message != null) {
-                            result.messages.add(message);
+                        JsonObject message = await(pending.get(i), clock, deadline);
+                        if (message == null) {
+                            late = true;
                             continue;
                         }
-                        late = true;
+                        result.messages.add(message);
+                        failing.remove(keys.get(i));
                     } catch (IOException | SessionException ex) {
-                        failure = temporary(ex);
+                        // Not a place to go on from: a message that always fails would hold up everything behind it.
+                        Exception reason = temporary(ex);
+                        if (failing.add(keys.get(i))) failure = reason;
+                        result.complete = false;
                     } catch (RuntimeException ex) {
                         unreadable = true;
-                        continue;
                     }
-                    waiting = true;
-                    result.stop(start);
                 }
+                if (late) result.stop(start);
                 if (late || page.size() < WebFolder.PAGE) break;
                 if (last == start) throw new SessionException(Reason.UNAVAILABLE);
-                boolean jump = pending.isEmpty() && resume > 0 && resume < last;
+                boolean jump = result.messages.size() == before && resume > 0 && resume < last;
                 cursor = jump ? resume : last;
                 if (clock.getAsLong() >= deadline) {
                     result.stop(cursor);
@@ -161,7 +169,7 @@ public final class FolderSync {
             // Without any progress the app must not believe that it is up to date.
             if (failure != null) throw failure;
             // Getting further through a large folder is progress too, if the caller learns where to go on.
-            boolean stuck = waiting && (result.resume == 0 || result.resume == resume);
+            boolean stuck = late && (result.resume == 0 || result.resume == resume);
             if (stuck || !unchanged && (unreadable || !result.complete)) throw new SessionException(Reason.UNAVAILABLE);
         }
         return result;
