@@ -73,6 +73,11 @@ tasks.test {
         systemProperty("eduvulcan.test.archive", eduVulcanFixture.get())
         inputs.file(eduVulcanFixture).withPropertyName("authorizedEduVulcanArchive")
     }
+    val fruitNinjaFixture = providers.environmentVariable("FRUITNINJA_TEST_ARCHIVE")
+    if (fruitNinjaFixture.isPresent) {
+        systemProperty("fruitninja.test.archive", fruitNinjaFixture.get())
+        inputs.file(fruitNinjaFixture).withPropertyName("authorizedFruitNinjaArchive")
+    }
     testLogging { events("passed", "skipped", "failed") }
 }
 

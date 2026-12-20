@@ -32,6 +32,35 @@
       "options": []
     },
     {
+      "name": "Fix high refresh rate speed",
+      "description": "Keeps game speed correct on high-refresh-rate displays.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halfbrick.fruitninja",
+          "name": "Fruit Ninja Classic",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.6",
+              "versionCodes": {
+                "ARM64_V8A": 54474303
+              },
+              "isExperimental": false,
+              "minSdk": 16,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Load messages from the web portal",
       "description": "Loads messages through the web portal so they work without a subscription. Requires saving the portal login in the app.",
       "default": true,
