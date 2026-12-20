@@ -29,7 +29,7 @@ Follow Kotlin official style and `.editorconfig`. Use four spaces, UTF-8, LF end
 
 ## Commits and releases
 
-Use Conventional Commits. `feat:` produces a minor release and appears under Features in release notes. `fix:` and `bump:` produce a patch release and appear under Bug Fixes and App Support respectively. Name app bumps `bump(<app>): support <version>`, for example `bump(flame): support 1.16.2`. Documentation, `chore:`, `refactor:`, `test:`, `build:` and `ci:` changes do not trigger releases and stay out of release notes. In PRs, describe the behavior change, supported builds, validation and any relevant issue. CI must pass `./gradlew build --no-daemon`.
+Use Conventional Commits. `feat:` produces a minor release and appears under Features in release notes. `fix:` and `bump:` produce a patch release and appear under Bug Fixes and 🚀 Updated App Support respectively. Name app bumps `bump(<app>): support <version>`, for example `bump(flame): support 1.16.2`. Documentation, `chore:`, `refactor:`, `test:`, `build:` and `ci:` changes do not trigger releases and stay out of release notes. In PRs, describe the behavior change, supported builds, validation and any relevant issue. CI must pass `./gradlew build --no-daemon`.
 
 Include all patches in the normal [release workflow](docs/releases.md) and generated catalog. Use the existing inclusion rules without app-specific build gates or separate inclusion approval. Keep StepsApp non-experimental, with Premium selected by default and restoration as a dependency. Keep releases and patched apps for the owner’s personal use. The owner is assumed to hold the required permissions.
 
