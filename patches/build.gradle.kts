@@ -59,6 +59,11 @@ tasks.test {
         systemProperty("safeintercom.test.archive", safeIntercomFixture.get())
         inputs.file(safeIntercomFixture).withPropertyName("authorizedSafeIntercomArchive")
     }
+    val eduVulcanFixture = providers.environmentVariable("EDUVULCAN_TEST_ARCHIVE")
+    if (eduVulcanFixture.isPresent) {
+        systemProperty("eduvulcan.test.archive", eduVulcanFixture.get())
+        inputs.file(eduVulcanFixture).withPropertyName("authorizedEduVulcanArchive")
+    }
     testLogging { events("passed", "skipped", "failed") }
 }
 

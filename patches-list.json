@@ -33,6 +33,35 @@
     },
     {
       "name": "Unlock premium",
+      "description": "Unlocks premium features and removes purchase prompts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.edu.vulcan.hebe.ce",
+          "name": "eduVULCAN",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.09.01 (G)",
+              "versionCodes": {
+                "ARM64_V8A": 1037
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
       "description": "Unlocks premium features and removes paywall restrictions.",
       "default": true,
       "category": null,
