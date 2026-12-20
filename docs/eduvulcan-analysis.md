@@ -31,6 +31,59 @@
 
 The app answers `{"Envelope", "Status": {"Code", "Message"}, …}` and wraps request bodies the same way. Status codes 100, 108, 110 and 111 trigger account events and must never be returned. Web writes carry `X-V-RequestVerificationToken` and `X-V-AppGuid` from the `VParam` block of the `/App` page.
 
+## Native edit map
+Addresses are for the original `libapp.so` above, where file offsets equal virtual addresses in the code segment. After an update, find each target by its Dart symbol, then derive the new pattern. The names match the `name` fields in the code.
+
+| `PremiumEdits` | Address | Effect |
+| --- | --- | --- |
+| `EvPremiumCapabilityCheck.isSatisfied` | `0xfb1f04` | Returns true |
+| `EvPremiumOverrideCapabilityCheck.isSatisfied` | `0xfb1f8c` | Returns false. When it is true, `PremiumLockTapOverrider` sends taps to the purchase screen. |
+| `BillingLockVisibilityCheck.isSatisfied` | `0xfb1d5c` | Returns false, which hides the `PaymentRequiredWidget` lock icons |
+| `HebeAccount.getCapabilities` | `0xf3caf8` | Calls `Set.add` (`0x10fc808`) instead of `Set.remove` (`0x10f7654`) for the premium capability |
+| `BillingVisibilityCapabilityCheck.isSatisfied` | `0xfd6f20` | Branches to its own async false exit, which hides the purchase menu entry and support prompts |
+
+| `MessageEdits` | Address | Dart function |
+| --- | --- | --- |
+| Messages tab lock | `0xa08d60` | `HebeNavigationBuilder.getNavigationBar` |
+| mailbox filter | `0xc2e608` | Closure in `MessageComponent.getBoxes` |
+| Messages sync worker | `0x8b838c` | `MessagesSyncWorker` closure in `VanillaSyncInjector` |
+| Messages widget refresh | `0x86d354` | `WidgetSubplugin.onMethodCall` |
+| Messages widget action | `0x85dfd4` | `WidgetHandler.onWidgetAction` |
+| Messages data sync | `0x120c574` | `HebeDataSync._getDataset` |
+| Messages dashboard lock | `0xe0b2cc` | `MessageSection.build` |
+| Message notification details | `0xe491dc` | `MessageNotificationTile.build` |
+| Messages push deep link | `0x126cb1c` | `MessagePush.getRedirect` |
+| Messages widget selector tap | `0xeeb050` | `AccountWidget.build`, shared by all widget types. Calls the added routine at `0x129e3a0`, which unlocks only the Messages type. |
+| Extend executable segment, extend text section | `0xd0`, `0x12a02f8` | ELF headers only. Both sizes grow by 36 bytes to cover the added routine. |
+| Deleted list sender | `0xe40164` | `_MessageItemContent.build`. Not a gate: Deleted shows the sender instead of the recipients. |
+
+- **Dart constants.** `x22` holds null, true is `x22+0x20` and false is `x22+0x30`.
+- **Left alone on purpose.** `HebeDomainCallback.onSync` checks premium at `0x11fa6e8` before `push-configure`. That request registers every notification category, not only Messages. The messages patch does not touch the check, but the premium patch opens it through the shared predicate.
+
+## Disassembly
+Blutter commit `fe935fd003462a8e124b99e0c5a5aef5a28de5fc` supports this snapshot. It reports one harmless analysis error near `0x8d3e98`. On the owner's machine, the ignored `.work/eduvulcan-baseline/` holds the tool (`blutter/`) and its output (`blutter-out/asm/` by Dart package, object pool in `pp.txt`). Search the assembly for a symbol, or for an address in the tables above.
+
+## App behavior that answers must respect
+- **Success.** `EnvelopeResponseVerifierInterceptor` (`0xfec674`) accepts only status code 0. The app retries only GET requests.
+- **Paging.** `SyncListWorker.makeRemoteSync` (`0xf50b78`) starts with `lastId=-2147483648` and asks for another page only after exactly 500 rows. There is no details request, so every row needs its body and attachments.
+- **Message** (`Message.fromJson`, `0x869220`). Required: `Id`, `GlobalKey`, `ThreadKey`, `Subject`, `Content`, `SentAt`, `Status` and `Sender`, plus the lists `Receiver` and `Attachments`. `Folder` is 1 received, 2 sent, 3 deleted.
+- **Stored rows.** `id` is the only primary key, so a moved message replaces its old row. `MessagesSyncWorker.doPostProcess` (`0xac6b24`) overwrites `Folder` and `Owner`.
+- **Recipients.** A sent message without recipients breaks the list (`Message.initials`, `0xe40f40`). In Deleted, `doPostProcess` drops recipients with another mailbox key unless the sender has the owner's key, and the preview fails when none remain (`Message.receiversSummary`, `0xb9ddec`).
+- **Contacts.** `ContactsSyncWorker.doPostProcess` (`0xac6690`) stores `Id` as `<mailbox key>-<GlobalKey>`. Only `GlobalKey` is the web recipient key. Groups are `P` employees, `U` pupils and `O` guardians.
+- **Sending.** `MessageComponent.sendMessage` (`0xc30e8c`) uses the new `GlobalKey` as the `ThreadKey` of a new message. A reply passes on the stored `ThreadKey`, which the bridge sets to the web list row's key.
+- **Failures.** While Messages is open, the app repeats a failed request about once a second. `WebSession` therefore fails without contacting the portal when there are neither cookies nor a usable login.
+
+## Portal behavior
+- **Two keys per message.** `apiGlobalKey` from `WiadomoscOdpowiedzPrzekaz` differs from the one in the folder list and in `WiadomoscSzczegoly`. Match the reply context by numeric `id` and mailbox. In a reply, `odpowiedziana` is the list row's key and `watekGlobalKey` is the reply context's key.
+- **Missing list fields.** Folder rows have no body, thread key or sender mailbox key, and the portal does not say when a received message was read.
+- **Reading.** GET `WiadomoscSzczegoly` does not mark a message as read. The PUT does.
+- **Read counter.** `nieprzeczytanePrzeczytanePrzez` is unread, then read, as `x/y`.
+- **Login page.** An expired session can end in HTTP 200 with login HTML, so a status check alone is not enough.
+
+## Approaches that failed
+- **Reusing an app session.** The authenticated "Add access" page, its cookies, and opening Messages in that same WebView all ended at the login form. The app's bearer token was not sent to other addresses.
+- **Keeping the login cookies.** Skipping the cookie clear after registration (`0xe7f284`) worked only until the session expired overnight. This is why the patch saves the login.
+
 ## Validation
 - Verified: `EDUVULCAN_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew build generatePatchesList --no-daemon` checks the exact archive, DEX hooks, native edits, unchanged unrelated bytes, both patch orders and rejected inputs. Morphe Desktop patched the complete XAPK with each patch alone and with the default selection, giving the native hashes above.
 - Verified on a Samsung Galaxy S25 (API 37, no subscription, Polish) before the final refactoring: all three folders, contacts, composer, attachments, read, star, trash, delete and withdrawal; offline use, account switching, a rejected password and silent renewal after overnight expiry and after a reboot; the Messages widget in the background; no purchase prompts or locks.
