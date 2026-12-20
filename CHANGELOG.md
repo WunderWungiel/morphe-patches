@@ -4,7 +4,7 @@
 
 * fix Fruit Ninja speed on high-refresh-rate displays ([5e517ee](https://github.com/WunderWungiel/morphe-patches/commit/5e517ee2904b14f0b9690a3c6e560166619f7b77))
 
-### App Support
+### 🚀 Updated App Support
 
 * version to 1.9.0 ([8d6219c](https://github.com/WunderWungiel/morphe-patches/commit/8d6219c69784869c135f501c10378ec3e1126ce7))
 
@@ -20,7 +20,7 @@
 * correct eduVULCAN resends, login retries and stuck syncs ([b9428f5](https://github.com/WunderWungiel/morphe-patches/commit/b9428f5cee9ea4469594c3d5272bd89e1e77a4d0))
 * harden eduVULCAN message sending, login and sync ([edc0108](https://github.com/WunderWungiel/morphe-patches/commit/edc010806d8197114ddc7c54fc8b1b249dec3b74))
 
-### App Support
+### 🚀 Updated App Support
 
 * support Flame 1.16.0 ([f960301](https://github.com/WunderWungiel/morphe-patches/commit/f96030168f2e2ab256200645f4a2d16d34a303d4))
 * support Flame 1.16.2 ([b668e7e](https://github.com/WunderWungiel/morphe-patches/commit/b668e7e7b9846f1f1bc5dd13fca1e48ba8994678))

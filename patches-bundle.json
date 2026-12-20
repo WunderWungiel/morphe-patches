@@ -1,6 +1,6 @@
 {
   "created_at": "2026-12-20T20:26:48",
-  "description": "## [1.9.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.8.0...v1.9.0) (2026-12-20)\n\n### Features\n\n* fix Fruit Ninja speed on high-refresh-rate displays ([5e517ee](https://github.com/WunderWungiel/morphe-patches/commit/5e517ee2904b14f0b9690a3c6e560166619f7b77))\n\n### App Support\n\n* version to 1.9.0 ([8d6219c](https://github.com/WunderWungiel/morphe-patches/commit/8d6219c69784869c135f501c10378ec3e1126ce7))",
+  "description": "## [1.9.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.8.0...v1.9.0) (2026-12-20)\n\n### Features\n\n* fix Fruit Ninja speed on high-refresh-rate displays ([5e517ee](https://github.com/WunderWungiel/morphe-patches/commit/5e517ee2904b14f0b9690a3c6e560166619f7b77))\n\n### 🚀 Updated App Support\n\n* version to 1.9.0 ([8d6219c](https://github.com/WunderWungiel/morphe-patches/commit/8d6219c69784869c135f501c10378ec3e1126ce7))",
   "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.9.0/morphe-patches-1.9.0.mpp",
   "signature_download_url": "",
   "version": "1.9.0"
