@@ -1,0 +1,175 @@
+package io.github.wunderwungiel.patches.eduvulcan.runtime;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import io.github.wunderwungiel.patches.eduvulcan.runtime.SessionException.Reason;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+
+/** Sends one composer submission through the mailbox's own web session. */
+public final class MessageSender {
+    private final SendReconciliation reconciliation;
+    private final WebSession session;
+    private final MailboxBinding binding;
+    private final Identity identity;
+
+    public interface Identity {
+        boolean current() throws Exception;
+    }
+
+    public MessageSender(SendReconciliation reconciliation, WebSession session, MailboxBinding binding, Identity identity) {
+        this.reconciliation = reconciliation;
+        this.session = session;
+        this.binding = binding;
+        this.identity = identity;
+    }
+
+    public JsonObject send(JsonObject message) throws Exception {
+        synchronized (reconciliation) {
+            checkIdentity();
+            JsonObject payload = payload(message);
+            String globalKey = MessageMapper.text(payload, "globalKey");
+            String fingerprint = reconciliation.fingerprint(binding, payload);
+            SendReconciliation.Attempt attempt = reconciliation.previous(fingerprint, globalKey);
+            if (attempt != null) return reconcile(attempt, payload);
+            authorize(payload);
+            checkIdentity();
+            attempt = reconciliation.start(fingerprint, globalKey);
+            try {
+                session.write("POST", payload.has("odpowiedziana") ? "api/WiadomoscOdpowiedzPrzekaz" : "api/WiadomoscNowa", payload);
+            } catch (Exception ex) {
+                // The server might have committed the message. Only a read can establish that outcome.
+                checkIdentity();
+            }
+            return reconcile(attempt, payload);
+        }
+    }
+
+    private JsonObject payload(JsonObject message) throws Exception {
+        String globalKey = uuid(MessageMapper.text(message, "GlobalKey"));
+        uuid(MessageMapper.text(message, "Id"));
+        String thread = uuid(MessageMapper.text(message, "ThreadKey"));
+        String subject = MessageMapper.text(message, "Subject");
+        String content = MessageMapper.text(message, "Content");
+        if (!binding.box.equals(MessageMapper.text(message, "Owner")) || !binding.box.equals(contact(message.getAsJsonObject("Sender"), binding.box)))
+            throw new SessionException(Reason.IDENTITY);
+        if (message.get("Folder").getAsInt() != 2 || message.getAsJsonArray("Attachments").size() != 0 || subject.trim().isEmpty() || content.trim().isEmpty())
+            throw new SessionException(Reason.UNAVAILABLE);
+        Set<String> recipientKeys = new TreeSet<>();
+        for (JsonElement value : message.getAsJsonArray("Receiver")) {
+            if (!recipientKeys.add(contact(value.getAsJsonObject(), binding.box))) throw new SessionException(Reason.IDENTITY);
+        }
+        if (recipientKeys.isEmpty()) throw new SessionException(Reason.IDENTITY);
+        JsonObject payload = new JsonObject();
+        payload.addProperty("globalKey", globalKey);
+        payload.addProperty("watekGlobalKey", thread);
+        payload.addProperty("nadawcaSkrzynkaGlobalKey", binding.box);
+        JsonArray recipients = new JsonArray();
+        for (String key : recipientKeys) recipients.add(key);
+        payload.add("adresaciSkrzynkiGlobalKeys", recipients);
+        payload.addProperty("tytul", subject);
+        payload.addProperty("tresc", html(content));
+        payload.add("zalaczniki", new JsonArray());
+        if (!thread.equals(globalKey)) payload.addProperty("odpowiedziana", thread);
+        return payload;
+    }
+
+    /** Verify recipients and obtain the real reply thread before the first POST. A recorded attempt only needs reads of Sent. */
+    private void authorize(JsonObject payload) throws Exception {
+        Set<String> recipientKeys = new TreeSet<>();
+        for (JsonElement key : payload.getAsJsonArray("adresaciSkrzynkiGlobalKeys")) recipientKeys.add(key.getAsString());
+        if (!payload.has("odpowiedziana")) {
+            JsonArray contacts = ContactsMapper.addressBook(session, binding.box);
+            Set<String> allowed = new TreeSet<>();
+            for (JsonElement item : contacts) allowed.add(MessageMapper.text(item.getAsJsonObject(), "GlobalKey"));
+            if (!allowed.containsAll(recipientKeys)) throw new SessionException(Reason.IDENTITY);
+        } else {
+            // ThreadKey in a stored received message is its inbox row key. This uniquely locates the reply target,
+            // even when different messages from the same conversation share a web thread identifier.
+            String target = MessageMapper.text(payload, "odpowiedziana");
+            JsonObject row = WebFolder.RECEIVED.find(session, binding.box, target);
+            if (row == null || MessageMapper.flag(row, "wycofana")) throw new SessionException(Reason.UNAVAILABLE);
+            JsonObject context = context(row);
+            String sender = MessageMapper.text(context, "nadawcaSkrzynkaGlobalKey");
+            if (recipientKeys.size() != 1 || !recipientKeys.contains(sender)) throw new SessionException(Reason.IDENTITY);
+            payload.addProperty("watekGlobalKey", uuid(MessageMapper.text(context, "apiGlobalKey")));
+        }
+    }
+
+    private JsonObject context(JsonObject row) throws Exception {
+        JsonObject context = session.get("api/WiadomoscOdpowiedzPrzekaz?apiGlobalKey=" + PortalSite.encode(MessageMapper.text(row, "apiGlobalKey"))).getAsJsonObject();
+        if (!row.get("id").equals(context.get("id")) || !binding.box.equals(MessageMapper.text(context, "uzytkownikSkrzynkaGlobalKey")))
+            throw new SessionException(Reason.IDENTITY);
+        return context;
+    }
+
+    private JsonObject reconcile(SendReconciliation.Attempt attempt, JsonObject payload) throws Exception {
+        JsonObject row = sent(attempt.globalKey, MessageMapper.text(payload, "tytul"));
+        if (row == null) throw new SessionException(Reason.UNAVAILABLE);
+        JsonObject result = answer(row, payload);
+        reconciliation.confirmed(attempt);
+        return result;
+    }
+
+    /** The Sent list exposes mailbox-row keys. Its reply context exposes the underlying message key. */
+    private JsonObject sent(String globalKey, String subject) throws Exception {
+        JsonObject found = null;
+        long cursor = 0;
+        for (int page = 0; page < WebFolder.MAX_PAGES; page++) {
+            JsonArray rows = WebFolder.SENT.page(session, binding.box, cursor, WebFolder.PAGE);
+            for (JsonElement item : rows) {
+                JsonObject row = item.getAsJsonObject();
+                if (row.get("id").getAsLong() == cursor || !subject.equals(MessageMapper.text(row, "temat"))) continue;
+                String key = MessageMapper.text(row, "apiGlobalKey");
+                if (!globalKey.equals(key)) {
+                    JsonObject context = context(row);
+                    if (!binding.box.equals(MessageMapper.text(context, "nadawcaSkrzynkaGlobalKey")) || !globalKey.equals(MessageMapper.text(context, "apiGlobalKey"))) continue;
+                }
+                if (found != null) throw new SessionException(Reason.UNAVAILABLE);
+                found = row;
+            }
+            if (rows.size() < WebFolder.PAGE) break;
+            long next = rows.get(rows.size() - 1).getAsJsonObject().get("id").getAsLong();
+            if (next <= 0 || next == cursor) throw new SessionException(Reason.UNAVAILABLE);
+            cursor = next;
+        }
+        return found;
+    }
+
+    private JsonObject answer(JsonObject row, JsonObject payload) throws Exception {
+        String query = "?apiGlobalKey=" + PortalSite.encode(MessageMapper.text(row, "apiGlobalKey"));
+        JsonObject details = session.get("api/WiadomoscSzczegoly" + query).getAsJsonObject();
+        JsonArray readers = session.get("api/WiadomoscOdbiorcy" + query).getAsJsonArray();
+        if (!MessageMapper.text(payload, "tytul").equals(MessageMapper.text(details, "temat")) ||
+            readers.size() != payload.getAsJsonArray("adresaciSkrzynkiGlobalKeys").size()) throw new SessionException(Reason.UNAVAILABLE);
+        JsonObject answer = MessageMapper.sent(row, details, readers, binding.box);
+        checkIdentity();
+        return answer;
+    }
+
+    private void checkIdentity() throws Exception {
+        if (!identity.current()) throw new SessionException(Reason.CLOSED);
+    }
+
+    private static String contact(JsonObject contact, String box) throws Exception {
+        String key = MessageMapper.text(contact, "GlobalKey");
+        String id = MessageMapper.text(contact, "Id");
+        // ContactsSyncWorker stores Id as owner-GlobalKey, while fresh and reply contacts can still use GlobalKey.
+        if (key.isEmpty() || !(key.equals(id) || (box + "-" + key).equals(id))) throw new SessionException(Reason.IDENTITY);
+        JsonElement owner = contact.get("Owner");
+        if (owner != null && !owner.isJsonNull() && !box.equals(MessageMapper.text(contact, "Owner"))) throw new SessionException(Reason.IDENTITY);
+        return key;
+    }
+
+    private static String uuid(String value) {
+        if (!UUID.fromString(value).toString().equalsIgnoreCase(value)) throw new IllegalStateException("Invalid message key");
+        return value;
+    }
+
+    private static String html(String content) {
+        return content.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br>");
+    }
+}

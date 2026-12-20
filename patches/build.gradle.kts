@@ -18,11 +18,20 @@ val d8 = configurations.create("d8")
 val androidApi = configurations.create("androidApi")
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
 val stepsAppCloudy = configurations.create("stepsAppCloudy")
+val eduVulcanRuntimeLibraries = configurations.create("eduVulcanRuntimeLibraries")
+val cronetApi = configurations.create("cronetApi")
+// Compile-only: the app ships these classes itself.
+val cronetApiJar = files(provider { zipTree(cronetApi.singleFile).matching { include("classes.jar") }.singleFile })
 
 dependencies {
     compileOnly(files(desktopJar))
     testImplementation(files(desktopJar))
     testImplementation(kotlin("test-junit5"))
+    testImplementation(files(eduVulcanRuntimeLibraries))
+    eduVulcanRuntimeLibraries("org.jsoup:jsoup:1.17.2") { isTransitive = false }
+    eduVulcanRuntimeLibraries(libs.gson) { isTransitive = false }
+    cronetApi("org.chromium.net:cronet-api:141.7340.3@aar") { isTransitive = false }
+    testImplementation(cronetApiJar)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.1")
     d8(libs.r8)
     androidApi("com.google.android:android:4.1.1.4") { isTransitive = false }
@@ -111,6 +120,19 @@ val safeIntercomRuntimeDex = registerRuntimePipeline("SafeIntercom", 29, android
 tasks.named<JavaCompile>("compileSafeIntercomRuntime") {
     dependsOn(":setupTools")
 }
+val eduVulcanRuntimeDex = registerRuntimePipeline("EduVulcan", 32, androidApi + eduVulcanRuntimeLibraries + cronetApiJar)
+tasks.named<Jar>("eduVulcanRuntimeJar") {
+    from(provider { eduVulcanRuntimeLibraries.map { zipTree(it) } }) {
+        include("org/jsoup/**", "com/google/gson/**")
+    }
+}
+sourceSets["test"].java.apply {
+    srcDir("src/eduvulcanRuntime/java")
+    // These need a newer Android API than the test classpath offers.
+    exclude("**/WebMessages.java", "**/AppAccounts.java", "**/AppMessages.java", "**/CredentialStore.java", "**/LoginDialog.java", "**/WidgetLifetime.java")
+}
+tasks.compileTestJava { options.release.set(11) }
+
 tasks.processResources {
     dependsOn("dexStepsAppRuntime")
     from(stepsAppRuntimeDex) {
@@ -122,6 +144,12 @@ tasks.processResources {
     from(safeIntercomRuntimeDex) {
         include("classes.dex")
         into("extensions/safeintercom")
+        rename("classes.dex", "runtime.rve")
+    }
+    dependsOn("dexEduVulcanRuntime")
+    from(eduVulcanRuntimeDex) {
+        include("classes.dex")
+        into("extensions/eduvulcan")
         rename("classes.dex", "runtime.rve")
     }
     from(provider { zipTree(stepsAppCloudy.singleFile) }) {

@@ -64,7 +64,9 @@ internal object PremiumEdits {
         ),
     )
 
-    private val build = EduVulcanBuild.nativeBuild(EduVulcanBuild.premiumSha256, edits)
+    private val build = EduVulcanBuild.nativeBuild(
+        EduVulcanBuild.premiumSha256, edits, mapOf(EduVulcanBuild.messagesSha256 to EduVulcanBuild.combinedSha256),
+    )
 
     fun apply(library: ByteArray): ByteArray = NativePatcher.apply(library, listOf(build))
 }
