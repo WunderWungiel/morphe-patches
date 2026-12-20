@@ -6,11 +6,12 @@ Push `main` to a GitHub repository and enable Actions. Pushes to `main` and pull
 
 When ready to publish, open **Actions → Release → Run workflow**, select **main**, and click **Run workflow**. This manual run first builds and tests, then uses semantic-release to publish pending eligible commits:
 
-| Commit type | Release |
-| --- | --- |
-| `feat:` | Minor |
-| `fix:`, `bump:` | Patch |
-| `chore:`, `docs:`, `refactor:` | None |
+| Commit type | Release | Release notes |
+| --- | --- | --- |
+| `feat:` | Minor | Features |
+| `fix:` | Patch | Bug Fixes |
+| `bump(<app>):` | Patch | App Support |
+| `chore:`, `docs:`, `refactor:` | None | Hidden |
 
 Version selection still follows commit messages since the previous release. If there are no pending eligible commits, no release is created. Manual runs on other branches only build and test. The release job uses the workflow's `GITHUB_TOKEN`. Branch protection must permit the release job to push its generated commit to `main`.
 

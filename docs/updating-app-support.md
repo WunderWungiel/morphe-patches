@@ -80,4 +80,4 @@ EDUVULCAN_TEST_ARCHIVE=/absolute/path/to/validated-eduVULCAN.xapk ./gradlew buil
    Check the patch result and the rebuilt APK’s edited entries. Verify the APK signature and native library packaging if applicable. Use the existing private signing key for a device upgrade and keep signing material out of Git.
 3. **Check device behavior and record the results.** Verify installation, startup and each existing patch behavior when a device is available. For Flame, check onboarding, the Pro label, themes and Premium persistence. Add the source and build metadata, hashes, host checks, device checks and pending items to the app’s analysis. Mark device checks pending if they were unavailable.
 
-If committing a version bump, use `bump: support <app> <version>`. Let Gradle and the [release workflow](releases.md) generate catalogs and release metadata. Publishing is a separate manual action.
+If committing a version bump, use `bump(<app>): support <version>`, for example `bump(flame): support 1.16.2`. Let Gradle and the [release workflow](releases.md) generate catalogs and release metadata. Publishing is a separate manual action.
