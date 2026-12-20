@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T20:29:10",
-  "description": "## [1.7.3](https://github.com/WunderWungiel/morphe-patches/compare/v1.7.2...v1.7.3) (2026-12-17)\n\n### Bug Fixes\n\n* drop LICENSE references from bundle metadata ([f22b4db](https://github.com/WunderWungiel/morphe-patches/commit/f22b4dbddad1ea320a65acf7ac3256f7e381c5b8))",
-  "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.7.3/morphe-patches-1.7.3.mpp",
+  "created_at": "2026-12-20T16:26:42",
+  "description": "## [1.8.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.7.3...v1.8.0) (2026-12-20)\n\n### Features\n\n* load eduVULCAN messages from the web portal ([3aeac97](https://github.com/WunderWungiel/morphe-patches/commit/3aeac976759c0102f93db6fb5189b3157382268e))\n* unlock eduVULCAN 26.09.01 premium ([c82f10a](https://github.com/WunderWungiel/morphe-patches/commit/c82f10ae3939a89b9caaa513032d3a43303e696a))\n\n### Bug Fixes\n\n* correct eduVULCAN resends, login retries and stuck syncs ([b9428f5](https://github.com/WunderWungiel/morphe-patches/commit/b9428f5cee9ea4469594c3d5272bd89e1e77a4d0))\n* harden eduVULCAN message sending, login and sync ([edc0108](https://github.com/WunderWungiel/morphe-patches/commit/edc010806d8197114ddc7c54fc8b1b249dec3b74))\n\n### App Support\n\n* support Flame 1.16.0 ([f960301](https://github.com/WunderWungiel/morphe-patches/commit/f96030168f2e2ab256200645f4a2d16d34a303d4))\n* support Flame 1.16.2 ([b668e7e](https://github.com/WunderWungiel/morphe-patches/commit/b668e7e7b9846f1f1bc5dd13fca1e48ba8994678))\n* version to 1.8.0 ([7cbcc2e](https://github.com/WunderWungiel/morphe-patches/commit/7cbcc2e925b116dc2ad16e49f6cc0b80c08f2751))",
+  "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.8.0/morphe-patches-1.8.0.mpp",
   "signature_download_url": "",
-  "version": "1.7.3"
+  "version": "1.8.0"
 }
