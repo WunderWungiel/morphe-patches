@@ -17,14 +17,14 @@ final class AppAccounts {
     private AppAccounts() { }
 
     private static File database(Context context) {
-        return new File(context.getApplicationInfo().dataDir, "app_flutter/credentials.db");
+        return AppDatabase.file(context, "credentials.db");
     }
 
     static AppAccounts read(Context context) {
         AppAccounts accounts = new AppAccounts();
         File file = database(context);
         if (!file.isFile()) return accounts;
-        try (SQLiteDatabase db = SQLiteDatabase.openDatabase(file.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
+        try (SQLiteDatabase db = AppDatabase.open(file);
              Cursor row = db.rawQuery("SELECT a.id, a.payload, a.version, c.tenant, c.domain, c.url " +
                  "FROM SecureAccounts a INNER JOIN Credentials c ON a.credential_id = c.id", null)) {
             while (row.moveToNext()) {

@@ -16,10 +16,10 @@ final class AppMessages {
 
     static Map<String, FolderSync.Stored> read(Context context, String box) {
         Map<String, FolderSync.Stored> messages = new HashMap<>();
-        File file = new File(context.getApplicationInfo().dataDir, "app_flutter/hebe.db");
+        File file = AppDatabase.file(context, "hebe.db");
         if (!file.isFile()) return messages;
         // Only the recipients of sent messages matter, because the others have no read state.
-        try (SQLiteDatabase db = SQLiteDatabase.openDatabase(file.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
+        try (SQLiteDatabase db = AppDatabase.open(file);
              Cursor row = db.rawQuery("SELECT id, folder, read_at IS NOT NULL, importance, withdrawn, " +
                  "CASE folder WHEN 2 THEN receiver END, sender__global_key FROM Messages WHERE owner = ?", new String[]{box})) {
             while (row.moveToNext()) {

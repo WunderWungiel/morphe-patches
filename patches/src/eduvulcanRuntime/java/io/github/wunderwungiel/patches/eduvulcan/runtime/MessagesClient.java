@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 /** Answers the app's Messages operations from the web. */
@@ -46,6 +47,8 @@ public final class MessagesClient implements MessagesBackend {
     private final Host host;
     private final SendReconciliation reconciliation;
     private final Map<String, Entry> sessions = new HashMap<>();
+    /** Where the last sync of a large folder ended. Losing it only starts a new pass. */
+    private final Map<String, Long> resume = new ConcurrentHashMap<>();
 
     public MessagesClient(Host host, SendReconciliation reconciliation) {
         this.host = host;
@@ -70,8 +73,11 @@ public final class MessagesClient implements MessagesBackend {
         return inSession(call.query.get("box"), call.query.get("pupilId"), (binding, session) -> {
             // One answer covers the whole folder, so the app's request for a next page has nothing to add.
             if (!FIRST_PAGE.equals(call.query.get("lastId"))) return new JsonArray();
-            return FolderSync.run(new Source(session, folder, binding.box), folder.number, host.stored(binding),
-                System::nanoTime, deadline).messages;
+            String place = binding.box + "/" + folder;
+            FolderSync.Result result = FolderSync.run(new Source(session, folder, binding.box), folder.number, host.stored(binding),
+                System::nanoTime, deadline, resume.getOrDefault(place, 0L));
+            resume.put(place, result.resume);
+            return result.messages;
         });
     }
 

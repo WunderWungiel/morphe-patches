@@ -28,6 +28,13 @@ final class HttpTransport implements WebSession.Transport {
             if (body != null) {
                 connection.setDoOutput(true);
                 connection.setFixedLengthStreamingMode(body.length);
+            }
+            try {
+                connection.connect();
+            } catch (IOException ex) {
+                throw new WebSession.NotSentException(ex);
+            }
+            if (body != null) {
                 try (OutputStream output = connection.getOutputStream()) { output.write(body); }
             }
             int status = connection.getResponseCode();

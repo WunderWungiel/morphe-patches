@@ -15,9 +15,10 @@ class WebSessionTest {
     private val portal = FakePortal()
     private val login = FakePortal.Login()
     private val waits = mutableListOf<Long>()
+    @Volatile private var now = 0L
 
     private fun session(jar: CookieJar = CookieJar()) =
-        WebSession(PortalSite("city"), "box-1", portal, login, jar, "TestAgent") { waits += it }
+        WebSession(PortalSite("city"), "box-1", portal, login, jar, "TestAgent", { waits += it }) { now }
 
     private fun reason(block: () -> Unit) = assertFailsWith<SessionException> { block() }.reason
 
@@ -116,7 +117,7 @@ class WebSessionTest {
     @Test
     fun `stop when the portal needs the owner`() {
         for ((answer, outcome) in listOf(
-            FakePortal.page(FakePortal.LOGIN) to Outcome.REJECTED,
+            FakePortal.page(FakePortal.REJECTED) to Outcome.REJECTED,
             FakePortal.redirect("/konto/weryfikacja") to Outcome.VERIFICATION_REQUIRED,
             FakePortal.redirect("/konto/zgody") to Outcome.CONSENT_REQUIRED,
             FakePortal.redirect("/konto/zmianaHasla") to Outcome.PASSWORD_CHANGE_REQUIRED,
@@ -130,6 +131,72 @@ class WebSessionTest {
             assertEquals(before, portal.sent.size)
             assertEquals(outcome, login.outcomes.last())
         }
+    }
+
+    @Test
+    fun `parallel requests share one failed login and the next attempt waits`() {
+        for (failure in listOf<() -> WebSession.Response>(
+            { WebSession.Response(503, null, null, emptyList(), "") },
+            { throw java.io.IOException("answer lost") },
+            { FakePortal.page(FakePortal.LOGIN) },
+        )) {
+            now = 0
+            login.attempts = 0
+            portal.loginAnswer = failure
+            val session = session()
+            val pool = Executors.newFixedThreadPool(4)
+            try {
+                (1..4).map { pool.submit(Callable { reason { session.get("api/Test") } }) }.forEach { assertEquals(Reason.UNAVAILABLE, it.get()) }
+            } finally { pool.shutdownNow() }
+            assertEquals(1, login.attempts)
+            now = 29_999
+            assertEquals(Reason.UNAVAILABLE, reason { session.get("api/Test") })
+            assertEquals(1, login.attempts)
+            now = 30_000
+            assertEquals(Reason.UNAVAILABLE, reason { session.get("api/Test") })
+            assertEquals(2, login.attempts)
+            // The pause doubles.
+            now = 89_999
+            assertEquals(Reason.UNAVAILABLE, reason { session.get("api/Test") })
+            assertEquals(2, login.attempts)
+            now = 90_000
+            portal.loginAnswer = { FakePortal.redirect("/dostep-do-dziennika", "portal=${portal.logins.get()}; path=/") }
+            session.get("api/Test")
+            assertEquals(3, login.attempts)
+            portal.expire()
+        }
+    }
+
+    @Test
+    fun `report an outage during the login as one`() {
+        portal.loginAnswer = { throw java.io.IOException("answer lost") }
+        assertEquals(Reason.UNAVAILABLE, reason { session().get("api/Test") })
+        assertEquals(listOf(Outcome.UNAVAILABLE), login.outcomes)
+    }
+
+    @Test
+    fun `ask for a login during the pause once none is usable`() {
+        portal.loginAnswer = { FakePortal.page(FakePortal.LOGIN) }
+        val session = session()
+        assertEquals(Reason.UNAVAILABLE, reason { session.get("api/Test") })
+        login.user = null
+        assertEquals(Reason.LOGIN_NEEDED, reason { session.get("api/Test") })
+    }
+
+    @Test
+    fun `tell a write that was never processed from an uncertain one`() {
+        val body = com.google.gson.JsonObject()
+        fun unprocessed(answer: () -> WebSession.Response): Boolean {
+            portal.write = { answer() }
+            return assertFailsWith<SessionException> { session().write("POST", "api/Test", body) }.unprocessed
+        }
+        fun status(code: Int) = WebSession.Response(code, null, null, emptyList(), "")
+        for (code in listOf(400, 401, 403, 404, 429)) assertTrue(unprocessed { status(code) }, "$code")
+        for (code in listOf(408, 409, 500, 503)) assertFalse(unprocessed { status(code) }, "$code")
+        assertTrue(unprocessed { throw WebSession.NotSentException(java.io.IOException("no route")) })
+        assertFalse(unprocessed { throw java.io.IOException("answer lost") })
+        portal.offline = true
+        assertTrue(assertFailsWith<SessionException> { session().write("POST", "api/Test", body) }.unprocessed)
     }
 
     @Test

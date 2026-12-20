@@ -34,7 +34,8 @@ class FolderSyncTest {
         }
     }
 
-    private var now = 0L
+    @Volatile private var now = 0L
+    private val limit = java.util.concurrent.TimeUnit.SECONDS.toNanos(5)
 
     private fun row(id: Int, read: Boolean = true, important: Boolean = false, withdrawn: Boolean = false, readers: String? = null) =
         JsonParser.parseString("""{"apiGlobalKey":"m-$id","id":$id,"przeczytana":$read,"wazna":$important,"wycofana":$withdrawn,
@@ -43,8 +44,8 @@ class FolderSyncTest {
     private fun stored(folder: Int = 1, read: Boolean = true, important: Boolean = false, withdrawn: Boolean = false, readers: Int = 0, receivers: Int = 1) =
         Stored(folder, read, important, withdrawn, readers, receivers, true)
 
-    private fun sync(web: Web, known: Map<String, Stored> = emptyMap(), folder: Int = 1, deadline: Long = 100) =
-        FolderSync.run(web, folder, known, { now }, deadline)
+    private fun sync(web: Web, known: Map<String, Stored> = emptyMap(), folder: Int = 1, deadline: Long = limit, resume: Long = 0) =
+        FolderSync.run(web, folder, known, { now }, deadline, resume)
 
     private fun ids(result: FolderSync.Result) = result.messages.map { it.asJsonObject["Id"].asString }
 
@@ -99,24 +100,120 @@ class FolderSyncTest {
             override fun page(cursor: Long, size: Int) = JsonArray().apply { rows.take(size).forEach(::add) }
             override fun message(row: JsonObject) = row
         }
-        assertEquals(Reason.UNAVAILABLE, assertFailsWith<SessionException> { FolderSync.run(stuck, 1, emptyMap(), { 0 }, 100) }.reason)
+        assertEquals(Reason.UNAVAILABLE, assertFailsWith<SessionException> { FolderSync.run(stuck, 1, emptyMap(), { 0 }, limit, 0) }.reason)
         assertEquals(Reason.UNAVAILABLE, assertFailsWith<SessionException> { sync(Web(listOf(row(1), row(2)))) }.reason)
     }
 
     @Test
-    fun `fail as a whole when a later page or body fails`() {
+    fun `keep what was fetched before a later page or body failed`() {
         val web = Web((80 downTo 1).map { row(it) })
         web.beforePage = { if (it == 2) throw IOException("offline") }
-        assertFailsWith<IOException> { sync(web) }
+        val first = sync(web)
+        assertEquals((80 downTo 31).map { "m-$it" }, ids(first))
+        assertFalse(first.complete)
         web.beforePage = { }
         web.beforeMessage = { if (it == "m-3") throw IOException("offline") }
+        val second = sync(web)
+        assertFalse(second.complete)
+        assertFalse("m-3" in ids(second))
+        assertTrue(ids(second).containsAll((80 downTo 31).map { "m-$it" }))
+    }
+
+    @Test
+    fun `fail when nothing could be fetched`() {
+        val web = Web((3 downTo 1).map { row(it) })
+        web.beforeMessage = { throw IOException("offline") }
         assertFailsWith<IOException> { sync(web) }
+        web.beforePage = { throw IOException("offline") }
+        assertFailsWith<IOException> { sync(web) }
+    }
+
+    @Test
+    fun `an account problem ends the sync whatever was fetched before`() {
+        for (reason in listOf(Reason.LOGIN_NEEDED, Reason.IDENTITY, Reason.CLOSED)) {
+            val web = Web((80 downTo 1).map { row(it) })
+            web.beforePage = { if (it == 2) throw SessionException(reason) }
+            assertEquals(reason, assertFailsWith<SessionException> { sync(web) }.reason)
+        }
+    }
+
+    @Test
+    fun `one message that cannot be shown does not stop the folder`() {
+        val web = Web((60 downTo 1).map { row(it) })
+        web.beforeMessage = { if (it == "m-40") throw IllegalStateException("Missing tresc") }
+        val first = sync(web)
+        assertEquals((60 downTo 1).filter { it != 40 }.map { "m-$it" }, ids(first))
+        assertTrue(first.complete)
+        // It must not turn every later sync into a failure either.
+        assertEquals(0, sync(web, ids(first).associateWith { stored() }).messages.size())
+        // When no message at all can be read, the portal has changed.
+        web.beforeMessage = { throw IllegalStateException("Missing tresc") }
+        assertEquals(Reason.UNAVAILABLE, assertFailsWith<SessionException> { sync(web) }.reason)
+    }
+
+    @Test
+    fun `return the finished messages in time although others hang`() {
+        val started = System.nanoTime()
+        val release = java.util.concurrent.CountDownLatch(1)
+        val web = Web((20 downTo 1).map { row(it) })
+        web.beforeMessage = { if (it == "m-20" || it == "m-5") release.await(4, java.util.concurrent.TimeUnit.SECONDS) }
+        try {
+            val result = FolderSync.run(web, 1, emptyMap(), System::nanoTime, started + 500_000_000, 0)
+            assertTrue(System.nanoTime() - started < 3_000_000_000)
+            assertFalse(result.complete)
+            assertEquals((20 downTo 1).filter { it != 20 && it != 5 }.map { "m-$it" }, ids(result))
+        } finally { release.countDown() }
+    }
+
+    @Test
+    fun `a hanging page does not lose the pages before it`() {
+        val release = java.util.concurrent.CountDownLatch(1)
+        val web = Web((80 downTo 1).map { row(it) })
+        web.beforePage = { if (it == 2) release.await(4, java.util.concurrent.TimeUnit.SECONDS) }
+        try {
+            val result = FolderSync.run(web, 1, emptyMap(), System::nanoTime, System.nanoTime() + 500_000_000, 0)
+            assertEquals((80 downTo 31).map { "m-$it" }, ids(result))
+            assertFalse(result.complete)
+        } finally { release.countDown() }
+    }
+
+    @Test
+    fun `a huge unchanged folder is no failure and is checked in parts`() {
+        val known = (500 downTo 1).associate { "m-$it" to stored() } - "m-20"
+        val web = Web((500 downTo 1).map { row(it) })
+        var resume = 0L
+        val found = mutableListOf<String>()
+        var runs = 0
+        do {
+            now = 0
+            val first = web.cursors.size
+            // Every run has time for four pages.
+            web.beforePage = { if (web.cursors.size - first == 4) now = limit }
+            val result = sync(web, known, resume = resume)
+            found += ids(result)
+            resume = result.resume
+            assertEquals(0L, web.cursors[first], "new messages come first")
+            assertEquals(result.complete, resume == 0L)
+        } while (resume != 0L && ++runs < 20)
+        assertTrue(runs in 1..10)
+        assertEquals(listOf("m-20"), found.distinct())
+    }
+
+    @Test
+    fun `new messages are complete before an earlier pass goes on`() {
+        val web = Web((300 downTo 1).map { row(it) })
+        val known = (220 downTo 1).associate { "m-$it" to stored() }
+        val result = sync(web, known, resume = 100)
+        assertEquals((300 downTo 221).map { "m-$it" }, ids(result))
+        assertTrue(result.complete)
+        // The page from 202 has no news, so the sync jumps from there.
+        assertEquals(listOf(0L, 251L, 202L, 100L, 51L, 2L), web.cursors)
     }
 
     @Test
     fun `stop in time and continue with the next sync`() {
         val web = Web((120 downTo 1).map { row(it) })
-        web.beforePage = { if (it == 2) now = 100 }
+        web.beforePage = { if (it == 2) now = limit }
         val first = sync(web)
         assertFalse(first.complete)
         assertEquals((120 downTo 71).map { "m-$it" }, ids(first))
@@ -131,9 +228,10 @@ class FolderSyncTest {
     @Test
     fun `fail when the time was not enough for a single message`() {
         val web = Web(listOf(row(1)))
-        web.beforePage = { now = 100 }
+        web.beforePage = { now = limit }
         assertEquals(Reason.UNAVAILABLE, assertFailsWith<SessionException> { sync(web) }.reason)
         // Nothing to fetch is a success, however late.
+        now = 0
         assertEquals(0, sync(web, mapOf("m-1" to stored())).messages.size())
     }
 

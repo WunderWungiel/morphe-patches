@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import io.github.wunderwungiel.patches.eduvulcan.runtime.SessionException.Reason;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,9 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.LongSupplier;
 
 /**
@@ -61,21 +65,52 @@ public final class FolderSync {
 
     public static final class Result {
         public final JsonArray messages = new JsonArray();
-        /** False when the time was over before the end of the folder. */
+        /** False when something was left for the next run. */
         public boolean complete = true;
+        /** Where the next run should go on, or 0 for a whole new pass. */
+        public long resume;
+
+        /** Keeps the first unfinished place, so that nothing behind it is forgotten. */
+        private void stop(long cursor) {
+            if (complete) resume = cursor;
+            complete = false;
+        }
     }
 
     private FolderSync() { }
 
-    /** Any failed page or message fails the whole sync. */
-    public static Result run(Source source, int folder, Map<String, Stored> stored, LongSupplier clock, long deadline) throws Exception {
+    /**
+     * Answers in time with what is finished. A message that cannot be shown is left out, and a failed request only
+     * leaves its message or page for the next run. The run fails if that leaves nothing to return.
+     * @param resume where an earlier run ended, or 0. The sync goes on there as soon as a page has no news.
+     */
+    public static Result run(Source source, int folder, Map<String, Stored> stored, LongSupplier clock, long deadline, long resume) throws Exception {
         Result result = new Result();
-        ExecutorService pool = Executors.newFixedThreadPool(PARALLEL);
+        ExecutorService pool = Executors.newFixedThreadPool(PARALLEL, task -> {
+            Thread thread = new Thread(task, "eduvulcan-sync");
+            thread.setDaemon(true);
+            return thread;
+        });
+        AtomicBoolean stopped = new AtomicBoolean();
+        Exception failure = null;
+        boolean unchanged = false; // a stored message was seen again
+        boolean waiting = false; // a message is known to be missing in the answer
+        boolean unreadable = false;
+        long cursor = 0;
         try {
-            long cursor = 0;
             while (true) {
-                JsonArray page = source.page(cursor, WebFolder.PAGE);
-                long last = cursor;
+                long start = cursor;
+                JsonArray page = null;
+                try {
+                    page = await(pool.submit(() -> source.page(start, WebFolder.PAGE)), clock, deadline);
+                } catch (IOException | SessionException ex) {
+                    failure = temporary(ex);
+                }
+                if (page == null) {
+                    result.stop(start);
+                    break;
+                }
+                long last = start;
                 List<Future<JsonObject>> pending = new ArrayList<>();
                 for (JsonElement item : page) {
                     JsonObject row = item.getAsJsonObject();
@@ -84,30 +119,69 @@ public final class FolderSync {
                     if (id == last) continue;
                     last = id;
                     Stored known = stored.get(MessageMapper.text(row, "apiGlobalKey"));
-                    if (known != null && known.matches(row, folder)) continue;
-                    pending.add(pool.submit(() -> clock.getAsLong() < deadline ? source.message(row) : null));
+                    if (known != null && known.matches(row, folder)) {
+                        unchanged = true;
+                        continue;
+                    }
+                    pending.add(pool.submit(() -> !stopped.get() && clock.getAsLong() < deadline ? source.message(row) : null));
                 }
+                boolean late = false;
                 for (Future<JsonObject> future : pending) {
-                    JsonObject message = future.get();
-                    if (message == null) result.complete = false;
-                    else result.messages.add(message);
+                    try {
+                        JsonObject message = await(future, clock, deadline);
+                        if (message != null) {
+                            result.messages.add(message);
+                            continue;
+                        }
+                        late = true;
+                    } catch (IOException | SessionException ex) {
+                        failure = temporary(ex);
+                    } catch (RuntimeException ex) {
+                        unreadable = true;
+                        continue;
+                    }
+                    waiting = true;
+                    result.stop(start);
                 }
-                if (!result.complete || page.size() < WebFolder.PAGE) break;
-                if (last == cursor) throw new SessionException(Reason.UNAVAILABLE);
-                cursor = last;
+                if (late || page.size() < WebFolder.PAGE) break;
+                if (last == start) throw new SessionException(Reason.UNAVAILABLE);
+                boolean jump = pending.isEmpty() && resume > 0 && resume < last;
+                cursor = jump ? resume : last;
                 if (clock.getAsLong() >= deadline) {
-                    result.complete = false;
+                    result.stop(cursor);
                     break;
                 }
             }
+        } finally {
+            // Not shutdownNow: an interrupt could keep a running login from being recorded.
+            stopped.set(true);
+            pool.shutdown();
+        }
+        if (result.messages.size() == 0) {
+            // Without any progress the app must not believe that it is up to date.
+            if (failure != null) throw failure;
+            // Getting further through a large folder is progress too, if the caller learns where to go on.
+            boolean stuck = waiting && (result.resume == 0 || result.resume == resume);
+            if (stuck || !unchanged && (unreadable || !result.complete)) throw new SessionException(Reason.UNAVAILABLE);
+        }
+        return result;
+    }
+
+    /** Problems with the account end the run at once. */
+    private static Exception temporary(Exception ex) throws SessionException {
+        if (ex instanceof SessionException && ((SessionException) ex).reason != Reason.UNAVAILABLE) throw (SessionException) ex;
+        return ex;
+    }
+
+    /** @return the result, or null when the time is over */
+    private static <T> T await(Future<T> future, LongSupplier clock, long deadline) throws Exception {
+        try {
+            return future.get(Math.max(0, deadline - clock.getAsLong()), TimeUnit.NANOSECONDS);
+        } catch (TimeoutException ex) {
+            return null;
         } catch (ExecutionException ex) {
             if (ex.getCause() instanceof Exception) throw (Exception) ex.getCause();
             throw ex;
-        } finally {
-            pool.shutdownNow();
         }
-        // Without any progress the app must not believe that it is up to date.
-        if (!result.complete && result.messages.size() == 0) throw new SessionException(Reason.UNAVAILABLE);
-        return result;
     }
 }

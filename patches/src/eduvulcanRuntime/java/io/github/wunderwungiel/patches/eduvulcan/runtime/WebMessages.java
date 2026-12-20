@@ -50,6 +50,9 @@ public final class WebMessages {
             @Override public void save(String key, String value) {
                 if (!journal.edit().putString(key, value).commit()) throw new IllegalStateException("Send receipt not saved");
             }
+            @Override public void remove(String key) {
+                if (!journal.edit().remove(key).commit()) throw new IllegalStateException("Send receipt not removed");
+            }
         }, System::currentTimeMillis));
         observer = AppAccounts.watch(context, this::accountsChanged);
         accountsChanged();

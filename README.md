@@ -41,7 +41,7 @@ The Desktop/Manager bundle is written to `patches/build/libs/morphe-patches-<ver
 **Load messages from the web portal** needs your eduVULCAN portal login, because the portal session expires overnight. The app asks for it when Messages first needs it.
 
 - **Storage:** the login and the Messages cookies are stored per account in the app's private data, encrypted with a non-exportable Android Keystore key. There is no unencrypted fallback. This does not protect against a compromised or rooted device.
-- **Use:** the password is sent only to `https://eduvulcan.pl`, when the session has expired. Automatic logins stop after a rejected password, after three failures, or when the portal asks for 2FA, consent or a password change.
+- **Use:** the password is sent only to `https://eduvulcan.pl`, when the session has expired. Automatic logins stop after a rejected password, after three unexplained failures, or when the portal asks for 2FA, consent or a password change.
 - **Removal:** long-press the app icon, choose **Logowanie Wiadomości**, then **Usuń i wyłącz**. Logging out, removing the account or clearing the app's data also deletes it.
 
 ## Development

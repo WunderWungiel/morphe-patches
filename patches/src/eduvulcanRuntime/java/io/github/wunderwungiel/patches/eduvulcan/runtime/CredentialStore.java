@@ -7,6 +7,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonParser;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -60,7 +61,16 @@ final class CredentialStore {
             clear(context, account);
             return null;
         }
-        JsonArray login = JsonParser.parseString(open(context, key, "login." + id(account))).getAsJsonArray();
+        String text;
+        try {
+            text = open(context, key, "login." + id(account));
+        } catch (GeneralSecurityException | IllegalArgumentException ex) {
+            if (ex instanceof GeneralSecurityException && !SecretBox.unreadable(ex)) throw ex;
+            // Restored from a backup or damaged. Without it the app asks for the login again.
+            clear(context, account);
+            return null;
+        }
+        JsonArray login = JsonParser.parseString(text).getAsJsonArray();
         return new String[]{login.get(0).getAsString(), login.get(1).getAsString()};
     }
 
@@ -120,7 +130,7 @@ final class CredentialStore {
         prefs(context).edit().putBoolean("declined." + id(account), true).commit();
     }
 
-    /** Counted before the password is sent, so a crash or lost response cannot cause endless attempts. */
+    /** Counted before the password is sent, so a crash cannot cause endless attempts. */
     static synchronized void beforeAttempt(Context context, String account) throws SessionException {
         if (!usable(context, account)) throw new SessionException(SessionException.Reason.LOGIN_NEEDED);
         int failures = prefs(context).getInt("failures." + id(account), 0) + 1;
@@ -131,7 +141,11 @@ final class CredentialStore {
 
     static synchronized void afterAttempt(Context context, String account, PortalLogin.Outcome outcome) throws Exception {
         if (!saved(context, account)) return;
-        if (outcome == PortalLogin.Outcome.SUCCESS) {
+        if (outcome == PortalLogin.Outcome.UNAVAILABLE) {
+            // An outage says nothing about the login, so take back what beforeAttempt counted.
+            int failures = Math.max(0, prefs(context).getInt("failures." + id(account), 0) - 1);
+            prefs(context).edit().putInt("failures." + id(account), failures).putBoolean("blocked." + id(account), false).commit();
+        } else if (outcome == PortalLogin.Outcome.SUCCESS) {
             prefs(context).edit().remove("failures." + id(account)).remove("blocked." + id(account)).commit();
         } else if (outcome == PortalLogin.Outcome.REJECTED) {
             clear(context, account);

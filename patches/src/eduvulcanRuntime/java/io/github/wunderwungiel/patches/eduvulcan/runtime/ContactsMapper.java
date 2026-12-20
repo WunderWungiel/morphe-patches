@@ -25,15 +25,19 @@ public final class ContactsMapper {
         add(contacts, guardians, "O");
         JsonArray answer = new JsonArray();
         for (JsonObject contact : contacts.values()) answer.add(contact);
+        // One odd row is skipped, but a list without a single usable one means that the portal has changed.
+        if (answer.size() == 0 && employees.size() + pupils.size() + guardians.size() > 0) throw new IllegalStateException("No usable contact");
         return answer;
     }
 
     private static void add(Map<String, JsonObject> contacts, JsonArray rows, String group) {
         for (JsonElement item : rows) {
+            if (!item.isJsonObject()) continue;
             JsonObject row = item.getAsJsonObject();
-            String key = MessageMapper.text(row, "skrzynkaGlobalKey");
-            String name = MessageMapper.text(row, "nazwa");
-            if (key.trim().isEmpty() || name.trim().isEmpty()) throw new IllegalStateException("Missing contact identity");
+            String key = optional(row, "skrzynkaGlobalKey");
+            String name = optional(row, "nazwa");
+            // The same person can be listed under two classes or roles. The first entry wins.
+            if (key.trim().isEmpty() || name.trim().isEmpty() || contacts.containsKey(key)) continue;
             JsonObject contact = new JsonObject();
             contact.addProperty("Id", key);
             contact.addProperty("GlobalKey", key);
@@ -48,13 +52,12 @@ public final class ContactsMapper {
                 extras.addProperty("DisplayedClass", displayedClass);
                 contact.add("Extras", extras);
             }
-            JsonObject previous = contacts.putIfAbsent(key, contact);
-            if (previous != null && !previous.equals(contact)) throw new IllegalStateException("Conflicting contact identity");
+            contacts.put(key, contact);
         }
     }
 
     private static String optional(JsonObject row, String name) {
         JsonElement value = row.get(name);
-        return value == null || value.isJsonNull() ? "" : MessageMapper.text(row, name);
+        return value == null || !value.isJsonPrimitive() ? "" : value.getAsString();
     }
 }

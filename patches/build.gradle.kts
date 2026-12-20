@@ -129,7 +129,7 @@ tasks.named<Jar>("eduVulcanRuntimeJar") {
 sourceSets["test"].java.apply {
     srcDir("src/eduvulcanRuntime/java")
     // These need a newer Android API than the test classpath offers.
-    exclude("**/WebMessages.java", "**/AppAccounts.java", "**/AppMessages.java", "**/CredentialStore.java", "**/LoginDialog.java", "**/WidgetLifetime.java")
+    exclude("**/WebMessages.java", "**/AppAccounts.java", "**/AppDatabase.java", "**/AppMessages.java", "**/CredentialStore.java", "**/LoginDialog.java", "**/WidgetLifetime.java")
 }
 tasks.compileTestJava { options.release.set(11) }
 

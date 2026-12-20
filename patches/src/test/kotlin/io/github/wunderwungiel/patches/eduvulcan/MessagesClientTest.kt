@@ -111,20 +111,20 @@ class MessagesClientTest {
     }
 
     @Test
-    fun `one failed recipient list fails the sent page`() {
+    fun `a sent message without recipients is left out`() {
         serve(2, 1)
         val working = portal.api
         portal.api = { if (it.startsWith("WiadomoscOdbiorcy") && it.endsWith("m-1")) FakePortal.json("[]") else working(it) }
-        assertFails { client.handle(call(Operation.SENT)) }
+        assertEquals(listOf("m-2"), client.handle(call(Operation.SENT)).asJsonArray.map { it.asJsonObject["Id"].asString })
     }
 
     @Test
-    fun `one failed body fails the whole page`() {
+    fun `one failed body leaves out only its message`() {
         serve(3, 2, 1)
         val working = portal.api
         for (broken in listOf(FakePortal.json("null"), FakePortal.json(details(9)), WebSession.Response(500, null, null, emptyList(), ""))) {
             portal.api = { if (it.endsWith("m-2")) broken else working(it) }
-            assertFails { client.handle(call()) }
+            assertEquals(listOf("m-3", "m-1"), client.handle(call()).asJsonArray.map { it.asJsonObject["Id"].asString })
         }
     }
 
@@ -160,7 +160,7 @@ class MessagesClientTest {
 
     @Test
     fun `report the account whose login is needed`() {
-        portal.loginAnswer = { FakePortal.page(FakePortal.LOGIN) }
+        portal.loginAnswer = { FakePortal.page(FakePortal.REJECTED) }
         assertEquals(Reason.LOGIN_NEEDED, assertFailsWith<SessionException> { client.handle(call()) }.reason)
         assertEquals(listOf("a"), needed)
     }
@@ -355,9 +355,81 @@ class MessagesClientTest {
         assertFailsWith<SessionException> {
             client.handle(change(Operation.STATUSES, "[" + item("m-1", "\"Status\":2") + "," + item("m-2", "\"Status\":3") + "]"))
         }
-        web.trashed = true
-        assertFailsWith<SessionException> { client.handle(change(Operation.STATUSES, "[" + item("m-1", "\"Status\":2") + "]")) }
         assertTrue(portal.writes.isEmpty())
+    }
+
+    /** A trash of many rows, which a write changes before its answer is lost if wanted. */
+    private inner class Trash(var trashed: List<Int>, var others: List<Int> = emptyList(), var lose: Boolean = false) {
+        var reads = 0
+        init {
+            portal.api = { path ->
+                val rows = when {
+                    "UsunieteSkrzynka" in path -> trashed.also { reads++ }
+                    "OdebraneSkrzynka" in path -> others
+                    else -> emptyList()
+                }
+                val cursor = path.substringAfter("idLastWiadomosc=").substringBefore("&").toInt()
+                FakePortal.json(rows.sortedDescending().filter { cursor == 0 || it <= cursor }.take(50).joinToString(",", "[", "]") { row(it) })
+            }
+            portal.write = { request ->
+                val ids = Regex("m-(\\d+)").findAll(request).map { it.groupValues[1].toInt() }.toList()
+                if (request.startsWith("POST MoveTrash")) { others = others - ids.toSet(); trashed = trashed + ids } else trashed = trashed - ids.toSet()
+                if (lose) throw java.io.IOException("answer lost")
+                WebSession.Response(204, null, null, emptyList(), "")
+            }
+        }
+        fun remove(status: Int, ids: List<Int>) =
+            client.handle(change(Operation.STATUSES, ids.joinToString(",", "[", "]") { item("m-$it", "\"Status\":$status") }))
+    }
+
+    @Test
+    fun `a removal whose answer was lost succeeds on the next attempt without another write`() {
+        for (status in listOf(2, 3)) {
+            portal.writes.clear()
+            val web = if (status == 2) Trash(listOf(1), listOf(5), lose = true) else Trash(listOf(5, 1), lose = true)
+            assertFailsWith<SessionException> { web.remove(status, listOf(5)) }
+            web.remove(status, listOf(5))
+            assertEquals(1, portal.writes.size)
+        }
+    }
+
+    @Test
+    fun `write only the messages that are not removed yet`() {
+        val web = Trash(listOf(7), listOf(6, 5))
+        web.remove(2, listOf(7, 6))
+        assertEquals("""POST MoveTrash ["m-6"]""", portal.writes.single())
+        portal.writes.clear()
+        web.remove(3, listOf(7, 9))
+        assertEquals("""POST Delete ["m-7"]""", portal.writes.single())
+    }
+
+    @Test
+    fun `a large batch reads the trash once before and once after the write`() {
+        val web = Trash((1..120).toList(), (201..250).toList())
+        web.remove(2, (201..250).toList())
+        assertEquals(1, portal.writes.size)
+        assertTrue(web.reads <= 8, "${web.reads}")
+        web.reads = 0
+        web.remove(3, (1..50).toList())
+        assertTrue(web.reads <= 8, "${web.reads}")
+    }
+
+    @Test
+    fun `do not call a message deleted when the trash is too long to know`() {
+        val web = Trash((1000..1600).toList())
+        assertFailsWith<SessionException> { web.remove(3, listOf(5)) }
+        assertTrue(portal.writes.isEmpty())
+    }
+
+    @Test
+    fun `an unusual attachment link does not stop the folder`() {
+        serve(2, 1)
+        val working = portal.api
+        portal.api = { path ->
+            if (path == "WiadomoscSzczegoly?apiGlobalKey=m-2") FakePortal.json(details(2).replace("\"zalaczniki\":[]",
+                "\"zalaczniki\":[{\"nazwaPliku\":\"a\",\"url\":\"http://files.example/a b\"}]")) else working(path)
+        }
+        assertEquals(listOf("m-2", "m-1"), client.handle(call()).asJsonArray.map { it.asJsonObject["Id"].asString })
     }
 
     @Test

@@ -3,6 +3,7 @@ package io.github.wunderwungiel.patches.eduvulcan.runtime;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import io.github.wunderwungiel.patches.eduvulcan.runtime.SessionException.Reason;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -30,11 +31,26 @@ final class MessageActions {
         if (status != 2 && status != 3) throw new UnsupportedOperationException();
         for (JsonObject item : items) if (item.get("Status").getAsInt() != status) throw new SessionException(Reason.UNAVAILABLE);
         boolean toTrash = status == 2;
+        WebFolder.Lookup trash = WebFolder.DELETED.find(session, box, keys);
+        List<String> pending = new ArrayList<>(keys);
+        if (toTrash) pending.removeAll(trash.rows.keySet());
+        else pending.retainAll(trash.rows.keySet());
+        if (!toTrash && pending.size() < keys.size()) requireGone(session, box, keys, trash);
+        // An earlier attempt whose answer was lost has already done the rest.
+        if (pending.isEmpty()) return;
         JsonArray body = new JsonArray();
-        for (String key : keys) body.add(key);
-        requireInTrash(session, box, keys, !toTrash);
+        for (String key : pending) body.add(key);
         session.write("POST", toTrash ? "api/MoveTrash" : "api/Delete", body);
-        requireInTrash(session, box, keys, toTrash);
+        int left = WebFolder.DELETED.find(session, box, pending).rows.size();
+        if (left != (toTrash ? pending.size() : 0)) throw new SessionException(Reason.UNAVAILABLE);
+    }
+
+    /** Messages missing from the trash count as deleted only if the whole trash was read and they are in no other folder. */
+    private static void requireGone(WebSession session, String box, List<String> keys, WebFolder.Lookup trash) throws Exception {
+        List<String> missing = new ArrayList<>(keys);
+        missing.removeAll(trash.rows.keySet());
+        if (!trash.whole || !WebFolder.RECEIVED.find(session, box, missing).rows.isEmpty() ||
+            !WebFolder.SENT.find(session, box, missing).rows.isEmpty()) throw new SessionException(Reason.UNAVAILABLE);
     }
 
     /** The web only toggles importance, so the current value must decide whether to write. */
@@ -51,11 +67,5 @@ final class MessageActions {
         JsonObject row = folder.find(session, box, key);
         if (row == null) throw new SessionException(Reason.UNAVAILABLE);
         return MessageMapper.flag(row, flag);
-    }
-
-    private static void requireInTrash(WebSession session, String box, List<String> keys, boolean expected) throws Exception {
-        for (String key : keys) {
-            if ((WebFolder.DELETED.find(session, box, key) != null) != expected) throw new SessionException(Reason.UNAVAILABLE);
-        }
     }
 }

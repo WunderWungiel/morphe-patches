@@ -22,7 +22,10 @@ public final class PortalLogin {
     private PortalLogin() { }
 
     public enum Outcome {
-        SUCCESS(false), UNAVAILABLE(false), REJECTED(true), VERIFICATION_REQUIRED(true),
+        SUCCESS(false), UNAVAILABLE(false),
+        /** The login form came back without naming the password as the reason. */
+        RETURNED(false),
+        REJECTED(true), VERIFICATION_REQUIRED(true),
         CONSENT_REQUIRED(true), PASSWORD_CHANGE_REQUIRED(true), UNKNOWN_STEP(true);
 
         /** The stored password must not be sent again until the owner acts. */
@@ -106,7 +109,7 @@ public final class PortalLogin {
 
     /** Classifies the answer to the credentials POST. Anything unfamiliar is left to the owner. */
     public static Outcome classify(int status, URI redirect, String html) {
-        if (status >= 500) return Outcome.UNAVAILABLE;
+        if (status >= 400) return Outcome.UNAVAILABLE;
         if (status >= 300 && status < 400) {
             if (redirect == null || redirect.getPath() == null || !"https".equals(redirect.getScheme()) ||
                 !"eduvulcan.pl".equals(redirect.getHost()) || redirect.getPort() != -1) return Outcome.UNKNOWN_STEP;
@@ -121,6 +124,19 @@ public final class PortalLogin {
         if (doc.selectFirst("form#formTwoFactor, form[action*=weryfikacja]") != null) return Outcome.VERIFICATION_REQUIRED;
         if (doc.selectFirst("form#formConsents, form[action*=/konto/zgody]") != null) return Outcome.CONSENT_REQUIRED;
         if (doc.selectFirst("form#formChangePassword, form[action*=zmianaHasla]") != null) return Outcome.PASSWORD_CHANGE_REQUIRED;
-        return doc.selectFirst("input[name=Password]") != null ? Outcome.REJECTED : Outcome.UNKNOWN_STEP;
+        if (doc.selectFirst("input[name=Password]") == null) return Outcome.UNKNOWN_STEP;
+        return passwordError(doc) ? Outcome.REJECTED : Outcome.RETURNED;
+    }
+
+    /**
+     * The form also comes back after a refused proof of work or an expired token. A REJECTED login is deleted, so the
+     * page must show an error about the password. Its exact wording was never captured.
+     */
+    private static boolean passwordError(Document doc) {
+        for (Element error : doc.select(".message-snackbar-error, .message-error, .field-validation-error, .validation-summary-errors")) {
+            boolean hidden = error.attr("style").replace(" ", "").toLowerCase(Locale.ROOT).contains("display:none");
+            if (!hidden && error.text().toLowerCase(Locale.ROOT).contains("hasł")) return true;
+        }
+        return false;
     }
 }

@@ -78,10 +78,12 @@ internal class FakePortal : WebSession.Transport {
         val entries = mutableMapOf<String, String>()
         override fun load(key: String) = entries[key]
         override fun save(key: String, value: String) { entries[key] = value }
+        override fun remove(key: String) { entries.remove(key) }
     }
 
     companion object {
         const val LOGIN = """<form><input name="UserName"><input name="Password"><input name="__RequestVerificationToken" value="t"></form>"""
+        const val REJECTED = LOGIN + """<div id="message-overlay"><div class="message-snackbar-error"><span class="message-snackbar-content">Zła nazwa użytkownika lub hasło.</span></div></div>"""
         const val APP = "<script>var VParam = { antiForgeryToken: 'test-token', appGuid: 'test-guid' };</script>"
         private fun ticket(id: Int) = """<form name="hiddenform" method="post" action="https://wiadomosci.eduvulcan.pl/city/App">
             <input type="hidden" name="wa" value="wsignin1.0"><input type="hidden" name="wresult" value="ticket-$id"><input type="hidden" name="wctx" value="c"></form>"""

@@ -14,9 +14,16 @@ public final class SessionException extends Exception {
     }
 
     public final Reason reason;
+    /** For a write: the portal certainly did not process it, so it may be sent again. */
+    public final boolean unprocessed;
 
     public SessionException(Reason reason) {
+        this(reason, false);
+    }
+
+    SessionException(Reason reason, boolean unprocessed) {
         super(reason.name());
         this.reason = reason;
+        this.unprocessed = unprocessed;
     }
 }

@@ -55,7 +55,14 @@ class PortalLoginTest {
             assertEquals(Outcome.UNKNOWN_STEP, redirect(target))
         }
         assertEquals(Outcome.UNKNOWN_STEP, PortalLogin.classify(302, null, ""))
-        assertEquals(Outcome.REJECTED, PortalLogin.classify(200, null, page))
+        assertEquals(Outcome.REJECTED, PortalLogin.classify(200, null, FakePortal.REJECTED))
+        assertEquals(Outcome.REJECTED, PortalLogin.classify(200, null, page + "<span class='field-validation-error'>Niepoprawne hasło</span>"))
+        // A refused captcha or an expired form says nothing about the password.
+        for (other in listOf("", "<div class='message-snackbar-error'>Nieprawidłowy kod captcha</div>",
+            "<div class='message-error' style='display: none'>Podaj hasło</div>", "<div class='message-error'></div>")) {
+            assertEquals(Outcome.RETURNED, PortalLogin.classify(200, null, page + other), other)
+        }
+        for (status in listOf(400, 403, 408, 429)) assertEquals(Outcome.UNAVAILABLE, PortalLogin.classify(status, null, FakePortal.REJECTED))
         assertEquals(Outcome.VERIFICATION_REQUIRED, PortalLogin.classify(200, null, "<form id='formTwoFactor'></form>"))
         assertEquals(Outcome.CONSENT_REQUIRED, PortalLogin.classify(200, null, "<form id='formConsents'></form>"))
         assertEquals(Outcome.PASSWORD_CHANGE_REQUIRED, PortalLogin.classify(200, null, "<form id='formChangePassword'></form>"))
@@ -65,7 +72,7 @@ class PortalLoginTest {
 
     @Test
     fun `only outages may be retried without the owner`() {
-        assertEquals(setOf(Outcome.SUCCESS, Outcome.UNAVAILABLE), Outcome.entries.filterNot { it.needsOwner }.toSet())
+        assertEquals(setOf(Outcome.SUCCESS, Outcome.UNAVAILABLE, Outcome.RETURNED), Outcome.entries.filterNot { it.needsOwner }.toSet())
     }
 
     @Test
@@ -82,6 +89,17 @@ class PortalLoginTest {
             assertFailsWith<GeneralSecurityException> { SecretBox.open(key, changed) }
         }
         assertFailsWith<GeneralSecurityException> { SecretBox.open(key, ByteArray(5)) }
+    }
+
+    @Test
+    fun `only a secret that can never be read again counts as unreadable`() {
+        val keys = KeyGenerator.getInstance("AES").apply { init(256) }
+        val sealed = SecretBox.seal(keys.generateKey(), "x")
+        for (broken in listOf(sealed, ByteArray(5))) {
+            assertTrue(SecretBox.unreadable(assertFailsWith<GeneralSecurityException> { SecretBox.open(keys.generateKey(), broken) }))
+        }
+        assertFalse(SecretBox.unreadable(java.security.KeyStoreException("busy")))
+        assertFalse(SecretBox.unreadable(java.security.ProviderException("busy")))
     }
 
     private val page = """<form id="form1" method="post"><input name="UserName"><input name="Password" type="password">

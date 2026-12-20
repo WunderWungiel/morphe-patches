@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.LongSupplier;
 
 /**
  * One account's session at the Messages site. It reuses saved cookies and, once they have expired, logs in again with
@@ -22,6 +23,9 @@ import java.util.Map;
 public final class WebSession {
     private static final int MAX_HOPS = 10;
     private static final long BUSY_WAIT_MS = 2000;
+    /** The pause after a failed login, which doubles with every further failure. */
+    private static final long LOGIN_PAUSE_MS = 30_000;
+    private static final long MAX_LOGIN_PAUSE_MS = 900_000;
 
     public interface Transport {
         /** Sends exactly one request without following redirects. */
@@ -39,6 +43,13 @@ public final class WebSession {
 
     public interface Sleeper {
         void sleep(long ms) throws InterruptedException;
+    }
+
+    /** The connection was never made, so the portal cannot have seen the request. */
+    public static final class NotSentException extends IOException {
+        public NotSentException(IOException cause) {
+            super(cause);
+        }
     }
 
     public static final class Response {
@@ -78,12 +89,22 @@ public final class WebSession {
     private final CookieJar jar;
     private final String userAgent;
     private final Sleeper sleeper;
+    private final LongSupplier clock;
     private int generation;
+    private int failedLogins;
+    private long nextLogin;
     /** Anti-forgery token and application GUID of the current generation, which every write must carry. */
     private String[] verification;
     private volatile boolean closed;
 
     public WebSession(PortalSite site, String mailbox, Transport transport, Login login, CookieJar jar, String userAgent, Sleeper sleeper) {
+        this(site, mailbox, transport, login, jar, userAgent, sleeper, () -> System.nanoTime() / 1_000_000);
+    }
+
+    /** @param clock milliseconds that only ever grow */
+    public WebSession(PortalSite site, String mailbox, Transport transport, Login login, CookieJar jar, String userAgent, Sleeper sleeper,
+        LongSupplier clock) {
+        this.clock = clock;
         this.site = site;
         this.mailbox = mailbox;
         this.transport = transport;
@@ -118,26 +139,37 @@ public final class WebSession {
 
     /**
      * One write. It is repeated once after a renewal only when the portal answered with a redirect, 401 or 403, which
-     * means that nothing was processed. A lost answer is never repeated, because the change may have been made.
+     * means that nothing was processed. A lost answer is never repeated, because the change may have been made. The
+     * exception tells both cases apart.
      * @return the parsed answer, or null when it had no JSON body
      */
     public JsonElement write(String method, String path, JsonElement body) throws Exception {
+        boolean uncertain = false;
         try {
             int used = open(0);
+            uncertain = true;
             Response response = apiWrite(method, path, body);
             if (refused(response)) {
+                uncertain = false;
                 open(used);
+                uncertain = true;
                 response = apiWrite(method, path, body);
             }
-            if (response.status != 200 && response.status != 204) throw new SessionException(Reason.UNAVAILABLE);
+            if (response.status != 200 && response.status != 204) {
+                // A timeout or a conflict can concern a request that was processed after all.
+                uncertain = !refused(response) && (response.status < 400 || response.status >= 500 || response.status == 408 || response.status == 409);
+                throw new SessionException(Reason.UNAVAILABLE);
+            }
             checkOpen();
             return response.status == 200 && isJson(response) && !response.body.trim().isEmpty() ? JsonParser.parseString(response.body) : null;
         } catch (JsonParseException ex) {
             // The portal did answer, so the change may have been made.
             throw new SessionException(Reason.UNAVAILABLE);
         } catch (IOException ex) {
-            checkOpen();
-            throw new SessionException(Reason.UNAVAILABLE);
+            boolean unprocessed = !uncertain || ex instanceof NotSentException;
+            throw new SessionException(closed ? Reason.CLOSED : Reason.UNAVAILABLE, unprocessed);
+        } catch (SessionException ex) {
+            throw uncertain ? ex : new SessionException(ex.reason, true);
         }
     }
 
@@ -147,6 +179,10 @@ public final class WebSession {
         if (generation > stale) return generation;
         // The app repeats a failed request about once a second, so a hopeless one must not reach the portal.
         if (jar.isEmpty() && login.load() == null) throw new SessionException(Reason.LOGIN_NEEDED);
+        // Requests that waited for a failed login must not each send the password again.
+        if (failedLogins > 0 && clock.getAsLong() < nextLogin) {
+            throw new SessionException(login.load() == null ? Reason.LOGIN_NEEDED : Reason.UNAVAILABLE);
+        }
         Page page = follow();
         if (site.loginPage(page.response.body)) {
             try {
@@ -220,7 +256,16 @@ public final class WebSession {
         String solved = captcha ? PortalLogin.solve(form.challenge, form.difficulty, form.rounds) : "";
         checkOpen();
         login.beforeAttempt();
-        Response answer = send(PortalLogin.LOGIN, PortalLogin.body(saved[0], saved[1], solved, form.token), null);
+        failedLogins++;
+        nextLogin = clock.getAsLong() + Math.min(MAX_LOGIN_PAUSE_MS, LOGIN_PAUSE_MS << Math.min(failedLogins - 1, 10));
+        Response answer;
+        try {
+            answer = send(PortalLogin.LOGIN, PortalLogin.body(saved[0], saved[1], solved, form.token), null);
+        } catch (IOException ex) {
+            checkOpen();
+            login.afterAttempt(PortalLogin.Outcome.UNAVAILABLE);
+            throw ex;
+        }
         checkOpen();
         URI target = answer.location == null ? null : PortalLogin.LOGIN.resolve(answer.location);
         PortalLogin.Outcome outcome = PortalLogin.classify(answer.status, target, answer.body);
@@ -228,6 +273,7 @@ public final class WebSession {
         if (outcome != PortalLogin.Outcome.SUCCESS) {
             throw new SessionException(outcome.needsOwner ? Reason.LOGIN_NEEDED : Reason.UNAVAILABLE);
         }
+        failedLogins = 0;
     }
 
     private Response api(String path) throws Exception {

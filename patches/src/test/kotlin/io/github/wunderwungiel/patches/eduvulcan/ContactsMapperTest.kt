@@ -23,10 +23,17 @@ class ContactsMapperTest {
     }
 
     @Test
-    fun `reject missing and conflicting mailbox identities`() {
+    fun `one odd row never hides the other contacts`() {
+        for (odd in listOf("""{"nazwa":"B"}""", """{"nazwa":"B","skrzynkaGlobalKey":""}""", """{"skrzynkaGlobalKey":"b"}""",
+            """{"nazwa":"B","skrzynkaGlobalKey":"a"}""", "null")) {
+            val contacts = employees(rows("""[{"nazwa":"A","skrzynkaGlobalKey":"a"},$odd]"""))
+            assertEquals(listOf("A"), contacts.map { it.asJsonObject["Name"].asString }, odd)
+        }
+        // Someone who is both employee and guardian stays an employee.
+        val both = rows("""[{"nazwa":"A","skrzynkaGlobalKey":"a"}]""")
+        assertEquals("P", ContactsMapper.map(both, JsonArray(), both).single().asJsonObject["Group"].asString)
+        // Nothing usable at all means a changed portal, not an empty address book.
         assertFails { employees(rows("""[{"nazwa":"A"}]""")) }
-        assertFails { employees(rows("""[{"nazwa":"A","skrzynkaGlobalKey":""}]""")) }
-        assertFails { employees(rows("""[{"nazwa":"A","skrzynkaGlobalKey":"a"},{"nazwa":"B","skrzynkaGlobalKey":"a"}]""")) }
         assertEquals(1, employees(rows("""[{"nazwa":"A","skrzynkaGlobalKey":"a"},{"nazwa":"A","skrzynkaGlobalKey":"a"}]""")).size())
     }
 }

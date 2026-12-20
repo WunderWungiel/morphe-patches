@@ -27,23 +27,29 @@ public final class MessageSender {
     }
 
     public JsonObject send(JsonObject message) throws Exception {
+        long started = reconciliation.now();
         synchronized (reconciliation) {
             checkIdentity();
             JsonObject payload = payload(message);
             String globalKey = MessageMapper.text(payload, "globalKey");
             String fingerprint = reconciliation.fingerprint(binding, payload);
             SendReconciliation.Attempt attempt = reconciliation.previous(fingerprint, globalKey);
-            if (attempt != null) return reconcile(attempt, payload);
+            if (attempt != null) return reconcile(attempt, payload, started);
             authorize(payload);
+            JsonArray before = WebFolder.SENT.page(session, binding.box, 0, WebFolder.PAGE);
             checkIdentity();
-            attempt = reconciliation.start(fingerprint, globalKey);
+            attempt = reconciliation.start(fingerprint, globalKey, before.size() == 0 ? 0 : id(before.get(0)));
             try {
                 session.write("POST", payload.has("odpowiedziana") ? "api/WiadomoscOdpowiedzPrzekaz" : "api/WiadomoscNowa", payload);
             } catch (Exception ex) {
+                if (ex instanceof SessionException && ((SessionException) ex).unprocessed) {
+                    reconciliation.abandon(attempt);
+                    throw ex;
+                }
                 // The server might have committed the message. Only a read can establish that outcome.
                 checkIdentity();
             }
-            return reconcile(attempt, payload);
+            return reconcile(attempt, payload, started);
         }
     }
 
@@ -105,37 +111,42 @@ public final class MessageSender {
         return context;
     }
 
-    private JsonObject reconcile(SendReconciliation.Attempt attempt, JsonObject payload) throws Exception {
-        JsonObject row = sent(attempt.globalKey, MessageMapper.text(payload, "tytul"));
+    private JsonObject reconcile(SendReconciliation.Attempt attempt, JsonObject payload, long started) throws Exception {
+        JsonObject row = sent(attempt, MessageMapper.text(payload, "tytul"));
         if (row == null) throw new SessionException(Reason.UNAVAILABLE);
         JsonObject result = answer(row, payload);
-        reconciliation.confirmed(attempt);
+        reconciliation.confirmed(attempt, started);
         return result;
     }
 
     /** The Sent list exposes mailbox-row keys. Its reply context exposes the underlying message key. */
-    private JsonObject sent(String globalKey, String subject) throws Exception {
-        JsonObject found = null;
+    private JsonObject sent(SendReconciliation.Attempt attempt, String subject) throws Exception {
         long cursor = 0;
         for (int page = 0; page < WebFolder.MAX_PAGES; page++) {
             JsonArray rows = WebFolder.SENT.page(session, binding.box, cursor, WebFolder.PAGE);
             for (JsonElement item : rows) {
                 JsonObject row = item.getAsJsonObject();
-                if (row.get("id").getAsLong() == cursor || !subject.equals(MessageMapper.text(row, "temat"))) continue;
+                if (id(row) <= attempt.after) return null;
+                if (id(row) == cursor || !subject.equals(MessageMapper.text(row, "temat"))) continue;
                 String key = MessageMapper.text(row, "apiGlobalKey");
-                if (!globalKey.equals(key)) {
+                if (!attempt.globalKey.equals(key)) {
+                    // A withdrawn message has no reply context.
+                    if (MessageMapper.flag(row, "wycofana")) continue;
                     JsonObject context = context(row);
-                    if (!binding.box.equals(MessageMapper.text(context, "nadawcaSkrzynkaGlobalKey")) || !globalKey.equals(MessageMapper.text(context, "apiGlobalKey"))) continue;
+                    if (!binding.box.equals(MessageMapper.text(context, "nadawcaSkrzynkaGlobalKey")) || !attempt.globalKey.equals(MessageMapper.text(context, "apiGlobalKey"))) continue;
                 }
-                if (found != null) throw new SessionException(Reason.UNAVAILABLE);
-                found = row;
+                return row;
             }
             if (rows.size() < WebFolder.PAGE) break;
-            long next = rows.get(rows.size() - 1).getAsJsonObject().get("id").getAsLong();
+            long next = id(rows.get(rows.size() - 1));
             if (next <= 0 || next == cursor) throw new SessionException(Reason.UNAVAILABLE);
             cursor = next;
         }
-        return found;
+        return null;
+    }
+
+    private static long id(JsonElement row) {
+        return row.getAsJsonObject().get("id").getAsLong();
     }
 
     private JsonObject answer(JsonObject row, JsonObject payload) throws Exception {
