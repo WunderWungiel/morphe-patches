@@ -19,6 +19,7 @@ SECTIONS {
     .domain               0x0cf4d78 : { *(.domain) }
     .accountReload        0x0cf4e10 : { *(.accountReload) }
     .monthListPhysics     0x0d673b8 : { *(.monthListPhysics) }
+    .gradesTabsRet        0x0d76348 : { *(.gradesTabsRet) }
     .monthERet            0x0dc85c0 : { *(.monthERet) }
     .monthEWrap           0x0dc85d8 : { *(.monthEWrap) }
     .monthPRet            0x0dc85f8 : { *(.monthPRet) }
@@ -40,10 +41,16 @@ SECTIONS {
     .yearPortERet         0x0dd7d64 : { *(.yearPortERet) }
     .yearPortEWrap        0x0dd7d80 : { *(.yearPortEWrap) }
     .yearPortPopPhysics   0x0dd7dc4 : { *(.yearPortPopPhysics) }
+    .diagnosticPhysics    0x0e19acc : { *(.diagnosticPhysics) }
+    .gradesListCall       0x0e1d8c0 : { *(.gradesListCall) }
+    .gradesListRet        0x0e1d8c4 : { *(.gradesListRet) }
     .empty                0x0e41b14 : { *(.empty) }
     .fallback             0x0e41ba4 : { *(.fallback) }
     .allocation           0x0e41c14 : { *(.allocation) }
     .populated            0x0e41c40 : { *(.populated) }
+    .nlistRet         0x0e44864 : { *(.nlistRet) }
+    .ntabEmpty        0x0e44b58 : { *(.ntabEmpty) }
+    .ntabRet          0x0e44b94 : { *(.ntabRet) }
     .callback             0x0e46448 : { *(.callback) }
     .invoke               0x0e464d0 : { *(.invoke) }
     .weekreturn           0x0f5f5d0 : { *(.weekreturn) }
@@ -109,3 +116,14 @@ domainContinue = 0xcf4d7c;
 accountDone = 0xcf4e24;
 monthReload = 0xdc74b8;
 announcementsReload = 0xcf4e34;
+getData = 0xd7291c;
+getSummaryGrades = 0xd71ca0;
+getDiagnosticGrades = 0xd70348;
+getGradesList = 0xe1c7e0;
+getNotes = 0xb88b44;
+arrayWriteBarrier = 0x129d674;
+gradesTabsContinue = 0xd7634c;
+notesTabsContinue = 0xe44868;
+gradesListContinue = 0xe1d8c8;
+notesTabLeave = 0xe44b98;
+diagnosticPhysicsContinue = 0xe19ad0;

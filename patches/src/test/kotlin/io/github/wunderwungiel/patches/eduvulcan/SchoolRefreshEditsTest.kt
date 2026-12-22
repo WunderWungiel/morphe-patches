@@ -46,6 +46,13 @@ class SchoolRefreshEditsTest {
         0xdd7d64 to "e10300aa",
         0xdd7d80 to "ef031daa",
         0xdd7dc4 to "a0835ff8",
+        0xd76348 to "e20300aa",
+        0xe19acc to "61df4091",
+        0xe1d8c0 to "75f3eb97",
+        0xe1d8c4 to "a0831ef8",
+        0xe44864 to "410080d2",
+        0xe44b58 to "e00301aa",
+        0xe44b94 to "a0835ff8",
         0xf5f5d0 to "e00316aa",
         0xf5f618 to "61000054",
         0xf5f624 to "e00316aa",
@@ -86,6 +93,7 @@ class SchoolRefreshEditsTest {
         val expected = setOf(
             0xc0fc50, 0xc106b0, 0xc113f4, 0xdcf65c, 0xdd0638, 0xdd193c,
             0xdc85c0, 0xdc85f8, 0xbc6bc0, 0xdd6ea8, 0xdd7248, 0xdd7d64, 0xc37c28,
+            0xd76348, 0xe1d8c4, 0xe44864, 0xe44b94,
         )
         for (base in listOf(0x100000000L, 0x7f830ea000L)) {
             val targets = mutableSetOf<Int>()
@@ -122,7 +130,9 @@ class SchoolRefreshEditsTest {
             val word = payload.word(offset)
             if (word ushr 26 == 5) payloadAt + offset + ((word shl 6) shr 4) else null
         }
-        assertEquals(listOf(0xcf4e14, 0xcf4e24), targets)
+        assertTrue(0xcf4e14 in targets)
+        assertTrue(0xcf4e24 in targets)
+        assertTrue(targets.all { it == 0xcf4e14 || it == 0xcf4e24 || it - payloadAt in payload.indices })
         val stale = dispatch - 4
         val guards = (start until stale step 4).mapNotNull { offset ->
             val word = payload.word(offset)
@@ -132,13 +142,18 @@ class SchoolRefreshEditsTest {
                 else -> null
             }
         }
-        // Account and state differ, controller is sentinel/null, or closed bit is set.
-        assertEquals(listOf(1, 1, 0, 0, 2), guards)
-        val reloads = (dispatch until dispatch + 52 step 4).mapNotNull { offset ->
+        // Account, state, controller and Grades semester guards.
+        assertEquals(listOf(1, 1, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1), guards)
+        val reloads = mutableListOf<Int>()
+        for (offset in dispatch until payload.size step 4) {
             val word = payload.word(offset)
-            if (word ushr 26 == 5) payloadAt + offset + ((word shl 6) shr 4) else null
+            if (word ushr 26 != 5) continue
+            val target = payloadAt + offset + ((word shl 6) shr 4)
+            if (target in payloadAt until payloadAt + payload.size) continue
+            reloads += target
+            if (target == 0xb88b44) break
         }
-        assertEquals(listOf(0xf5f5e8, 0xf5f584, 0xdc74b8, 0xcf4e34), reloads)
+        assertEquals(listOf(0xf5f5e8, 0xf5f584, 0xdc74b8, 0xcf4e34, 0xcf4e34, 0xd7291c, 0xd71ca0, 0xd70348, 0xe1c7e0, 0xb88b44), reloads)
     }
 
     @Test
@@ -158,6 +173,56 @@ class SchoolRefreshEditsTest {
         }
         for (pc in listOf(0xcf4e0c, 0xcf4e20)) {
             assertEquals(0x12882e4, pc + ((patched.word(pc) shl 6) shr 4))
+        }
+    }
+
+    @Test
+    fun `grades and notes hooks resume at the original continuations and reach the linked helpers`() {
+        val newHooks = mapOf(
+            0xd76348 to "e20300aa",
+            0xe19acc to "61df4091",
+            0xe1d8c0 to "75f3eb97",
+            0xe1d8c4 to "a0831ef8",
+            0xe44864 to "410080d2",
+            0xe44b58 to "e00301aa",
+            0xe44b94 to "a0835ff8",
+        )
+        for ((pc, original) in newHooks) {
+            val edit = hook(pc)
+            assertEquals(4, edit.bytes.size, edit.name)
+            assertContentEquals(hex(original), edit.before, edit.name)
+            val branch = edit.bytes.word(0)
+            assertEquals(5, branch ushr 26, edit.name)
+            assertTrue(pc + ((branch shl 6) shr 4) in payloadAt until payloadAt + payload.size, edit.name)
+        }
+        fun branchTargets(): List<Int> = (payload.indices step 4).mapNotNull { offset ->
+            val word = payload.word(offset)
+            if (word ushr 26 == 5) payloadAt + offset + ((word shl 6) shr 4) else null
+        }
+        val targets = branchTargets().toSet()
+        for (continuation in listOf(0xd7634c, 0xe44868, 0xe1d8c8, 0xe44b98, 0xe19ad0)) {
+            assertTrue(continuation in targets, "missing continuation ${continuation.toString(16)}")
+        }
+        for (helper in listOf(0xb63c04, 0x91a694, 0x129d674, 0xd7291c, 0xd71ca0, 0xd70348, 0xe1c7e0, 0xb88b44)) {
+            assertTrue(helper in targets, "missing helper ${helper.toString(16)}")
+        }
+    }
+
+    @Test
+    fun `grades and notes anchors reject one byte mutations without partial edits`() {
+        for (pc in listOf(0xd76348, 0xe19acc, 0xe1d8c0, 0xe1d8c4, 0xe44864, 0xe44b58, 0xe44b94)) {
+            val edit = hook(pc)
+            val anchor = edit.pattern.bytes
+            assertFailsWith<app.morphe.patcher.patch.PatchException> { edit.pattern.find(anchor + anchor, edit.name) }
+            val changed = anchor.copyOf(maxOf(anchor.size, edit.offset + edit.before.size))
+            changed[edit.offset] = changed[edit.offset].inc()
+            val build = EduVulcanBuild.refreshBuilds(emptyList()).first().copy(
+                originalSha256 = io.github.wunderwungiel.patches.shared.native.NativePatcher.sha256(changed),
+                edits = listOf(edit),
+            )
+            assertFailsWith<app.morphe.patcher.patch.PatchException> {
+                io.github.wunderwungiel.patches.shared.native.NativePatcher.apply(changed, listOf(build))
+            }
         }
     }
 }

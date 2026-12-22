@@ -14,10 +14,10 @@ RX `p_filesz`, `p_memsz` and `.text` `sh_size` share the size below in every pat
 | Premium | `0xb3e3a0` | `b88c0dc720942a5fd024831bb2a700eb9b2a3fbb11267e1adc2adb6b326e24c1` |
 | Web portal | `0xb3e3c4` | `7e45e51bdf5b5767b928db4a2a8aa9e22197004faf5ca8fca04005de547be8ae` |
 | Premium + web portal | `0xb3e3c4` | `6e108a734c0a783782488a840aca70ef504c4a1a86d5a8d1cbbb89f5ba77f26f` |
-| Refresh | `0xb3f0c0` | `247c2276bd8d82b562007befc9b70638d3ad417e904bf8ccdc365a83ce43e6b9` |
-| Premium + refresh | `0xb3f0c0` | `8ee4454cbbba7cbb7e242f177b0fa94340e5cba1867ae94f728de732ae973764` |
-| Web portal + refresh | `0xb3f0c0` | `1a0f8be6fd459e2b0a6d97514942e6546c6194fd1015919c15f2c29f610b33ee` |
-| All three | `0xb3f0c0` | `1dd0f2f3048acb147908faacc3a7fd73ddd45b4a41ae3a5f3e9509402a90b5a3` |
+| Refresh | `0xb3f8a8` | `16cdb7eb12cbe8d8dbb5fd38c520b733c44bebd9f4dfe3c62d71796c427987f6` |
+| Premium + refresh | `0xb3f8a8` | `81839008edc2b5d1c735dd3a3e0f6812226ecc4090ae05f79614c4dfb92b584f` |
+| Web portal + refresh | `0xb3f8a8` | `b428745f5514e9819ae1a52bfed0f4222f0703117bb60e0158c6062e4b53956b` |
+| All three | `0xb3f8a8` | `b82042e3b7b902ac29cad12bbb3536cdbdedbaaf2856861b6c06310a72e60f15` |
 
 ## Patches
 
@@ -25,7 +25,7 @@ All three are independent and selected by default.
 
 - **Unlock premium** changes local entitlement checks and removes purchase prompts.
 - **Load messages from the web portal** requires a saved portal login to use Messages without a subscription.
-- **Add pull-to-refresh** uses Flutter’s `RefreshIndicator` to refresh Messages, the regular Attendance week/month/year layouts and School announcements through the app’s existing synchronization paths.
+- **Add pull-to-refresh** uses Flutter’s `RefreshIndicator` to refresh Messages, the regular Attendance week/month/year layouts, School announcements, Grades and Praises/remarks through the app’s existing synchronization paths.
 
 ## Messages through the web portal
 - **Bridge.** Dart sends HTTP through Cronet classes in the app's DEX. `BridgeEdits` wraps the engine returned by `CronetEngine$Builder.build()`, so `MessagesEngine` answers Messages requests in Java and passes every other request on, also in background engines without an Activity.
@@ -89,7 +89,7 @@ Addresses are for the original `libapp.so` above, where file offsets equal virtu
 | `Messages refresh populated` | `0xe41c40` | Sets the populated list physics and keeps the original constructor and Expanded layout |
 | `Shared refresh callback` | `0xe46448` | Recognize our closure markers and preserve Timeline’s throttler for ordinary callbacks |
 | `Shared refresh invoke` | `0xe464d0` | Dispatch lookup, Messages reload or a school pull through the mapped call site |
-| Pull-to-refresh payload | `0x129e3c4–0x129f0c0` | 3,324 bytes. Keep the preceding 36 bytes for the web portal selector |
+| Pull-to-refresh payload | `0x129e3c4–0x129f858` | 5,348 bytes. Keep the preceding 36 bytes for the web portal selector |
 
 | `SchoolRefreshEdits` | Hook sites | Effect |
 | --- | --- | --- |
@@ -100,6 +100,11 @@ Addresses are for the original `libapp.so` above, where file offsets equal virtu
 | Year landscape | `0xdd6ea8`, `0xdd7248` | Wrap either the short CustomScrollView or full SingleChildScrollView |
 | School announcements | `0xc37c24`, `0xc37c28`, `0xc37c3c` | Build the indicator before Screen and pass it as the body. Preserve the existing provider and cubit |
 | Account sync | `0xcf4d78`, `0xcf4e10` | Resolve the captured cubit's domain, then validate the pull before dispatching its local reload |
+| Grades tabs | `0xd76348` | Wrap each actual `TabBarView` child in a `RefreshIndicator`; keep unavailable diagnostic tabs absent and preserve the original closure context and `NestedScrollView` continuation |
+| Grades list | `0xe1d8c0`, `0xe1d8c4` | Wrap the subject `ListView` before allocating `Screen`; resume the original Screen construction with the wrapped body |
+| Grades diagnostic physics | `0xe19acc` | Give the diagnostic populated `SingleChildScrollView` always-scrollable physics |
+| Notes tabs | `0xe44864` | Wrap both `_NotesTabContent` children in `RefreshIndicator`; preserve the `DefaultTabController`, `Column` and category order |
+| Notes empty and populated tabs | `0xe44b58`, `0xe44b94` | Make an empty category a viewport-sized vertical scrollable and give the populated `ListView` always-scrollable physics |
 | Week and Year returns | `0xf5f5d0`, `0xf5f618`, `0xf5f624` | Return the Future only to the manual caller at `0xcf4e18`. Preserve the non-HebeCE null return |
 
 - **Dart constants.** `x22` holds null, true is `x22+0x20` and false is `x22+0x30`.
@@ -113,7 +118,9 @@ Messages uses true as its callback marker. Portrait Week uses false and reads it
 
 A school pull snapshots the cubit, state and selected account in a fresh Dart Context (class 30). It reuses `SchoolAnnouncementCubit.forceRefresh` at `0xcf4d30`. All four cubits inherit the same domain lookup. The method constructs a single-domain list and forced options, then awaits `DataSynchronizationComponent.synchronize` at `0xcf4e0c`. This can update other datasets in the selected account. Passing no domains would enumerate all synchronizable domains.
 
-Before the second await, discard the reload if the account or state changed or the controller is unavailable or closed. Dispatch by build-specific class ID to Year (4546), Week (4547), Month (4550) or announcements (4492). The original announcements receiver bypasses the snapshot checks. Week keeps its stock `synchronize: false` event path. Its local `getAttendances` alone only queues WorkBus work. The original second await at `0xcf4e20` covers the local reload. The marked callback handles errors through the shared completion hook.
+Before the second await, discard the reload if the account or state changed or the controller is unavailable or closed. Dispatch by build-specific class ID to Year (4546), Week (4547), Month (4550), announcements (4492), Grades partial (4509), Grades summary (4508), Grades diagnostic (4512), Grades list (4510) or Notes (4498). The original announcements receiver bypasses the snapshot checks. Week keeps its stock `synchronize: false` event path. Its local `getAttendances` alone only queues WorkBus work. The original second await at `0xcf4e20` covers the local reload. The marked callback handles errors through the shared completion hook.
+
+Grades and Notes use the same account-scoped sync. Grades tabs first resolve the visible tab cubit, then `GradesCubit`, then snapshot the visible cubit, state, account, `GradesCubit` and selected `Period` in a five-slot Context. `validatePull` compares the visible state and also checks that the current `GradesCubit` period and the visible state period still match the snapshot period, rejecting a completion after a semester change. Grades reloads use the existing cubit paths (`getData`, `getSummaryGrades`, `getDiagnosticGrades`, `getGrades`) with their default period/subject state. Grades and Notes provider markers are the `TypeArguments` objects at `0x3bbe8`, `0x3bbf8`, `0x3e488`, `0x3c1e0` and `0x40d18`. Notes reload uses `getNotes` with the cubit's existing `markAsRead` value; category order and the tab controller are untouched. The diagnostic tab was absent on the baseline profile; its populated scrollable physics is hooked, while its empty and loading early returns remain non-scrollable and are an explicit coverage gap.
 
 ## Disassembly
 Blutter commit `fe935fd003462a8e124b99e0c5a5aef5a28de5fc` supports this snapshot. It reports one harmless analysis error near `0x8d3e98`. Search the generated assembly by address and inspect the object pool in `pp.txt`.
@@ -177,8 +184,8 @@ In Blutter after `app.LoadInfo()`, use `ReversePc::FindStackMap` at each relocat
 ## Validation
 
 - **Automated checks** cover hook bytes and branch destinations. Archive tests verify the original DEX hashes, all native patch orders, ELF sizes, unrelated bytes and rejection of modified inputs. These tests do not execute Dart.
-- **School wrappers.** ARM64 emulation at two image bases covered the 13 wrapper paths with simulated allocators, moved roots, reload dispatch and stale account, state and controller checks. This does not exercise a live Dart collector or network.
-- **Device coverage.** The earlier Week portrait prototype preserved the selected date and tab on straight and diagonal pulls on a Galaxy S25. Horizontal swipes still changed tabs and weeks. Repeat on the current payload. Month and Year were unavailable on that profile. All school layouts still need live sync, offline retry, navigation during sync, repeated pulls and empty-to-populated checks.
+- **School wrappers.** ARM64 emulation at two image bases covered the 13 wrapper paths with simulated allocators, moved roots, reload dispatch and stale account, state and controller checks. Grades tabs, Grades list, Notes tabs, Notes empty/populated content and diagnostic physics were also emulated with the same allocator model, including semester and state stale guards. This does not exercise a live Dart collector or network.
+- **Device coverage.** The earlier Week portrait prototype preserved the selected date and tab on straight and diagonal pulls on a Galaxy S25. Horizontal swipes still changed tabs and weeks. Repeat on the current payload. Month and Year were unavailable on that profile. All school layouts, Grades tabs (including semester change during a slow pull, tab swipes and subject expansion) and Notes (including an empty category, category selection and read behavior) still need live sync, offline retry, navigation during sync, repeated pulls and empty-to-populated checks on a device.
 - **Earlier checks** included Unicorn simulations at two image bases with moved references. Morphe Desktop 1.19.1 produced the expected native hashes for all seven selections. Only web portal builds included `webmsg/` and the Java helper.
 - **Galaxy S25** (API 37, Polish, no subscription) with the web portal and refresh, with and without Premium, showed the spinner settling in all folders on repeated pulls under 60 seconds apart. Overlapping swipes showed one spinner. Pagination, offline cache, reconnect, tab switches, backgrounding and memory pressure passed. Refresh alone preserved the locked screen.
 - **Earlier device checks** before runtime refactoring covered contacts, composer, attachments, read, star, trash, delete, withdrawal, account switching, rejected passwords, overnight renewal, reboot and the background widget.

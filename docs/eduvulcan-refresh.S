@@ -58,6 +58,24 @@ allocate:
     b allocated
 .section .populated,"ax"
     b wrapList
+.section .gradesTabsRet,"ax"
+gradesTabsRet:
+    b gradesTabsDispatch
+.section .nlistRet,"ax"
+notesTabsRet:
+    b notesTabsDispatch
+.section .gradesListCall,"ax"
+    b gradesListEntry
+.section .gradesListRet,"ax"
+gradesListRet:
+    b gradesListDispatch
+.section .ntabEmpty,"ax"
+    b notesEmptyEntry
+.section .ntabRet,"ax"
+notesTabRet:
+    b notesTabDispatch
+.section .diagnosticPhysics,"ax"
+    b diagnosticPhysics
 .section .week1,"ax"
     b week1Entry
 week1Scaffold:
@@ -223,6 +241,11 @@ callback:
     cmp w10, w11
     b.eq lookupWeek
     schoolMarkers directPull, lookup
+    marker 0x3b, 0xbe8, lookup
+    marker 0x3b, 0xbf8, lookup
+    marker 0x3e, 0x488, lookup
+    marker 0x3c, 0x1e0, lookup
+    marker 0x40, 0xd18, lookup
     ldr x0, [x26, #0x78]
     b timeline
 lookupMessages:
@@ -274,6 +297,9 @@ afterCallback:
     isContext x9
     b.ne snapshot
     ldur w10, [x9, #0xf]
+    marker 0x3b, 0xbe8, gradesAfter
+    marker 0x3b, 0xbf8, gradesAfter
+    marker 0x3e, 0x488, gradesAfter
     add x11, x22, #0x20
     cmp w10, w11
     b.eq messagesReturn
@@ -281,6 +307,8 @@ afterCallback:
     cmp w10, w11
     b.eq beginPull
     schoolMarkers beginPull, beginPull
+    marker 0x3c, 0x1e0, beginPull
+    marker 0x40, 0xd18, beginPull
 awaitResult:
     b awaitCallback
 messagesReturn:
@@ -317,6 +345,60 @@ snapshot:
     mov x4, x0
     b invoke
 
+gradesAfter:
+    ldur w12, [x9, #0x17]
+    cmp w12, w22
+    b.eq gradesAfterLookup
+    add x11, x27, #0x3b000
+    ldr w13, [x11, #0xc30]
+    cmp w12, w13
+    b.eq gradesGotCubit
+    ldr w13, [x11, #0xc20]
+    cmp w12, w13
+    b.eq gradesGotSnapshot
+    b awaitResult
+
+gradesAfterLookup:
+    stur w0, [x9, #0x1b]
+    add x11, x27, #0x3b000
+    ldr w12, [x11, #0xc30]
+    stur w12, [x9, #0x17]
+    ldur w1, [x9, #0x13]
+    add x1, x1, x28, lsl #32
+    ldr x11, [x11, #0xbd8]
+    stp x1, x11, [x15]
+    ldr x4, [x27, #0x1f8]
+    b invoke
+
+gradesGotCubit:
+    stur w0, [x9, #0x1f]
+    add x11, x27, #0x3b000
+    ldr w12, [x11, #0xc20]
+    stur w12, [x9, #0x17]
+    mov x1, #5
+    mov x4, x22
+    b invoke
+
+gradesGotSnapshot:
+    ldur w10, [x9, #0x1b]
+    stur w10, [x0, #0xf]
+    add x11, x10, x28, lsl #32
+    ldur w10, [x11, #0x13]
+    stur w10, [x0, #0x13]
+    selectedAccount
+    stur w11, [x0, #0x17]
+    ldur w10, [x9, #0x1f]
+    stur w10, [x0, #0x1b]
+    add x11, x10, x28, lsl #32
+    ldur w10, [x11, #0x13]
+    add x11, x10, x28, lsl #32
+    ldur w10, [x11, #0x7]
+    stur w10, [x0, #0x1f]
+    stur x22, [x29, #-0x10]
+    mov x1, x0
+    mov x4, x0
+    b invoke
+
 domainReceiver:
     ldur x1, [x29, #-0x10]
     isContext x1
@@ -349,6 +431,86 @@ validatePull:
     add x11, x11, x28, lsl #32
     ldur w12, [x11, #0x13]
     tbnz w12, #2, stale
+    ldur x10, [x1, #-1]
+    ubfx x10, x10, #12, #20
+    mov w12, #4509
+    cmp w10, w12
+    b.eq gradesGuard
+    mov w12, #4508
+    cmp w10, w12
+    b.eq gradesGuard
+    mov w12, #4512
+    cmp w10, w12
+    b.eq gradesGuard
+    b callStock
+gradesGuard:
+    ldur w10, [x9, #0x1b]
+    cmp w10, w22
+    b.eq stale
+    add x10, x10, x28, lsl #32
+    ldur w11, [x10, #0xf]
+    ldr x12, [x26, #0x90]
+    cmp w11, w12
+    b.eq stale
+    cmp w11, w22
+    b.eq stale
+    add x11, x11, x28, lsl #32
+    ldur w12, [x11, #0x13]
+    tbnz w12, #2, stale
+    ldur w11, [x10, #0x13]
+    cmp w11, w22
+    b.eq stale
+    add x11, x11, x28, lsl #32
+    ldur w12, [x11, #0x7]
+    cmp w12, w22
+    b.eq stale
+    add x12, x12, x28, lsl #32
+    ldur x13, [x12, #7]
+    ldur w14, [x9, #0x1f]
+    cmp w14, w22
+    b.eq stale
+    add x14, x14, x28, lsl #32
+    ldur x14, [x14, #7]
+    cmp x13, x14
+    b.ne stale
+    ldur w11, [x1, #0x13]
+    add x14, x11, x28, lsl #32
+    ldur x17, [x1, #-1]
+    ubfx x17, x17, #12, #20
+    mov w12, #4509
+    cmp w17, w12
+    b.eq partialPeriod
+    mov w12, #4512
+    cmp w17, w12
+    b.eq diagnosticPeriod
+    ldur w11, [x14, #0x13]
+    cmp w11, w22
+    b.eq stale
+    add x11, x11, x28, lsl #32
+    tbz w11, #0, 1f
+    ldur x11, [x11, #7]
+    b 2f
+1:  sbfx x11, x11, #1, #31
+2:  cmp x11, x13
+    b.ne stale
+    b callStock
+partialPeriod:
+    ldur w11, [x14, #0x1f]
+    cmp w11, w22
+    b.eq stale
+    add x11, x11, x28, lsl #32
+    ldur x11, [x11, #7]
+    cmp x11, x13
+    b.ne stale
+    b callStock
+diagnosticPeriod:
+    ldur w11, [x14, #0x17]
+    cmp w11, w22
+    b.eq stale
+    add x11, x11, x28, lsl #32
+    ldur x11, [x11, #7]
+    cmp x11, x13
+    b.ne stale
 callStock:
     b callReload
 stale:
@@ -357,17 +519,58 @@ stale:
 dispatchReload:
     ldur x9, [x1, #-1]
     ubfx x9, x9, #12, #20
-    mov x10, #4546
-    sub x9, x9, x10
-    cbnz x9, 1f
+    mov w10, #4546
+    cmp w9, w10
+    b.ne 1f
     b yearOnRefresh
-1:  cmp x9, #1
+1:  mov w10, #4547
+    cmp w9, w10
     b.ne 2f
     b weekOnRefresh
-2:  cmp x9, #4
+2:  mov w10, #4550
+    cmp w9, w10
     b.ne 3f
     b monthReload
-3:  b announcementsReload
+3:  mov w10, #4492
+    cmp w9, w10
+    b.ne 4f
+    b announcementsReload
+4:  mov w10, #4509
+    cmp w9, w10
+    b.ne 5f
+    b partialReload
+5:  mov w10, #4508
+    cmp w9, w10
+    b.ne 6f
+    b summaryReload
+6:  mov w10, #4512
+    cmp w9, w10
+    b.ne 7f
+    b diagnosticReload
+7:  mov w10, #4510
+    cmp w9, w10
+    b.ne 8f
+    b gradesListReload
+8:  mov w10, #4498
+    cmp w9, w10
+    b.ne 9f
+    b notesReload
+9:  b announcementsReload
+partialReload:
+    ldr x4, [x27, #0x348]
+    b getData
+summaryReload:
+    ldr x4, [x27, #0x348]
+    b getSummaryGrades
+diagnosticReload:
+    ldr x4, [x27, #0x348]
+    b getDiagnosticGrades
+gradesListReload:
+    ldr x4, [x27, #0x348]
+    b getGradesList
+notesReload:
+    ldr x4, [x27, #0x348]
+    b getNotes
 
 // Caller PCs are compared before any suspension. No other caller, even
 // one passing force=true, may enter the two-await path.
@@ -506,6 +709,11 @@ classify:
     cmp w10, w9
     b.eq 2f
     schoolMarkers 2f, 2f
+    marker 0x3b, 0xbe8, 2f
+    marker 0x3b, 0xbf8, 2f
+    marker 0x3e, 0x488, 2f
+    marker 0x3c, 0x1e0, 2f
+    marker 0x40, 0xd18, 2f
     b 1f
 2:  mov x9, #1
     stur x9, [x29, #-8]
@@ -551,8 +759,15 @@ makeContext:
     mov x1, #2
     b newContext
 
+makeContext5:
+    mov x9, #contextStage
+    str x9, [x10]
+    mov x1, #5
+    b newContext
+
 // x10 stage slot, x11 child slot, x12 callback slot, x13 marker,
 // x14 captured target, x16 nonzero for the portrait Scaffold continuation.
+// x16=2 is the Grades tab loop, x16=3 the Grades list, x16=4 the Notes loop.
 wrapper:
     ldr x9, [x10]
     cmp x9, #plainScroll
@@ -565,7 +780,12 @@ wrapper:
     b.ne 2f
     stur w13, [x0, #0xf]
     stur w14, [x0, #0x13]
-    mov x9, #closureStage
+    cmp x16, #2
+    b.ne 4f
+    stur w22, [x0, #0x17]
+    stur w22, [x0, #0x1b]
+    stur w22, [x0, #0x1f]
+4:  mov x9, #closureStage
     str x9, [x10]
     b makeClosure
 2:  cmp x9, #closureStage
@@ -578,6 +798,14 @@ wrapper:
     ldr x3, [x12]
     initIndicator
     cbz x16, finishReturn
+    cmp x16, #1
+    b.eq scaffoldWrap
+    cmp x16, #2
+    b.eq wrapLoopDone
+    cmp x16, #3
+    b.eq wrapListDone
+    b notesWrapDone
+scaffoldWrap:
     str x0, [x11]
     mov x9, #scaffoldStage
     str x9, [x10]
@@ -813,3 +1041,285 @@ schoolChild:
     add x9, x9, x28, lsl #32
     stur x9, [x29, #-8]
     b screenName
+
+// Grades tabs and Notes tabs: wrap each tab widget in the TabBarView list.
+.section .payload,"ax"
+.equ rootStage, 12
+.equ listStage, 14
+.equ barrierStage, 16
+
+// GradesScreen closure, hook at d76348 (original mov x2,x0). Keep the
+// original TabBarView (fp-8) and closure context (fp-0x18) roots intact.
+gradesTabsDispatch:
+    ldr x9, [x29, #0x20]
+    cmp x9, #rootStage
+    b.eq gradesTabsGotRoot
+    cmp x9, #barrierStage
+    b.eq gradesTabsLoop
+    cmp x9, #contextStage
+    b.eq gradesTabsWrap
+    cmp x9, #closureStage
+    b.eq gradesTabsWrap
+    cmp x9, #indicatorStage
+    b.eq gradesTabsWrap
+    b gradesTabsStart
+gradesTabsStart:
+    str x0, [x29, #0x10]
+    mov x9, #rootStage
+    str x9, [x29, #0x20]
+    mov x1, #5
+    returnTo gradesTabsRet
+    b newContext
+gradesTabsGotRoot:
+    ldr x10, [x29, #0x10]
+    stur w10, [x0, #0xf]
+    ldr x10, [x29, #-0x8]
+    stur w10, [x0, #0x13]
+    ldr x10, [x29, #0x18]
+    stur w10, [x0, #0x17]
+    str x0, [x29, #-0x8]
+    str xzr, [x29, #-0x10]
+    b gradesTabsLoop
+gradesTabsLoop:
+    ldr x9, [x29, #-0x8]
+    ldur w10, [x9, #0x13]
+    add x10, x10, x28, lsl #32
+    ldur w11, [x10, #0xf]
+    add x11, x11, x28, lsl #32
+    ldur w12, [x11, #0xb]
+    sbfx x12, x12, #1, #31
+    ldr x13, [x29, #-0x10]
+    sbfx x13, x13, #1, #31
+    cmp x13, x12
+    b.ge gradesTabsDone
+    ldur w14, [x11, #0xf]
+    add x14, x14, x28, lsl #32
+    add x16, x14, x13, lsl #2
+    ldur w16, [x16, #0xf]
+    add x16, x16, x28, lsl #32
+    str x16, [x29, #0x10]
+    add x10, x29, #0x20
+    returnTo gradesTabsRet
+    b makeContext5
+gradesTabsDone:
+    ldr x9, [x29, #-0x8]
+    ldur w2, [x9, #0xf]
+    add x2, x2, x28, lsl #32
+    ldur w10, [x9, #0x13]
+    add x10, x10, x28, lsl #32
+    str x10, [x29, #-0x8]
+    b gradesTabsContinue
+gradesTabsWrap:
+    ldr x9, [x29, #-0x8]
+    add x10, x29, #0x20
+    add x11, x29, #0x10
+    add x12, x29, #0x18
+    ldr x13, [x29, #-0x10]
+    sbfx x13, x13, #1, #31
+    cmp x13, #0
+    b.eq 1f
+    cmp x13, #1
+    b.eq 2f
+    add x13, x27, #0x3e000
+    ldr x13, [x13, #0x488]
+    b 3f
+1:  add x13, x27, #0x3b000
+    ldr x13, [x13, #0xbe8]
+    b 3f
+2:  add x13, x27, #0x3b000
+    ldr x13, [x13, #0xbf8]
+3:  ldur w14, [x9, #0x17]
+    add x14, x14, x28, lsl #32
+    mov x16, #2
+    returnTo gradesTabsRet
+    b wrapper
+wrapLoopDone:
+    ldr x9, [x29, #-0x8]
+    ldur w10, [x9, #0x13]
+    add x10, x10, x28, lsl #32
+    ldur w11, [x10, #0xf]
+    add x11, x11, x28, lsl #32
+    ldur w12, [x11, #0xf]
+    add x1, x12, x28, lsl #32
+    ldr x13, [x29, #-0x10]
+    sbfx x14, x13, #1, #31
+    add x16, x1, x14, lsl #2
+    add x16, x16, #0xf
+    str w0, [x16]
+    add x13, x13, #2
+    str x13, [x29, #-0x10]
+    tbz w0, #0, gradesTabsLoop
+    ldurb w16, [x1, #-1]
+    ldurb w17, [x0, #-1]
+    and x16, x17, x16, lsr #2
+    tst x16, x28, lsr #32
+    b.eq gradesTabsLoop
+    mov x9, #barrierStage
+    str x9, [x29, #0x20]
+    returnTo gradesTabsRet
+    b arrayWriteBarrier
+
+// NotesList closure, hook at e44864 (original mov x1,#2). Save the
+// original Column (fp-0x10, tracked) and controller while wrapping the
+// two _NotesTabContent children.
+notesTabsDispatch:
+    ldr x9, [x29, #0x20]
+    cmp x9, #rootStage
+    b.eq notesTabsGotRoot
+    cmp x9, #barrierStage
+    b.eq notesTabsLoop
+    cmp x9, #contextStage
+    b.eq notesTabsWrap
+    cmp x9, #closureStage
+    b.eq notesTabsWrap
+    cmp x9, #indicatorStage
+    b.eq notesTabsWrap
+    b notesTabsStart
+notesTabsStart:
+    str x0, [x29, #0x10]
+    mov x9, #rootStage
+    str x9, [x29, #0x20]
+    mov x1, #5
+    returnTo notesTabsRet
+    b newContext
+notesTabsGotRoot:
+    ldr x10, [x29, #0x10]
+    stur w10, [x0, #0xf]
+    ldr x10, [x29, #-0x10]
+    stur w10, [x0, #0x1b]
+    ldr x10, [x29, #0x18]
+    stur w10, [x0, #0x17]
+    ldr x10, [x29, #-0x10]
+    ldur w11, [x10, #0xb]
+    add x11, x11, x28, lsl #32
+    ldur w12, [x11, #0xf]
+    add x12, x12, x28, lsl #32
+    ldur w13, [x12, #0x13]
+    add x13, x13, x28, lsl #32
+    ldur w14, [x13, #0xb]
+    add x14, x14, x28, lsl #32
+    ldur w16, [x14, #0xf]
+    add x16, x16, x28, lsl #32
+    stur w16, [x0, #0x13]
+    str x0, [x29, #-0x10]
+    str xzr, [x29, #-0x8]
+    b notesTabsLoop
+notesTabsLoop:
+    ldr x9, [x29, #-0x10]
+    ldur w10, [x9, #0x13]
+    add x10, x10, x28, lsl #32
+    ldur w11, [x10, #0xb]
+    sbfx x11, x11, #1, #31
+    ldr x12, [x29, #-0x8]
+    sbfx x12, x12, #1, #31
+    cmp x12, x11
+    b.ge notesTabsDone
+    ldur w13, [x10, #0xf]
+    add x13, x13, x28, lsl #32
+    add x14, x13, x12, lsl #2
+    ldur w16, [x14, #0xf]
+    add x16, x16, x28, lsl #32
+    str x16, [x29, #0x10]
+    add x10, x29, #0x20
+    returnTo notesTabsRet
+    b makeContext
+notesTabsDone:
+    ldr x9, [x29, #-0x10]
+    ldur w0, [x9, #0xf]
+    add x0, x0, x28, lsl #32
+    ldur w10, [x9, #0x1b]
+    add x10, x10, x28, lsl #32
+    str x10, [x29, #-0x10]
+    mov x1, #2
+    b notesTabsContinue
+notesTabsWrap:
+    ldr x9, [x29, #-0x10]
+    add x10, x29, #0x20
+    add x11, x29, #0x10
+    add x12, x29, #0x18
+    add x13, x27, #0x40000
+    ldr x13, [x13, #0xd18]
+    ldur w14, [x9, #0x17]
+    add x14, x14, x28, lsl #32
+    mov x16, #4
+    returnTo notesTabsRet
+    b wrapper
+notesWrapDone:
+    ldr x9, [x29, #-0x10]
+    ldur w10, [x9, #0x13]
+    add x10, x10, x28, lsl #32
+    ldur w11, [x10, #0xf]
+    add x1, x11, x28, lsl #32
+    ldr x12, [x29, #-0x8]
+    sbfx x13, x12, #1, #31
+    add x14, x1, x13, lsl #2
+    add x14, x14, #0xf
+    str w0, [x14]
+    add x12, x12, #2
+    str x12, [x29, #-0x8]
+    tbz w0, #0, notesTabsLoop
+    ldurb w16, [x1, #-1]
+    ldurb w17, [x0, #-1]
+    and x16, x17, x16, lsr #2
+    tst x16, x28, lsr #32
+    b.eq notesTabsLoop
+    mov x9, #barrierStage
+    str x9, [x29, #0x20]
+    returnTo notesTabsRet
+    b arrayWriteBarrier
+
+// GradesListScreen: wrap its ListView body before allocating Screen.
+gradesListEntry:
+    add x10, x29, #0x20
+    returnTo gradesListRet
+    b makeContext
+gradesListDispatch:
+    ldr x9, [x29, #0x20]
+    cmp x9, #listStage
+    b.eq gradesListFinal
+    add x10, x29, #0x20
+    sub x11, x29, #0x10
+    add x12, x29, #0x18
+    add x13, x27, #0x3c000
+    ldr x13, [x13, #0x1e0]
+    ldr x14, [x29, #0x18]
+    mov x16, #3
+    returnTo gradesListRet
+    b wrapper
+gradesListFinal:
+    stur x0, [x29, #-0x18]
+    b gradesListContinue
+wrapListDone:
+    str x0, [x29, #-0x10]
+    mov x9, #listStage
+    str x9, [x29, #0x20]
+    returnTo gradesListRet
+    b allocScreen
+
+// _NotesTabContent: make the empty branch scrollable and give the
+// populated ListView always-scrollable physics.
+notesEmptyEntry:
+    str x1, [x29, #-0x8]
+    mov x9, #-1
+    str x9, [x29, #-0x18]
+    returnTo notesTabRet
+    b newScroll
+notesTabDispatch:
+    ldur x9, [x29, #-0x18]
+    cmn x9, #1
+    b.eq notesEmptyGotScroll
+    ldur x0, [x29, #-0x8]
+    physics x0, 0x1b
+    b notesTabLeave
+notesEmptyGotScroll:
+    ldur x3, [x29, #-0x8]
+    initPlainScroll
+    b notesTabLeave
+
+// GradesDiagnosticScreen populated body: always-scrollable physics.
+diagnosticPhysics:
+    add x9, x27, #0x39000
+    ldr w9, [x9, #0x158]
+    stur w9, [x2, #0x1f]
+    add x1, x27, #0x37000
+    b diagnosticPhysicsContinue
