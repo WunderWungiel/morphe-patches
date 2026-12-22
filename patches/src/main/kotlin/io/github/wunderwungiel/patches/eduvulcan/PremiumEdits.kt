@@ -64,7 +64,7 @@ internal object PremiumEdits {
         ),
     )
 
-    private val builds = EduVulcanBuild.buildsFor(1, edits)
+    private val builds = EduVulcanBuild.premiumBuilds(edits)
 
     fun apply(library: ByteArray): ByteArray = NativePatcher.apply(library, builds)
 }

@@ -48,7 +48,7 @@ class RefreshEditsTest {
     }
 
     @Test
-    fun `allocation stages use mapped returns`() {
+    fun `allocation branches target the mapped call site and expected allocators`() {
         val code = payload.bytes
         assertTrue(code.size in 4..(0x12a0000 - payloadAt))
         assertEquals(0, code.size % 4)
@@ -74,7 +74,7 @@ class RefreshEditsTest {
     }
 
     @Test
-    fun `empty and populated branches preserve their child`() {
+    fun `empty and populated hooks contain the expected child and physics stores`() {
         val code = payload.bytes
         assertEquals(entry(0xe41ba4) + 4, entry(0xe41b14))
         assertEquals(0xf96f1b60.toInt(), code.word(entry(0xe41ba4)))
@@ -95,7 +95,7 @@ class RefreshEditsTest {
     }
 
     @Test
-    fun `only the marked closure forces a blocking sync`() {
+    fun `dispatch branches target the throttler, cubit lookup, reload and both sync paths`() {
         val dispatch = entry(0xe464d0, link = true)
         val returned = entry(0xe464d0, 4)
         assertEquals(listOf(0x8ee67c, 0x8f6b80, 0xb878a8), branches(dispatch, returned))
@@ -107,7 +107,7 @@ class RefreshEditsTest {
     }
 
     @Test
-    fun `stale and failed pulls cannot emit`() {
+    fun `resume and row hooks include await, read, abandon and publish branches`() {
         val resume = entry(0xb87c6c)
         val read = entry(0xb87cc0)
         val calls = branches(resume, payload.bytes.size)
@@ -118,7 +118,7 @@ class RefreshEditsTest {
     }
 
     @Test
-    fun `only Messages attaches an error handler before indicator completion`() {
+    fun `completion trampoline branches to catchError and the original continuation`() {
         val start = entry(0xb3fdb8)
         val returned = entry(0xb3fdb8, 8)
         assertEquals(0xd63f0040.toInt(), hook(0xb3fdb8).bytes.word(4))
@@ -156,15 +156,17 @@ class RefreshEditsTest {
             assertFailsWith<PatchException> { edit.pattern.find(anchor + anchor, edit.name) }
             val changed = anchor.copyOf(maxOf(anchor.size, edit.offset + edit.before.size))
             changed[edit.offset] = changed[edit.offset].inc()
-            val build = EduVulcanBuild.nativeBuild("", listOf(edit), emptyMap())
-                .copy(originalSha256 = NativePatcher.sha256(changed))
+            val build = EduVulcanBuild.refreshBuilds(emptyList()).first().copy(
+                originalSha256 = NativePatcher.sha256(changed),
+                edits = listOf(edit),
+            )
             val failure = assertFailsWith<PatchException> { NativePatcher.apply(changed, listOf(build)) }
             assertFalse(failure.message.orEmpty().contains("Unexpected patched native hash"))
         }
     }
 
     @Test
-    fun `all anchors resolve uniquely on the analyzed archive`() {
+    fun `integration - all anchors resolve uniquely on the analyzed archive`() {
         val original = EduVulcanArchive.read(EduVulcanBuild.nativePath)
         assertEquals(EduVulcanBuild.nativeSha256, NativePatcher.sha256(original))
         assertContentEquals(hex("a17041b821801c8b81002036"), original.copyOfRange(0x87d2ec, 0x87d2f8))

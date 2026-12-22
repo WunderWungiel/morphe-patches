@@ -22,25 +22,15 @@ internal object EduVulcanBuild {
     const val nativeSha256 = "c64f7c56544fc1f908e21924c6db69b673315a0aeabdaf74892832e05d8bf364"
     const val premiumSha256 = "b88c0dc720942a5fd024831bb2a700eb9b2a3fbb11267e1adc2adb6b326e24c1"
     const val messagesSha256 = "7e45e51bdf5b5767b928db4a2a8aa9e22197004faf5ca8fca04005de547be8ae"
-    /** Both patches, in either order. */
-    const val combinedSha256 = "6e108a734c0a783782488a840aca70ef504c4a1a86d5a8d1cbbb89f5ba77f26f"
+    const val premiumMessagesSha256 = "6e108a734c0a783782488a840aca70ef504c4a1a86d5a8d1cbbb89f5ba77f26f"
     const val refreshSha256 = "68b87a0a226646e5c7c3cb97b57ab9f9c255a7c7a7f5cc88b1082054f55c1fdf"
     const val premiumRefreshSha256 = "71b26b4ec83a62544aa2ca108a53e3340dc1cca26215ccbd5a91ae35c4d614dc"
     const val messagesRefreshSha256 = "3bdcff717efe5a3b9508eb1f2d2c4a2a1c3e2f9e20785502098b26203d9410fd"
-    const val combinedRefreshSha256 = "2afaed7e258c17e60abce65431878116ddf99ab4d990b7c510c98d7245768615"
+    const val allPatchesSha256 = "2afaed7e258c17e60abce65431878116ddf99ab4d990b7c510c98d7245768615"
     private const val originalSize = 0xb3e3a0
     private const val messagesSize = 0xb3e3c4
     private const val refreshSize = 0xb3e798
-    private val stateDigests = listOf(
-        nativeSha256,
-        premiumSha256,
-        messagesSha256,
-        combinedSha256,
-        refreshSha256,
-        premiumRefreshSha256,
-        messagesRefreshSha256,
-        combinedRefreshSha256,
-    )
+
     val dexSha256 = mapOf(
         "classes.dex" to "6c47630a8656be6f5e2a1b17fdc1f1fe3e28632bb3c7bf59759f3d9d00b3dd60",
         "classes2.dex" to "9075412a8d65396d0e28556affcb21a34fa45289c87ebc9490da62d21b5f499a",
@@ -70,27 +60,25 @@ internal object EduVulcanBuild {
         }
     }
 
-    fun nativeBuild(patchedSha256: String, edits: List<NativeEdit>, compatibleInputs: Map<String, String>) = NativeBuild(
+    private fun nativeBuild(
+        input: String,
+        output: String,
+        edits: List<NativeEdit>,
+        compatibleInputs: Map<String, String>,
+    ) = NativeBuild(
         version = version,
         versionCode = versionCode,
         abi = SupportedAbi.ARM64_V8A,
         minSdk = minSdk,
-        originalSha256 = nativeSha256,
-        patchedSha256 = patchedSha256,
+        originalSha256 = input,
+        patchedSha256 = output,
         edits = edits,
         compatibleInputs = compatibleInputs,
     )
 
     private fun le64(value: Int) = ByteArray(8) { (value.toLong() ushr (it * 8)).toByte() }
 
-    private fun stateSize(mask: Int) = when {
-        mask and 4 != 0 -> refreshSize
-        mask and 2 != 0 -> messagesSize
-        else -> originalSize
-    }
-
-    fun elfSizeEdits(from: Int, to: Int): List<NativeEdit> {
-        if (from == to) return emptyList()
+    private fun elfSizeEdits(from: Int, to: Int): List<NativeEdit> {
         val old = le64(from)
         val new = le64(to)
         val segmentPrefix = hex("0100000005000000000076000000000000007600000000000000760000000000")
@@ -115,15 +103,39 @@ internal object EduVulcanBuild {
         )
     }
 
-    fun buildsFor(bit: Int, edits: List<NativeEdit>): List<NativeBuild> {
-        require(bit == 1 || bit == 2 || bit == 4) { "Unknown eduVULCAN composition bit: $bit" }
-        return (0..7).filter { it and bit == 0 }.map { mask ->
-            val target = mask or bit
-            val sizeEdits = elfSizeEdits(stateSize(mask), stateSize(target))
-            nativeBuild(stateDigests[target], edits + sizeEdits, emptyMap())
-                .copy(originalSha256 = stateDigests[mask])
-        }
-    }
+    fun premiumBuilds(edits: List<NativeEdit>) = listOf(
+        nativeBuild(
+            nativeSha256, premiumSha256, edits,
+            mapOf(
+                messagesSha256 to premiumMessagesSha256,
+                refreshSha256 to premiumRefreshSha256,
+                messagesRefreshSha256 to allPatchesSha256,
+            ),
+        ),
+    )
+
+    // Refresh already covers the selector slot, so adding Messages afterwards needs no ELF edits.
+    fun messagesBuilds(edits: List<NativeEdit>) = listOf(
+        nativeBuild(
+            nativeSha256, messagesSha256, edits + elfSizeEdits(originalSize, messagesSize),
+            mapOf(premiumSha256 to premiumMessagesSha256),
+        ),
+        nativeBuild(
+            refreshSha256, messagesRefreshSha256, edits,
+            mapOf(premiumRefreshSha256 to allPatchesSha256),
+        ),
+    )
+
+    fun refreshBuilds(edits: List<NativeEdit>) = listOf(
+        nativeBuild(
+            nativeSha256, refreshSha256, edits + elfSizeEdits(originalSize, refreshSize),
+            mapOf(premiumSha256 to premiumRefreshSha256),
+        ),
+        nativeBuild(
+            messagesSha256, messagesRefreshSha256, edits + elfSizeEdits(messagesSize, refreshSize),
+            mapOf(premiumMessagesSha256 to allPatchesSha256),
+        ),
+    )
 
     fun patchNative(library: File, apply: (ByteArray) -> ByteArray) {
         if (!library.isFile) {

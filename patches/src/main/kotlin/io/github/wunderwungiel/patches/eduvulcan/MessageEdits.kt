@@ -115,7 +115,7 @@ internal object MessageEdits {
         )
     }
 
-    private val builds = EduVulcanBuild.buildsFor(2, gates + paths)
+    private val builds = EduVulcanBuild.messagesBuilds(gates + paths)
 
     fun apply(library: ByteArray): ByteArray = NativePatcher.apply(library, builds)
 }

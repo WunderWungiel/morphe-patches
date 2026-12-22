@@ -42,8 +42,6 @@ class PullToRefreshPatchTest {
 
     @Test
     fun `reject missing ARM64 and modified inputs`(@TempDir directory: Path) {
-        val missing = directory.resolve("missing.so").toFile()
-        assertFailsWith<PatchException> { EduVulcanBuild.patchNative(missing, RefreshEdits::apply) }
         val file = directory.resolve("input").toFile()
         assertFailsWith<PatchException> { EduVulcanBuild.patchNative(file, RefreshEdits::apply) }
         file.writeBytes(byteArrayOf(1))

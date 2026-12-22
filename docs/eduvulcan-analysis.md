@@ -4,13 +4,28 @@
 - Package: `pl.edu.vulcan.hebe.ce`, version `26.09.01 (G)` (version code `1037`), ARM64, Android 12L / API 32+, target SDK 36
 - Original archive: APKPure XAPK with the base APK plus ARM64, hdpi, English and French splits, SHA-256 `51676ff5b4f52c48fc5d9a8d5888904b83c7f9575d5a2b5e8093e69d34ccad49`.
 - `classes.dex` `6c47630a8656be6f5e2a1b17fdc1f1fe3e28632bb3c7bf59759f3d9d00b3dd60`; `classes2.dex` `9075412a8d65396d0e28556affcb21a34fa45289c87ebc9490da62d21b5f499a`.
-- `lib/arm64-v8a/libapp.so` (Dart 3.14.0 AOT, snapshot hash `6b959e9909a17b8e29b0663a6d99e646`, compressed pointers): original `c64f7c56544fc1f908e21924c6db69b673315a0aeabdaf74892832e05d8bf364`; premium only `b88c0dc720942a5fd024831bb2a700eb9b2a3fbb11267e1adc2adb6b326e24c1`; web portal only `7e45e51bdf5b5767b928db4a2a8aa9e22197004faf5ca8fca04005de547be8ae`; premium + web portal, in either order, `6e108a734c0a783782488a840aca70ef504c4a1a86d5a8d1cbbb89f5ba77f26f`; pull-to-refresh only `68b87a0a226646e5c7c3cb97b57ab9f9c255a7c7a7f5cc88b1082054f55c1fdf`; premium + refresh `71b26b4ec83a62544aa2ca108a53e3340dc1cca26215ccbd5a91ae35c4d614dc`; web portal + refresh `3bdcff717efe5a3b9508eb1f2d2c4a2a1c3e2f9e20785502098b26203d9410fd`; all three `2afaed7e258c17e60abce65431878116ddf99ab4d990b7c510c98d7245768615`.
-- ELF RX `p_filesz`/`p_memsz` and `.text` `sh_size` are `0xb3e3a0` for the original and premium-only states, `0xb3e3c4` with the web portal selector installed, and `0xb3e798` with pull-to-refresh (980-byte payload from `0x129e3c4` to `0x129e798`).
+- `lib/arm64-v8a/libapp.so` uses Dart 3.14.0 AOT with compressed pointers and snapshot `6b959e9909a17b8e29b0663a6d99e646`.
+
+RX `p_filesz`, `p_memsz` and `.text` `sh_size` share the size below in every patch order.
+
+| Selection | Size | libapp.so SHA-256 |
+| --- | --- | --- |
+| Original | `0xb3e3a0` | `c64f7c56544fc1f908e21924c6db69b673315a0aeabdaf74892832e05d8bf364` |
+| Premium | `0xb3e3a0` | `b88c0dc720942a5fd024831bb2a700eb9b2a3fbb11267e1adc2adb6b326e24c1` |
+| Web portal | `0xb3e3c4` | `7e45e51bdf5b5767b928db4a2a8aa9e22197004faf5ca8fca04005de547be8ae` |
+| Premium + web portal | `0xb3e3c4` | `6e108a734c0a783782488a840aca70ef504c4a1a86d5a8d1cbbb89f5ba77f26f` |
+| Refresh | `0xb3e798` | `68b87a0a226646e5c7c3cb97b57ab9f9c255a7c7a7f5cc88b1082054f55c1fdf` |
+| Premium + refresh | `0xb3e798` | `71b26b4ec83a62544aa2ca108a53e3340dc1cca26215ccbd5a91ae35c4d614dc` |
+| Web portal + refresh | `0xb3e798` | `3bdcff717efe5a3b9508eb1f2d2c4a2a1c3e2f9e20785502098b26203d9410fd` |
+| All three | `0xb3e798` | `2afaed7e258c17e60abce65431878116ddf99ab4d990b7c510c98d7245768615` |
 
 ## Patches
-- **Unlock premium** — unlocks premium features and removes purchase prompts. Selected by default: yes. `PremiumEdits` changes only local entitlement checks.
-- **Load messages from the web portal** — loads messages through the web portal so they work without a subscription; requires saving the portal login in the app. Selected by default: yes. Works with or without the premium patch.
-- **Add pull-to-refresh** — pull down in Messages to refresh the current folder immediately. Selected by default: yes. Independent of the other two patches. `RefreshEdits` wraps empty and populated Messages lists in Flutter's existing `RefreshIndicator`, reads the current `MessagesCubit` synchronously on the marked callback, forces one blocking sync for its selected folder and rereads local rows only when context, state and selection still match. Cached rows remain on failure and the marked callback attaches `_Future.catchError` with `FutureExtensions._ignore` before `whenComplete`.
+
+All three are independent and selected by default.
+
+- **Unlock premium** changes local entitlement checks and removes purchase prompts.
+- **Load messages from the web portal** requires a saved portal login to use Messages without a subscription.
+- **Add pull-to-refresh** uses Flutter’s `RefreshIndicator` to refresh the selected Messages folder through the active backend. It retains cached rows on failure.
 
 ## Messages through the web portal
 - **Bridge.** Dart sends HTTP through Cronet classes in the app's DEX. `BridgeEdits` wraps the engine returned by `CronetEngine$Builder.build()`, so `MessagesEngine` answers Messages requests in Java and passes every other request on, also in background engines without an Activity.
@@ -56,7 +71,7 @@ Addresses are for the original `libapp.so` above, where file offsets equal virtu
 | Message notification details | `0xe491dc` | `MessageNotificationTile.build` |
 | Messages push deep link | `0x126cb1c` | `MessagePush.getRedirect` |
 | Messages widget selector tap | `0xeeb050` | `AccountWidget.build`, shared by all widget types. Calls the added routine at `0x129e3a0`, which unlocks only the Messages type. |
-| Shared `EduVulcanBuild.elfSizeEdits` | `0xd0`, `0xd8`, `0x12a02f8` | Grows RX `p_filesz`/`p_memsz` and `.text` `sh_size` between `0xb3e3a0`, `0xb3e3c4` (web selector at `0x129e3a0`) and `0xb3e798` (refresh payload at `0x129e3c4`). W after R installs the selector without resizing; R after W preserves selector bytes and grows from the W size. |
+| Shared ELF sizes | `0xd0`, `0xd8`, `0x12a02f8` | Refresh preserves the selector slot. Installing the web portal after refresh requires no further growth. |
 | Deleted list sender | `0xe40164` | `_MessageItemContent.build`. Not a gate: Deleted shows the sender instead of the recipients. |
 
 | `RefreshEdits` | Address / range | Effect |
@@ -76,13 +91,39 @@ Addresses are for the original `libapp.so` above, where file offsets equal virtu
 | `Messages refresh invoke` | `0xe464d0` | Tail-dispatches the original timeline throttle, cubit read and reload; normal callback awaits the original future |
 | `Messages refresh payload` | `0x129e3c4–0x129e798` | 980 bytes of linked ARM64 hooks, allocation stages, phase checks and stale-state validation; 36 bytes at `0x129e3a0` stay zero unless the web selector is present |
 
-- **Pull-to-refresh native assumptions.** Hook sources are in `docs/eduvulcan-refresh.S` and `docs/eduvulcan-refresh.ld`; Android NDK LLVM 21 linked them with no relocations. The added padding instructions are frameless and contain no calls or safepoints; only the original mapped BL/BLR trampolines (`0xe41c18`, `0xe464d0`, `0xb87c78`, `0xb3fdbc`) invoke Dart with verified return PCs. It preserves Dart SP `x15`, FP `x29`, LR `x30`, pool `x27`, heap `x28`, thread `x26` and `x22` null. The caller-PC test is performed before any suspension and synthetic Unicorn checks ran at two image bases with moved references. Blutter probe at commit `fe935fd003462a8e124b99e0c5a5aef5a28de5fc` (Dart 3.14.0, snapshot `6b959e9909a17b8e29b0663a6d99e646`) confirmed the spill maps used: `e41c1c` at `-8/-0x18`, `e41c40`/`e41c4c` at `-0x20`, `e464d4`/`e464e0` at `-0x10`, `b87cb4`/`b87cc0` at `-0x20`, `87c958` at `-0x28`, and `b3fdc0` with no tracked `-8` but two tagged outgoing argument slots. Unlisted outgoing argument slots are tagged. Device behavior and remaining limits are recorded under Validation.
-
 - **Dart constants.** `x22` holds null, true is `x22+0x20` and false is `x22+0x30`.
 - **Left alone on purpose.** `HebeDomainCallback.onSync` checks premium at `0x11fa6e8` before `push-configure`. That request registers every notification category, not only Messages. The messages patch does not touch the check, but the premium patch opens it through the shared predicate.
 
 ## Disassembly
 Blutter commit `fe935fd003462a8e124b99e0c5a5aef5a28de5fc` supports this snapshot. It reports one harmless analysis error near `0x8d3e98`. On the owner's machine, the ignored `.work/eduvulcan-baseline/` holds the tool (`blutter/`) and its output (`blutter-out/asm/` by Dart package, object pool in `pp.txt`). Search the assembly for a symbol, or for an address in the tables above.
+
+### Rebuild the refresh hooks
+
+From the repository root with Android NDK LLVM 21 on PATH, run the following for analysis only.
+
+```bash
+work="$(mktemp -d)"
+clang --target=aarch64-linux-android32 -c docs/eduvulcan-refresh.S -o "$work/refresh.o"
+ld.lld -T docs/eduvulcan-refresh.ld "$work/refresh.o" -o "$work/refresh.elf"
+llvm-readelf -r "$work/refresh.elf"
+llvm-objdump -d "$work/refresh.elf"
+llvm-objcopy --dump-section .payload="$work/payload.bin" "$work/refresh.elf" "$work/copy.elf"
+```
+
+Expect no relocations. Compare each section with `RefreshEdits` using its linker address. Keep the payload frameless and free of calls and safepoints. Preserve Dart SP (x15), FP (x29), LR (x30), pool (x27), heap (x28), thread (x26) and null (x22). Check caller PCs before suspension.
+
+In Blutter after `app.LoadInfo()`, use `ReversePc::FindStackMap` at each relocated return PC. Resolve the entry with `CompressedStackMaps` at PC minus code start. Read `IsObject(i)` from FP−8 downwards. Unlisted outgoing argument slots are tagged.
+
+| Return PC | Relevant FP offsets |
+| --- | --- |
+| `e41c1c` | −8 and −0x18 tracked, −0x28 untracked |
+| `e41c40`, `e41c4c` | −0x20 tracked |
+| `e464d4`, `e464e0` | −0x10 tracked |
+| `b87c60` | −0x18 untracked |
+| `b87c6c`, `b87c7c` | −0x18 and −0x20 tracked |
+| `b87cb4`, `b87cc0` | −0x20 tracked |
+| `87c958` | −0x28 tracked |
+| `b3fdc0` | −8 untracked, two tagged outgoing slots |
 
 ## App behavior that answers must respect
 - **Success.** `EnvelopeResponseVerifierInterceptor` (`0xfec674`) accepts only status code 0. The app retries only GET requests.
@@ -108,13 +149,15 @@ Blutter commit `fe935fd003462a8e124b99e0c5a5aef5a28de5fc` supports this snapshot
 - **Keeping the login cookies.** Skipping the cookie clear after registration (`0xe7f284`) worked only until the session expired overnight. This is why the patch saves the login.
 
 ## Validation
-- Verified current change (2026-12-22): `./gradlew test --no-daemon --rerun-tasks` without the archive passed synthetic coverage (archive cases skipped as expected); `EDUVULCAN_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew build generatePatchesList --no-daemon` passed 201 tests, including all 172 eduVULCAN tests with no archive skips, and generated the catalog with three default-enabled eduVULCAN patches for the single verified target. The focused archive suite passed 172/172.
-- Composition and ELF coverage used eight exact states built from literal fixtures: 12 directed transitions, 15 ordered selections, 8 distinct digests, rejected reapplication and inside/outside single-byte mutations, unchanged bytes outside allowed ranges and untouched DEX hashes. Readelf confirmed RX `p_filesz`/`p_memsz` and `.text` `sh_size` of `0xb3e3a0` (original/premium), `0xb3e3c4` (web selector), and `0xb3e798` (refresh payload); R alone leaves the selector area zero, W after R skips resizing and R after W preserves selector bytes.
-- Morphe Desktop 1.19.1 (`./scripts/setup-tools.sh` checksum verified) patched the complete original XAPK for all seven nonempty selections. Every extracted `libapp.so` matched its pinned hash; `webmsg/` and the `io.github.wunderwungiel.patches.eduvulcan.runtime.WebMessages` helper were present only with the web portal patch.
-- Device gate A/B and current-change checks on SM-S931B (Android 17 / API 37, Polish, no subscription, configured portal account; test signing key kept outside Git) with data preserved: default PWR and WR outputs launched, rendered all three folders, and each accepted pull's mid-gesture screenshot showed the spinner and its after screenshot showed it settled; two completed pulls less than 60 s apart in every tab; drags away from the top on Received and Sent showed no indicator; two concurrent swipes produced one spinner and settled; after-pull pagination on Received loaded older rows; offline airplane-mode pull kept cached rows and settled, and a reconnect pull worked; background/resume, tab switch during sync, leaving to Start and returning, notifications, dashboard and compose screen completed without Dart/FATAL logcat errors; nine stress tab switches/fast pulls with `RUNNING_MODERATE`/`RUNNING_LOW` trims left the process alive and usable. R-only showed the original locked purchase screen and locked Messages tab.
-- Pending/unavailable device checks for this change: request-level per-folder portal counts and proof that no other folder was fetched (not instrumented on device; one refresh cycle per gesture was observed and code tests pin one manual blocking run); an empty folder (current mailbox folders are non-empty and no data was changed); R-only on an authorized API account with a subscription (test account has none; original locked state was checked instead); a real request timeout and partial portal progress (not simulated); widget recheck (not placed on either current home page; prior validation recorded below).
-- Earlier verified on a Samsung Galaxy S25 (API 37, no subscription, Polish) before the final refactoring and the later error-handling fixes: all three folders, contacts, composer, attachments, read, star, trash, delete and withdrawal; offline use, account switching, a rejected password and silent renewal after overnight expiry and after a reboot; the Messages widget in the background; no purchase prompts or locks.
-- Still not verified: live sending and replies (synthetic tests only); push delivery and notification links; deletion of the saved login on logout or account removal; 2FA, consent and the portal's proof of work; messages moved on the web between syncs; recipient-side withdrawal; an enabled subscription, other languages, API 32 and a fresh install.
+
+- **Automated checks** cover hook bytes and branch destinations. Archive tests verify the original DEX hashes, all native patch orders, ELF sizes, unrelated bytes and rejection of modified inputs. These tests do not execute Dart.
+- **Earlier checks** included Unicorn simulations at two image bases with moved references. Morphe Desktop 1.19.1 produced the expected native hashes for all seven selections. Only web portal builds included `webmsg/` and the Java helper.
+- **Galaxy S25** (API 37, Polish, no subscription) with the web portal and refresh, with and without Premium, showed the spinner settling in all folders on repeated pulls under 60 seconds apart. Overlapping swipes showed one spinner. Pagination, offline cache, reconnect, tab switches, backgrounding and memory pressure passed. Refresh alone preserved the locked screen.
+- **Earlier device checks** before runtime refactoring covered contacts, composer, attachments, read, star, trash, delete, withdrawal, account switching, rejected passwords, overnight renewal, reboot and the background widget.
+- **Still unverified** are request counts and folder isolation, empty folders, timeouts, partial progress, the current widget, subscribed accounts, live sending and replies, push delivery and links, saved login removal, 2FA, consent, proof of work, folder moves, recipient-side withdrawal, other languages, API 32 and fresh installs.
 
 ## Testing an update
-EDUVULCAN_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew test --rerun-tasks
+
+```bash
+EDUVULCAN_TEST_ARCHIVE=/absolute/path/to/original.xapk ./gradlew build generatePatchesList --no-daemon
+```

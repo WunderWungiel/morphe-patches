@@ -2,7 +2,7 @@ package io.github.wunderwungiel.patches.eduvulcan
 
 import io.github.wunderwungiel.patches.shared.native.*
 
-/** Linked from docs/eduvulcan-refresh.S and .ld for build 1037, registered by [PullToRefreshPatch]. */
+/** Linked from docs/eduvulcan-refresh.S and .ld for build 1037, registered by [pullToRefreshPatch]. */
 internal object RefreshEdits {
     internal fun checkedPayload(bytes: ByteArray): ByteArray {
         require(bytes.isNotEmpty() && bytes.size % 4 == 0 && bytes.size <= 0x12a0000 - 0x129e3c4)
@@ -133,7 +133,7 @@ internal object RefreshEdits {
         ),
     )
 
-    private val builds = EduVulcanBuild.buildsFor(4, edits)
+    private val builds = EduVulcanBuild.refreshBuilds(edits)
 
     fun apply(library: ByteArray): ByteArray = NativePatcher.apply(library, builds)
 }
