@@ -1,5 +1,51 @@
-// eduVULCAN 1037, compressed pointers. Only the original mapped BLs may
-// change LR. All paths in .payload are frameless and have no safepoints.
+// eduVULCAN 1037, compressed pointers. Only use mapped return PCs.
+// x15 is Dart SP. Tail calls from padding use the original call site's LR.
+.macro returnTo target
+    adrp x30, \target
+    add x30, x30, :lo12:\target
+.endm
+
+// Only initialize fresh objects. Never use a widget or builder closure as scratch.
+.macro initIndicator
+    stur w1, [x0, #0xb]
+    add x17, x27, #0x13000
+    ldr d0, [x17, #0x7d8]
+    stur d0, [x0, #0xf]
+    stur xzr, [x0, #0x17]
+    stur w3, [x0, #0x1f]
+    add x1, x27, #0x3f000
+    ldr x1, [x1, #0x718]
+    stur w1, [x0, #0x2f]
+    fmov d0, #2.5
+    stur d0, [x0, #0x3b]
+    add x1, x27, #0x44000
+    ldr x2, [x1, #0xf60]
+    stur w2, [x0, #0x47]
+    fmov d0, #2.0
+    stur d0, [x0, #0x4b]
+    ldr x2, [x1, #0xf68]
+    stur w2, [x0, #0x43]
+.endm
+
+.macro initPlainScroll
+    ldr x1, [x27, #0x57e8]
+    stur w1, [x0, #0xb]
+    add x1, x22, #0x30
+    stur w1, [x0, #0xf]
+    add x1, x27, #0x39000
+    ldr x1, [x1, #0x158]
+    stur w1, [x0, #0x1f]
+    stur w3, [x0, #0x23]
+    ldr x1, [x27, #0x6238]
+    stur w1, [x0, #0x27]
+    add x1, x27, #0x15000
+    ldr x1, [x1, #0xba8]
+    stur w1, [x0, #0x2b]
+    add x1, x27, #0x37000
+    ldr x1, [x1, #0x148]
+    stur w1, [x0, #0x2f]
+.endm
+
 .section .empty,"ax"
     b wrapEmpty
 .section .fallback,"ax"
@@ -30,16 +76,19 @@ week3Scaffold:
     bl scaffoldStub
 week3Return:
     b week3Dispatch
-.section .weekforce,"ax"
-    add x16, x22, #0x20
 .section .weekreturn,"ax"
-    b weekEpilogue
-.section .monthreturn,"ax"
-    b monthEpilogue
+    b reloadReturn
 .section .yearnodomain,"ax"
     b.ne yearNoDomainEpilogue
 .section .yearreturn,"ax"
-    b yearEpilogue
+    b reloadReturn
+.section .domain,"ax"
+    b domainReceiver
+.section .accountReload,"ax"
+    b validatePull
+callReload:
+    bl dispatchReload
+reloaded:
 
 .section .payload,"ax"
 // The allocator return PC e41c1c maps -8 and -0x18. Keep the controller
@@ -99,50 +148,17 @@ allocated:
     cmp x9, #3
     b.eq saveClosure
 
-    // Timeline RefreshIndicator defaults, with this child and callback.
     ldur x1, [x29, #-8]
-    stur w1, [x0, #0xb]
-    add x17, x27, #0x13000
-    ldr d0, [x17, #0x7d8]
-    stur d0, [x0, #0xf]
-    stur xzr, [x0, #0x17]
-    ldur x1, [x29, #-0x18]
-    stur w1, [x0, #0x1f]
-    add x1, x27, #0x3f000
-    ldr x1, [x1, #0x718]
-    stur w1, [x0, #0x2f]
-    fmov d0, #2.5
-    stur d0, [x0, #0x3b]
-    add x1, x27, #0x44000
-    ldr x2, [x1, #0xf60]
-    stur w2, [x0, #0x47]
-    fmov d0, #2.0
-    stur d0, [x0, #0x4b]
-    ldr x2, [x1, #0xf68]
-    stur w2, [x0, #0x43]
+    ldur x3, [x29, #-0x18]
+    initIndicator
     stur x0, [x29, #-0x20]
     add x1, x27, #0x37000
     ldr x1, [x1, #0x4d0]
     b expand
 
 initScroll:
-    ldr x1, [x27, #0x57e8]
-    stur w1, [x0, #0xb]
-    add x1, x22, #0x30
-    stur w1, [x0, #0xf]
-    add x1, x27, #0x39000
-    ldr x1, [x1, #0x158]
-    stur w1, [x0, #0x1f]
-    ldur x1, [x29, #-8]
-    stur w1, [x0, #0x23]
-    ldr x1, [x27, #0x6238]
-    stur w1, [x0, #0x27]
-    add x1, x27, #0x15000
-    ldr x1, [x1, #0xba8]
-    stur w1, [x0, #0x2b]
-    add x1, x27, #0x37000
-    ldr x1, [x1, #0x148]
-    stur w1, [x0, #0x2f]
+    ldur x3, [x29, #-8]
+    initPlainScroll
     b wrapScrollable
 
 initContext:
@@ -181,33 +197,45 @@ synced:
     b rows
 
 .section .payload,"ax"
-// New callbacks carry canonical true (Messages) or false (week attendance)
-// in their Context field_f instead of TimelineView.
+// Timeline stores a widget in field_f. Only our closures have these markers.
+// Week portrait and Messages carry a BuildContext, landscape Week and
+// announcements carry a cubit. Month and Year use their provider type for lookup.
+.macro marker page, off, target
+    add x11, x27, #\page, lsl #12
+    ldr x11, [x11, #\off]
+    cmp w10, w11
+    b.eq \target
+.endm
+.macro schoolMarkers direct, lookup
+    marker 0x3d, 0xad8, \direct
+    marker 0x40, 0x820, \direct
+    marker 0x5c, 0xcb8, \lookup
+    marker 0x40, 0x830, \lookup
+.endm
+
 callback:
     ldur x9, [x29, #-0x10]
     ldur w10, [x9, #0xf]
     add x11, x22, #0x20
     cmp w10, w11
-    b.eq lookup
+    b.eq lookupMessages
     add x11, x22, #0x30
     cmp w10, w11
     b.eq lookupWeek
+    schoolMarkers directPull, lookup
     ldr x0, [x26, #0x78]
-    b checkMarker
+    b timeline
+lookupMessages:
+    add x11, x27, #0x3e000
+    ldr x11, [x11, #0x248]
+    b lookup
+lookupWeek:
+    add x11, x27, #0x40000
+    ldr x11, [x11, #0x820]
 lookup:
     ldur w1, [x9, #0x13]
     add x1, x1, x28, lsl #32
-    add x16, x27, #0x3e000
-    ldr x16, [x16, #0x248]
-    stp x1, x16, [x15]
-    ldr x4, [x27, #0x1f8]
-    b invoke
-lookupWeek:
-    ldur w1, [x9, #0x13]
-    add x1, x1, x28, lsl #32
-    add x16, x27, #0x40, lsl #12
-    ldr x16, [x16, #0x820]
-    stp x1, x16, [x15]
+    stp x1, x11, [x15]
     ldr x4, [x27, #0x1f8]
     b invoke
 
@@ -223,32 +251,123 @@ dispatchCallback:
     b readCubit
 2:  cmp x4, x22
     b.ne 3f
-    b weekOnRefresh
-3:  b dispatchNew
+    b newContext
+3:  ldr x9, [x27, #0x348]
+    cmp x4, x9
+    b.ne 4f
+    b reload
+4:  b schoolForceRefresh
+
+// Context class id from AllocateContextStub. The only other non-null value
+// we keep in this mapped slot is a cubit while allocating a pull snapshot.
+.macro isContext reg
+    ldur x10, [\reg, #-1]
+    ubfx x10, x10, #12, #20
+    cmp x10, #30
+.endm
 
 afterCallback:
     mov x1, x0
     ldur x9, [x29, #-0x10]
     cmp w9, w22
     b.eq awaitResult
+    isContext x9
+    b.ne snapshot
     ldur w10, [x9, #0xf]
     add x11, x22, #0x20
     cmp w10, w11
     b.eq messagesReturn
     add x11, x22, #0x30
     cmp w10, w11
-    b.ne checkNewAfter
-    stur x22, [x29, #-0x10]
-    str x22, [x15]
-    mov x4, x22
-    b invoke
+    b.eq beginPull
+    schoolMarkers beginPull, beginPull
+awaitResult:
+    b awaitCallback
 messagesReturn:
     stur x22, [x29, #-0x10]
     str x22, [x15]
     ldr x4, [x27, #0x348]
     b invoke
-awaitResult:
-    b awaitCallback
+
+directPull:
+    ldur w1, [x9, #0x13]
+    add x1, x1, x28, lsl #32
+beginPull:
+    str x22, [x15] // Tagged outgoing slot at e464d4, also on direct calls.
+    stur x1, [x29, #-0x10]
+    mov x1, #3
+    mov x4, x22
+    b invoke
+
+.macro selectedAccount
+    ldr x11, [x26, #0x78]
+    ldr x11, [x11, #0x2a80]
+    ldur w11, [x11, #0xb]
+.endm
+
+// Reuse forceRefresh's two real awaits and its single-domain options.
+// The original receiver stays unchanged on stock announcement opens.
+snapshot:
+    stur w9, [x0, #0xf]
+    ldur w11, [x9, #0x13]
+    stur w11, [x0, #0x13]
+    selectedAccount
+    stur w11, [x0, #0x17]
+    stur x22, [x29, #-0x10]
+    mov x4, x0
+    b invoke
+
+domainReceiver:
+    ldur x1, [x29, #-0x10]
+    isContext x1
+    b.ne 1f
+    ldur w1, [x1, #0xf]
+    add x1, x1, x28, lsl #32
+1:  b domainContinue
+
+validatePull:
+    ldur x1, [x29, #-0x10]
+    isContext x1
+    b.ne callStock
+    mov x9, x1
+    ldur w1, [x9, #0xf]
+    add x1, x1, x28, lsl #32
+    selectedAccount
+    ldur w12, [x9, #0x17]
+    cmp w11, w12
+    b.ne stale
+    ldur w11, [x1, #0x13]
+    ldur w12, [x9, #0x13]
+    cmp w11, w12
+    b.ne stale
+    ldur w11, [x1, #0xf]
+    ldr x12, [x26, #0x90]
+    cmp w11, w12
+    b.eq stale
+    cmp w11, w22
+    b.eq stale
+    add x11, x11, x28, lsl #32
+    ldur w12, [x11, #0x13]
+    tbnz w12, #2, stale
+callStock:
+    b callReload
+stale:
+    b accountDone
+
+dispatchReload:
+    ldur x9, [x1, #-1]
+    ubfx x9, x9, #12, #20
+    mov x10, #4546
+    sub x9, x9, x10
+    cbnz x9, 1f
+    b yearOnRefresh
+1:  cmp x9, #1
+    b.ne 2f
+    b weekOnRefresh
+2:  cmp x9, #4
+    b.ne 3f
+    b monthReload
+3:  b announcementsReload
 
 // Caller PCs are compared before any suspension. No other caller, even
 // one passing force=true, may enter the two-await path.
@@ -385,7 +504,9 @@ classify:
     b.eq 2f
     add x9, x22, #0x30
     cmp w10, w9
-    b.ne classifyNew
+    b.eq 2f
+    schoolMarkers 2f, 2f
+    b 1f
 2:  mov x9, #1
     stur x9, [x29, #-8]
 1:  b callRefresh
@@ -405,1154 +526,290 @@ continueCompletion:
     ldur x3, [x29, #-0x10]
     b complete
 
-// School attendance weekly portrait branches: wrap each SingleChildScrollView
-// in a RefreshIndicator whose Context marker is canonical false.
-week1Entry:
-    stur w2, [x1, #0x2f]
-    add x9, x27, #0x39, lsl #12
-    ldr w9, [x9, #0x158]
-    stur w9, [x1, #0x1f]
-    mov x9, #1
-    stur x9, [x29, #-0x28]
-    adrp x30, week1Return
-    add x30, x30, :lo12:week1Return
-    b newIndicator
-week1Dispatch:
-    ldur x9, [x29, #-0x28]
-    cmp x9, #1
-    b.eq week1Stage1
-    cmp x9, #2
-    b.eq week1Stage2
-    cmp x9, #3
-    b.eq week1Stage3
-    b week1Done
-week1Stage1:
-    ldur x1, [x29, #-0x10]
-    stur w1, [x0, #0xb]
-    add x17, x27, #0x13, lsl #12
-    ldr d0, [x17, #0x7d8]
-    stur d0, [x0, #0xf]
-    stur xzr, [x0, #0x17]
-    add x1, x27, #0x3f000
-    ldr x1, [x1, #0x718]
-    stur w1, [x0, #0x2f]
-    fmov d0, #2.5
-    stur d0, [x0, #0x3b]
-    add x1, x27, #0x44000
-    ldr x2, [x1, #0xf60]
-    stur w2, [x0, #0x47]
-    fmov d0, #2.0
-    stur d0, [x0, #0x4b]
-    ldr x2, [x1, #0xf68]
-    stur w2, [x0, #0x43]
-    stur x0, [x29, #-0x10]
-    ldr x9, [x29, #0x48]
-    ldur w9, [x9, #0x1f]
-    add x9, x9, x28, lsl #32
-    ldur w9, [x9, #0xf]
-    add x9, x9, x28, lsl #32
-    stur w9, [x0, #0x1f]
-    mov x9, #2
-    stur x9, [x29, #-0x28]
-    adrp x30, week1Return
-    add x30, x30, :lo12:week1Return
-    mov x1, #2
-    b newContext
-week1Stage2:
-    add x10, x22, #0x30
-    stur w10, [x0, #0xf]
-    ldur x9, [x29, #-0x10]
-    ldur w1, [x9, #0x1f]
-    add x1, x1, x28, lsl #32
-    stur w1, [x0, #0x13]
-    stur w0, [x9, #0x1f]
-    mov x9, #3
-    stur x9, [x29, #-0x28]
-    adrp x30, week1Return
-    add x30, x30, :lo12:week1Return
-    add x1, x27, #0x44, lsl #12
-    ldr x1, [x1, #0xf58]
-    mov x2, #0x40
-    ldur x3, [x29, #-0x10]
-    ldur w3, [x3, #0x1f]
-    add x3, x3, x28, lsl #32
-    b newClosure
-week1Stage3:
-    ldur x9, [x29, #-0x10]
-    stur w0, [x9, #0x1f]
-    mov x9, #4
-    stur x9, [x29, #-0x28]
-    b week1Scaffold
-week1Done:
-    ldur x1, [x29, #-0x10]
-    b week1Body
-
-week2Entry:
-    stur w2, [x1, #0x2f]
-    add x9, x27, #0x39, lsl #12
-    ldr w9, [x9, #0x158]
-    stur w9, [x1, #0x1f]
-    mov x9, #1
-    stur x9, [x29, #-0x28]
-    adrp x30, week2Return
-    add x30, x30, :lo12:week2Return
-    b newIndicator
-week2Dispatch:
-    ldur x9, [x29, #-0x28]
-    cmp x9, #1
-    b.eq week2Stage1
-    cmp x9, #2
-    b.eq week2Stage2
-    cmp x9, #3
-    b.eq week2Stage3
-    b week2Done
-week2Stage1:
-    ldur x1, [x29, #-8]
-    stur w1, [x0, #0xb]
-    add x17, x27, #0x13, lsl #12
-    ldr d0, [x17, #0x7d8]
-    stur d0, [x0, #0xf]
-    stur xzr, [x0, #0x17]
-    add x1, x27, #0x3f000
-    ldr x1, [x1, #0x718]
-    stur w1, [x0, #0x2f]
-    fmov d0, #2.5
-    stur d0, [x0, #0x3b]
-    add x1, x27, #0x44000
-    ldr x2, [x1, #0xf60]
-    stur w2, [x0, #0x47]
-    fmov d0, #2.0
-    stur d0, [x0, #0x4b]
-    ldr x2, [x1, #0xf68]
-    stur w2, [x0, #0x43]
-    stur x0, [x29, #-8]
-    ldr x9, [x29, #0x40]
-    ldur w9, [x9, #0x1f]
-    add x9, x9, x28, lsl #32
-    ldur w9, [x9, #0xf]
-    add x9, x9, x28, lsl #32
-    stur w9, [x0, #0x1f]
-    mov x9, #2
-    stur x9, [x29, #-0x28]
-    adrp x30, week2Return
-    add x30, x30, :lo12:week2Return
-    mov x1, #2
-    b newContext
-week2Stage2:
-    add x10, x22, #0x30
-    stur w10, [x0, #0xf]
-    ldur x9, [x29, #-8]
-    ldur w1, [x9, #0x1f]
-    add x1, x1, x28, lsl #32
-    stur w1, [x0, #0x13]
-    stur w0, [x9, #0x1f]
-    mov x9, #3
-    stur x9, [x29, #-0x28]
-    adrp x30, week2Return
-    add x30, x30, :lo12:week2Return
-    add x1, x27, #0x44, lsl #12
-    ldr x1, [x1, #0xf58]
-    mov x2, #0x40
-    ldur x3, [x29, #-8]
-    ldur w3, [x3, #0x1f]
-    add x3, x3, x28, lsl #32
-    b newClosure
-week2Stage3:
-    ldur x9, [x29, #-8]
-    stur w0, [x9, #0x1f]
-    mov x9, #4
-    stur x9, [x29, #-0x28]
-    b week2Scaffold
-week2Done:
-    ldur x1, [x29, #-8]
-    b week2Body
-
-week3Entry:
-    stur w2, [x1, #0x2f]
-    add x9, x27, #0x39, lsl #12
-    ldr w9, [x9, #0x158]
-    stur w9, [x1, #0x1f]
-    mov x9, #1
-    stur x9, [x29, #-0x28]
-    adrp x30, week3Return
-    add x30, x30, :lo12:week3Return
-    b newIndicator
-week3Dispatch:
-    ldur x9, [x29, #-0x28]
-    cmp x9, #1
-    b.eq week3Stage1
-    cmp x9, #2
-    b.eq week3Stage2
-    cmp x9, #3
-    b.eq week3Stage3
-    b week3Done
-week3Stage1:
-    ldur x1, [x29, #-8]
-    stur w1, [x0, #0xb]
-    add x17, x27, #0x13, lsl #12
-    ldr d0, [x17, #0x7d8]
-    stur d0, [x0, #0xf]
-    stur xzr, [x0, #0x17]
-    add x1, x27, #0x3f000
-    ldr x1, [x1, #0x718]
-    stur w1, [x0, #0x2f]
-    fmov d0, #2.5
-    stur d0, [x0, #0x3b]
-    add x1, x27, #0x44000
-    ldr x2, [x1, #0xf60]
-    stur w2, [x0, #0x47]
-    fmov d0, #2.0
-    stur d0, [x0, #0x4b]
-    ldr x2, [x1, #0xf68]
-    stur w2, [x0, #0x43]
-    stur x0, [x29, #-8]
-    ldr x9, [x29, #0x10]
-    ldur w9, [x9, #0x1f]
-    add x9, x9, x28, lsl #32
-    ldur w9, [x9, #0xf]
-    add x9, x9, x28, lsl #32
-    stur w9, [x0, #0x1f]
-    mov x9, #2
-    stur x9, [x29, #-0x28]
-    adrp x30, week3Return
-    add x30, x30, :lo12:week3Return
-    mov x1, #2
-    b newContext
-week3Stage2:
-    add x10, x22, #0x30
-    stur w10, [x0, #0xf]
-    ldur x9, [x29, #-8]
-    ldur w1, [x9, #0x1f]
-    add x1, x1, x28, lsl #32
-    stur w1, [x0, #0x13]
-    stur w0, [x9, #0x1f]
-    mov x9, #3
-    stur x9, [x29, #-0x28]
-    adrp x30, week3Return
-    add x30, x30, :lo12:week3Return
-    add x1, x27, #0x44, lsl #12
-    ldr x1, [x1, #0xf58]
-    mov x2, #0x40
-    ldur x3, [x29, #-8]
-    ldur w3, [x3, #0x1f]
-    add x3, x3, x28, lsl #32
-    b newClosure
-week3Stage3:
-    ldur x9, [x29, #-8]
-    stur w0, [x9, #0x1f]
-    mov x9, #4
-    stur x9, [x29, #-0x28]
-    b week3Scaffold
-week3Done:
-    ldur x1, [x29, #-8]
-    b week3Body
-
-// ---------------------------------------------------------------------------
-// School screen coverage: Week landscape, Month, Year and School announcements.
-// ---------------------------------------------------------------------------
-.section .schoolAlloc,"ax"
-    b schoolAllocEntry
-.section .schoolRet,"ax"
-    b schoolReturn
-.section .schoolWrap,"ax"
-    b schoolWrapEntry
-
-.section .weekLs1Alloc,"ax"
-    b weekLs1AllocEntry
-.section .weekLs1Ret,"ax"
-    b weekLs1Return
-.section .weekLs1Wrap,"ax"
-    b weekLs1WrapEntry
-.section .weekLs2Alloc,"ax"
-    b weekLs2AllocEntry
-.section .weekLs2Ret,"ax"
-    b weekLs2Return
-.section .weekLs2Wrap,"ax"
-    b weekLs2WrapEntry
-.section .weekLs3Alloc,"ax"
-    b weekLs3AllocEntry
-.section .weekLs3Ret,"ax"
-    b weekLs3Return
-.section .weekLs3Wrap,"ax"
-    b weekLs3WrapEntry
-
-.section .yearLsEAlloc,"ax"
-    b yearLsEAllocEntry
-.section .yearLsERet,"ax"
-    b yearLsEReturn
-.section .yearLsEWrap,"ax"
-    b yearLsEWrapEntry
-.section .yearLsMAlloc,"ax"
-    b yearLsMAllocEntry
-.section .yearLsMRet,"ax"
-    b yearLsMReturn
-.section .yearLsMWrap,"ax"
-    b yearLsMWrapEntry
-
-.section .yearPortOuterRet,"ax"
-    b yearPortOuterReturn
-.section .yearPortOuterWrap,"ax"
-    b yearPortOuterWrapEntry
-.section .yearPortPopPhysics,"ax"
-    b yearPortPopPhysicsStub
-.section .yearPortEAlloc,"ax"
-    b yearPortEAllocEntry
-.section .yearPortERet,"ax"
-    b yearPortEReturn
-.section .yearPortEWrap,"ax"
-    b yearPortEWrapEntry
-
-.section .monthERet,"ax"
-    b monthEReturn
-.section .monthEWrap,"ax"
-    b monthEWrapEntry
-.section .monthPRet,"ax"
-    b monthPReturn
-.section .monthPWrap,"ax"
-    b monthPWrapEntry
-.section .monthListPhysics,"ax"
-    b monthListPhysicsStub
-
-.section .afterAwait,"ax"
-    b resumeHandler
-
-.section .payload,"ax"
-// ---------------------------------------------------------------------------
-// Shared wrapper state
-// fields: 0xf child, 0x13 target, 0x17 action, 0x1b indicator,
-//         0x1f callback context, 0x23 options, 0x27 aux1, 0x2b aux2,
-//         0x2f stage (Smi), 0x33 modes (Smi bits)
-// mode Smi bits: 2 plain, 4 options, 8 closureRoot, 16 patchTarget,
-//                32 singleChildPhysics, 64 noPhysics
-// ---------------------------------------------------------------------------
-.macro setlr addr
-    movz x30, #((\addr) & 0xffff)
-    movk x30, #(((\addr) >> 16) & 0xffff), lsl #16
-.endm
-
-commonDispatch:
-    ldur w12, [x10, #0x2f]
-    cmp w12, #2
-    b.eq stage1
-    cmp w12, #4
-    b.eq stage2
-    cmp w12, #6
-    b.eq stage3
-    cmp w12, #8
-    b.eq stage4
-    cmp w12, #10
-    b.eq stage5
-    cmp w12, #12
-    b.eq stage6
-    cmp w12, #14
-    b.eq stage7
-    b stage8
-
-stage1:
-    ldur w13, [x10, #0x33]
-    tst w13, #2
-    b.eq stage1skip
-    mov w12, #4
-    stur w12, [x10, #0x2f]
-    b newScroll
-stage1skip:
-    mov w12, #6
-    stur w12, [x10, #0x2f]
-    b stage3
-
-stage2:
-    ldr x1, [x27, #0x57e8]
-    stur w1, [x0, #0xb]
-    add x1, x22, #0x30
-    stur w1, [x0, #0xf]
-    add x1, x27, #0x39, lsl #12
-    ldr w1, [x1, #0x158]
-    stur w1, [x0, #0x1f]
-    ldur w1, [x10, #0xf]
-    stur w1, [x0, #0x23]
-    ldr x1, [x27, #0x6238]
-    stur w1, [x0, #0x27]
-    add x1, x27, #0x15, lsl #12
-    ldr x1, [x1, #0xba8]
-    stur w1, [x0, #0x2b]
-    add x1, x27, #0x37, lsl #12
-    ldr x1, [x1, #0x148]
-    stur w1, [x0, #0x2f]
-    stur w0, [x10, #0xf]
-    mov w12, #6
-    stur w12, [x10, #0x2f]
-    b commonDispatch
-
-stage3:
-    ldur w13, [x10, #0x33]
-    tst w13, #2
-    b.ne stage3opts
-    tst w13, #64
-    b.ne stage3opts
-    ldur w9, [x10, #0xf]
-    add x9, x9, x28, lsl #32
-    add x1, x27, #0x39, lsl #12
-    ldr w1, [x1, #0x158]
-    tst w13, #32
-    b.ne 1f
-    stur w1, [x9, #0x1b]
-    b stage3opts
-1:  stur w1, [x9, #0x1f]
-stage3opts:
-    tst w13, #4
-    b.eq stage3indicator
-    mov w12, #8
-    stur w12, [x10, #0x2f]
-    b allocSyncOptions
-stage3indicator:
-    mov w12, #12
-    stur w12, [x10, #0x2f]
-    b newIndicator
-
-stage4:
-    stur w0, [x10, #0x23]
-    add x16, x22, #0x20
-    str x16, [x15]
-    mov x1, x0
-    add x4, x27, #0x3d, lsl #12
-    ldr x4, [x4, #0xaf0]
-    mov w12, #10
-    stur w12, [x10, #0x2f]
-    b syncOptionsCtor
-
-stage5:
-    ldr x9, [x26, #0x78]
-    ldr x9, [x9, #0x2b10]
-    ldr x16, [x26, #0x90]
-    cmp w9, w16
-    b.ne 1f
-    add x2, x27, #0x16, lsl #12
-    ldr x2, [x2, #0xd68]
-    b initLateStatic
-1:  mov w12, #12
-    stur w12, [x10, #0x2f]
-    b newIndicator
-
-stage6:
-    ldur w1, [x10, #0xf]
-    stur w1, [x0, #0xb]
-    add x17, x27, #0x13, lsl #12
-    ldr d0, [x17, #0x7d8]
-    stur d0, [x0, #0xf]
-    stur xzr, [x0, #0x17]
-    stur w22, [x0, #0x1f]
-    add x1, x27, #0x3f, lsl #12
-    ldr x1, [x1, #0x718]
-    stur w1, [x0, #0x2f]
-    fmov d0, #2.5
-    stur d0, [x0, #0x3b]
-    add x1, x27, #0x44, lsl #12
-    ldr x2, [x1, #0xf60]
-    stur w2, [x0, #0x47]
-    fmov d0, #2.0
-    stur d0, [x0, #0x4b]
-    ldr x2, [x1, #0xf68]
-    stur w2, [x0, #0x43]
-    stur w0, [x10, #0x1b]
-    mov w12, #14
-    stur w12, [x10, #0x2f]
-    mov x1, #5
-    b newContext
-
-stage7:
-    ldur w1, [x10, #0x17]
-    stur w1, [x0, #0xf]
-    ldur w1, [x10, #0x13]
-    stur w1, [x0, #0x13]
-    stur w22, [x0, #0x1b]
-    ldur w1, [x10, #0x23]
-    stur w1, [x0, #0x1f]
-    stur w0, [x10, #0x1f]
-    mov x3, x0
-    add x1, x27, #0x44, lsl #12
-    ldr x1, [x1, #0xf58]
-    mov x2, #0x40
-    mov w12, #16
-    stur w12, [x10, #0x2f]
-    b newClosure
-
-stage8:
-    ldur w2, [x10, #0x1b]
-    add x2, x2, x28, lsl #32
-    stur w0, [x2, #0x1f]
-    ldur w13, [x10, #0x33]
-    tst w13, #8
-    b.eq 1f
-    ldur w9, [x10, #0x27]
-    add x9, x9, x28, lsl #32
-    stur w22, [x9, #0x1f]
-    mov w11, #0
-    stur w11, [x9, #0x17]
-1:  tst w13, #16
-    b.eq 2f
-    ldur w9, [x10, #0x2b]
-    add x9, x9, x28, lsl #32
-    ldur w11, [x10, #0x1b]
-    stur w11, [x9, #0xf]
-    ldur w0, [x10, #0x27]
-    add x0, x0, x28, lsl #32
-    b finishReturn
-2:  ldur w0, [x10, #0x1b]
-    add x0, x0, x28, lsl #32
+// Only the second await in the manual path needs the reload Future.
+// Stock event handlers still return null and Week retains synchronize:false.
+reloadReturn:
+    checkCaller reloaded
+    csel x0, x0, x22, eq
 finishReturn:
-    mov sp, x29
-    ldp x29, x30, [sp], #0x10
+    mov x15, x29
+    ldp x29, x30, [x15], #0x10
     ret
 
-// ---------------------------------------------------------------------------
-// Callback extensions
-// ---------------------------------------------------------------------------
-checkMarker:
-    add x11, x27, #0x3d, lsl #12
-    ldr x11, [x11, #0xad8]
-    cmp w10, w11
-    b.eq directSchool
-    add x11, x27, #0x40, lsl #12
-    ldr x11, [x11, #0x820]
-    cmp w10, w11
-    b.eq directWeek
-    add x11, x27, #0x5c, lsl #12
-    ldr x11, [x11, #0xcb8]
-    cmp w10, w11
-    b.eq lookupMonth
-    add x11, x27, #0x40, lsl #12
-    ldr x11, [x11, #0x830]
-    cmp w10, w11
-    b.eq lookupYear
-    b timeline
-directSchool:
-    add w11, w22, #0x30
-    stur w11, [x9, #0x17]
-    ldur w1, [x9, #0x13]
-    add x1, x1, x28, lsl #32
-    add x4, x27, #0x3d, lsl #12
-    ldr x4, [x4, #0xad8]
-    b invoke
-directWeek:
-    add w11, w22, #0x30
-    stur w11, [x9, #0x17]
-    ldur w1, [x9, #0x13]
-    add x1, x1, x28, lsl #32
-    mov x4, x22
-    b invoke
-lookupMonth:
-    stur w22, [x9, #0x17]
-    ldur w1, [x9, #0x13]
-    add x1, x1, x28, lsl #32
-    add x16, x27, #0x5c, lsl #12
-    ldr x16, [x16, #0xcb8]
-    stp x1, x16, [x15]
-    ldr x4, [x27, #0x1f8]
-    b invoke
-lookupYear:
-    stur w22, [x9, #0x17]
-    ldur w1, [x9, #0x13]
-    add x1, x1, x28, lsl #32
-    add x16, x27, #0x40, lsl #12
-    ldr x16, [x16, #0x830]
-    stp x1, x16, [x15]
-    ldr x4, [x27, #0x1f8]
-    b invoke
+// Allocate in dependency order. A caller's consumed tagged arguments root
+// the child and closure where no local spill slot is available. Recompute
+// slot addresses on every return. All stages in tagged slots are Smis.
+.equ plainScroll, 2
+.equ contextStage, 4
+.equ closureStage, 6
+.equ indicatorStage, 8
+.equ scaffoldStage, 10
 
-checkNewAfter:
-    add x11, x27, #0x3d, lsl #12
-    ldr x11, [x11, #0xad8]
-    cmp w10, w11
-    b.eq newAfter
-    add x11, x27, #0x40, lsl #12
-    ldr x11, [x11, #0x820]
-    cmp w10, w11
-    b.eq newAfter
-    add x11, x27, #0x5c, lsl #12
-    ldr x11, [x11, #0xcb8]
-    cmp w10, w11
-    b.eq newAfter
-    add x11, x27, #0x40, lsl #12
-    ldr x11, [x11, #0x830]
-    cmp w10, w11
-    b.eq newAfter
-    b awaitResult
-newAfter:
-    ldur w11, [x9, #0x17]
-    add x12, x22, #0x20
-    cmp w11, w12
-    b.eq awaitResult
-    add x12, x22, #0x30
-    cmp w11, w12
-    b.eq awaitResult
-    stur w0, [x9, #0x1b]
-    add w12, w22, #0x20
-    stur w12, [x9, #0x17]
-    ldur w2, [x9, #0x1f]
-    add x2, x2, x28, lsl #32
-    ldr x1, [x26, #0x78]
-    ldr x1, [x1, #0x2b10]
-    ldr x4, [x27, #0x208]
-    b invoke
+makeContext:
+    mov x9, #contextStage
+    str x9, [x10]
+    mov x1, #2
+    b newContext
 
-dispatchNew:
-    ldr x9, [x27, #0x208]
-    cmp x4, x9
-    b.eq dataSyncTarget
-    add x9, x27, #0x3d, lsl #12
-    ldr x9, [x9, #0xad8]
-    cmp x4, x9
-    b.eq schoolTarget
-    add x9, x27, #0x5c, lsl #12
-    ldr x9, [x9, #0xcb8]
-    cmp x4, x9
-    b.eq monthTarget
-    add x9, x27, #0x40, lsl #12
-    ldr x9, [x9, #0x830]
-    cmp x4, x9
-    b.eq yearTarget
-    b reload
-dataSyncTarget:
-    b dataSyncComponent
-schoolTarget:
-    b schoolForceRefresh
-monthTarget:
-    b monthOnRefresh
-yearTarget:
-    b yearOnRefresh
-
-classifyNew:
-    add x9, x27, #0x3d, lsl #12
-    ldr x9, [x9, #0xad8]
-    cmp w10, w9
-    b.eq classifyMark
-    add x9, x27, #0x40, lsl #12
-    ldr x9, [x9, #0x820]
-    cmp w10, w9
-    b.eq classifyMark
-    add x9, x27, #0x5c, lsl #12
-    ldr x9, [x9, #0xcb8]
-    cmp w10, w9
-    b.eq classifyMark
-    add x9, x27, #0x40, lsl #12
-    ldr x9, [x9, #0x830]
-    cmp w10, w9
-    b.eq classifyMark
-    b callRefresh
-classifyMark:
-    mov x9, #1
-    stur x9, [x29, #-8]
-    b callRefresh
-
-resumeHandler:
-    ldur x9, [x29, #-0x10]
-    cmp w9, w22
-    b.eq resumeFinish
-    ldur w10, [x9, #0xf]
-    add x11, x27, #0x5c, lsl #12
-    ldr x11, [x11, #0xcb8]
-    cmp w10, w11
-    b.eq maybeMonthYear
-    add x11, x27, #0x40, lsl #12
-    ldr x11, [x11, #0x830]
-    cmp w10, w11
-    b.eq maybeMonthYear
-resumeFinish:
-    mov x0, x22
-    b asyncReturn
-maybeMonthYear:
-    ldur w11, [x9, #0x17]
-    add x12, x22, #0x20
-    cmp w11, w12
-    b.ne resumeFinish
-    add x12, x22, #0x30
-    stur w12, [x9, #0x17]
-    ldur w1, [x9, #0x1b]
-    add x1, x1, x28, lsl #32
-    ldur w4, [x9, #0xf]
-    add x4, x4, x28, lsl #32
-    b invoke
-
-// ---------------------------------------------------------------------------
-// School announcements: wrap the Screen body widget at BaseScreen build end.
-// T=fp-0x28 raw, S=fp-8 tracked, screen/widget state rooted through BlocProvider.
-// ---------------------------------------------------------------------------
-schoolAllocEntry:
-    stur xzr, [x29, #-0x28]
-    setlr 0xc37c64
-    b allocBlocProvider
-
-schoolReturn:
-    ldur w9, [x29, #-0x28]
-    cbnz w9, 1f
-    ldur x1, [x29, #-8]
-    stur w1, [x0, #0x1b]
-    add x1, x22, #0x20
-    stur w1, [x0, #0x13]
-    ldur x1, [x29, #-0x18]
-    stur w1, [x0, #0xb]
-    b schoolEpilogue
-1:  cmp w9, #1
+// x10 stage slot, x11 child slot, x12 callback slot, x13 marker,
+// x14 captured target, x16 nonzero for the portrait Scaffold continuation.
+wrapper:
+    ldr x9, [x10]
+    cmp x9, #plainScroll
+    b.ne 1f
+    ldr x3, [x11]
+    initPlainScroll
+    str x0, [x11]
+    b makeContext
+1:  cmp x9, #contextStage
     b.ne 2f
-    ldur x9, [x29, #-8]
-    mov x11, x9
-    ldur w11, [x9, #0xb]
-    add x11, x11, x28, lsl #32
-    stur w11, [x0, #0x2b]
-    ldur w11, [x11, #0xf]
-    stur w11, [x0, #0xf]
-    ldur w11, [x9, #0x1b]
-    stur w11, [x0, #0x13]
-    stur w22, [x0, #0x1b]
-    stur w22, [x0, #0x1f]
-    stur w22, [x0, #0x23]
-    add x9, x27, #0x3d, lsl #12
-    ldr x9, [x9, #0xad8]
-    stur w9, [x0, #0x17]
-    ldur x9, [x29, #-8]
-    stur w9, [x0, #0x27]
-    mov w9, #2
-    stur w9, [x0, #0x2f]
-    mov w9, #80
-    stur w9, [x0, #0x33]
-    stur x0, [x29, #-8]
-    mov w9, #2
-    stur w9, [x29, #-0x28]
-    mov x10, x0
-    setlr 0xc37c64
-    b commonDispatch
-2:  ldur x10, [x29, #-8]
-    setlr 0xc37c64
-    b commonDispatch
+    stur w13, [x0, #0xf]
+    stur w14, [x0, #0x13]
+    mov x9, #closureStage
+    str x9, [x10]
+    b makeClosure
+2:  cmp x9, #closureStage
+    b.ne 3f
+    str x0, [x12]
+    mov x9, #indicatorStage
+    str x9, [x10]
+    b newIndicator
+3:  ldr x1, [x11]
+    ldr x3, [x12]
+    initIndicator
+    cbz x16, finishReturn
+    str x0, [x11]
+    mov x9, #scaffoldStage
+    str x9, [x10]
+    b scaffoldStub
 
-schoolWrapEntry:
-    stur x0, [x29, #-8]
-    mov w9, #1
-    stur w9, [x29, #-0x28]
-    mov x1, #10
-    setlr 0xc37c64
-    b newContext
+makeClosure:
+    mov x3, x0
+    add x1, x27, #0x44000
+    ldr x1, [x1, #0xf58]
+    mov x2, #64
+    b newClosure
 
-// ---------------------------------------------------------------------------
-// Attendance week landscape branches: direct cubit from enclosing context.
-// ---------------------------------------------------------------------------
-weekLs1AllocEntry:
-    stur xzr, [x29, #-0x10]
-    setlr 0xdcf65c
-    b allocCustomScroll
-weekLs1Return:
-    ldur w9, [x29, #-0x10]
-    cbnz w9, 1f
-    ldur x1, [x29, #-8]
-    b weekLs1Continue
-1:  cmp w9, #1
-    b.ne 2f
-    ldur x9, [x29, #-8]
-    stur w9, [x0, #0xf]
-    ldr x9, [x29, #0x48]
-    ldur w9, [x9, #0x1f]
-    add x9, x9, x28, lsl #32
-    ldur w9, [x9, #0xf]
-    stur w9, [x0, #0x13]
-    add x9, x27, #0x40, lsl #12
-    ldr x9, [x9, #0x820]
-    stur w9, [x0, #0x17]
-    stur w22, [x0, #0x1b]
-    stur w22, [x0, #0x1f]
-    stur w22, [x0, #0x23]
-    stur w22, [x0, #0x27]
-    stur w22, [x0, #0x2b]
-    mov w9, #2
-    stur w9, [x0, #0x2f]
-    mov w9, #0
-    stur w9, [x0, #0x33]
-    stur x0, [x29, #-8]
-    mov w9, #2
-    stur w9, [x29, #-0x10]
-    mov x10, x0
-    setlr 0xdcf65c
-    b commonDispatch
-2:  ldur x10, [x29, #-8]
-    setlr 0xdcf65c
-    b commonDispatch
-weekLs1WrapEntry:
-    stur x0, [x29, #-8]
-    mov w9, #1
-    stur w9, [x29, #-0x10]
-    mov x1, #10
-    setlr 0xdcf65c
-    b newContext
-
-weekLs2AllocEntry:
-    stur xzr, [x29, #-0x10]
-    setlr 0xdd0638
-    b allocCustomScroll
-weekLs2Return:
-    ldur w9, [x29, #-0x10]
-    cbnz w9, 1f
-    ldur x1, [x29, #-8]
-    b weekLs2Continue
-1:  cmp w9, #1
-    b.ne 2f
-    ldur x9, [x29, #-8]
-    stur w9, [x0, #0xf]
-    ldr x9, [x29, #0x40]
-    ldur w9, [x9, #0x1f]
-    add x9, x9, x28, lsl #32
-    ldur w9, [x9, #0xf]
-    stur w9, [x0, #0x13]
-    add x9, x27, #0x40, lsl #12
-    ldr x9, [x9, #0x820]
-    stur w9, [x0, #0x17]
-    stur w22, [x0, #0x1b]
-    stur w22, [x0, #0x1f]
-    stur w22, [x0, #0x23]
-    stur w22, [x0, #0x27]
-    stur w22, [x0, #0x2b]
-    mov w9, #2
-    stur w9, [x0, #0x2f]
-    mov w9, #0
-    stur w9, [x0, #0x33]
-    stur x0, [x29, #-8]
-    mov w9, #2
-    stur w9, [x29, #-0x10]
-    mov x10, x0
-    setlr 0xdd0638
-    b commonDispatch
-2:  ldur x10, [x29, #-8]
-    setlr 0xdd0638
-    b commonDispatch
-weekLs2WrapEntry:
-    stur x0, [x29, #-8]
-    mov w9, #1
-    stur w9, [x29, #-0x10]
-    mov x1, #10
-    setlr 0xdd0638
-    b newContext
-
-weekLs3AllocEntry:
-    stur xzr, [x29, #-0x10]
-    setlr 0xdd193c
-    b allocCustomScroll
-weekLs3Return:
-    ldur w9, [x29, #-0x10]
-    cbnz w9, 1f
-    ldur x1, [x29, #-8]
-    b weekLs3Continue
-1:  cmp w9, #1
-    b.ne 2f
-    ldur x9, [x29, #-8]
-    stur w9, [x0, #0xf]
-    ldr x9, [x29, #0x10]
-    ldur w9, [x9, #0x1f]
-    add x9, x9, x28, lsl #32
-    ldur w9, [x9, #0xf]
-    stur w9, [x0, #0x13]
-    add x9, x27, #0x40, lsl #12
-    ldr x9, [x9, #0x820]
-    stur w9, [x0, #0x17]
-    stur w22, [x0, #0x1b]
-    stur w22, [x0, #0x1f]
-    stur w22, [x0, #0x23]
-    stur w22, [x0, #0x27]
-    stur w22, [x0, #0x2b]
-    mov w9, #2
-    stur w9, [x0, #0x2f]
-    mov w9, #0
-    stur w9, [x0, #0x33]
-    stur x0, [x29, #-8]
-    mov w9, #2
-    stur w9, [x29, #-0x10]
-    mov x10, x0
-    setlr 0xdd193c
-    b commonDispatch
-2:  ldur x10, [x29, #-8]
-    setlr 0xdd193c
-    b commonDispatch
-weekLs3WrapEntry:
-    stur x0, [x29, #-8]
-    mov w9, #1
-    stur w9, [x29, #-0x10]
-    mov x1, #10
-    setlr 0xdd193c
-    b newContext
-
-// ---------------------------------------------------------------------------
-// Attendance year landscape branches.
-// ---------------------------------------------------------------------------
-yearLsEAllocEntry:
-    stur xzr, [x29, #-0x10]
-    setlr 0xdd6ea8
-    b allocCustomScroll
-yearLsEReturn:
-    ldur w9, [x29, #-0x10]
-    cbnz w9, 1f
-    mov x1, x0
-    b yearLsEContinue
-1:  cmp w9, #1
-    b.ne 2f
-    ldur x9, [x29, #-0x18]
-    stur w9, [x0, #0xf]
-    ldr x9, [x29, #0x18]
-    stur w9, [x0, #0x13]
-    add x9, x27, #0x40, lsl #12
-    ldr x9, [x9, #0x830]
-    stur w9, [x0, #0x17]
-    stur w22, [x0, #0x1b]
-    stur w22, [x0, #0x1f]
-    stur w22, [x0, #0x23]
-    stur w22, [x0, #0x27]
-    stur w22, [x0, #0x2b]
-    mov w9, #2
-    stur w9, [x0, #0x2f]
-    mov w9, #4
-    stur w9, [x0, #0x33]
-    stur x0, [x29, #-0x18]
-    mov w9, #2
-    stur w9, [x29, #-0x10]
-    mov x10, x0
-    setlr 0xdd6ea8
-    b commonDispatch
-2:  ldur x10, [x29, #-0x18]
-    setlr 0xdd6ea8
-    b commonDispatch
-yearLsEWrapEntry:
-    stur x0, [x29, #-0x18]
-    mov w9, #1
-    stur w9, [x29, #-0x10]
-    mov x1, #10
-    setlr 0xdd6ea8
-    b newContext
-
-yearLsMAllocEntry:
-    stur xzr, [x29, #-0x10]
-    setlr 0xdd7248
-    b newScroll
-yearLsMReturn:
-    ldur w9, [x29, #-0x10]
-    cbnz w9, 1f
-    ldr x1, [x27, #0x57e8]
-    b yearLsMContinue
-1:  cmp w9, #1
-    b.ne 2f
-    ldur x9, [x29, #-8]
-    stur w9, [x0, #0xf]
-    ldr x9, [x29, #0x18]
-    stur w9, [x0, #0x13]
-    add x9, x27, #0x40, lsl #12
-    ldr x9, [x9, #0x830]
-    stur w9, [x0, #0x17]
-    stur w22, [x0, #0x1b]
-    stur w22, [x0, #0x1f]
-    stur w22, [x0, #0x23]
-    stur w22, [x0, #0x27]
-    stur w22, [x0, #0x2b]
-    mov w9, #2
-    stur w9, [x0, #0x2f]
-    mov w9, #36
-    stur w9, [x0, #0x33]
-    stur x0, [x29, #-8]
-    mov w9, #2
-    stur w9, [x29, #-0x10]
-    mov x10, x0
-    setlr 0xdd7248
-    b commonDispatch
-2:  ldur x10, [x29, #-8]
-    setlr 0xdd7248
-    b commonDispatch
-yearLsMWrapEntry:
-    stur x0, [x29, #-8]
-    mov w9, #1
-    stur w9, [x29, #-0x10]
-    mov x1, #10
-    setlr 0xdd7248
-    b newContext
-
-// ---------------------------------------------------------------------------
-// Attendance year portrait: outer BlocBuilder closure wraps list widget,
-// empty branch list output gets a SingleChildScrollView, populated ListView
-// physics is set in place.
-// ---------------------------------------------------------------------------
-yearPortOuterReturn:
-    ldr x11, [x29, #0x20]
-    ldur w12, [x11, #0x17]
-    cmp w12, #2
-    b.eq 1f
-    cmp w12, #4
-    b.eq 2f
-    ldur x1, [x29, #-8]
-    b yearPortOuterContinue
-1:  ldur w9, [x11, #0x1f]
-    stur w9, [x0, #0xf]
-    ldr x9, [x29, #0x18]
-    stur w9, [x0, #0x13]
-    add x9, x27, #0x40, lsl #12
-    ldr x9, [x9, #0x830]
-    stur w9, [x0, #0x17]
-    stur w22, [x0, #0x1b]
-    stur w22, [x0, #0x1f]
-    stur w22, [x0, #0x23]
-    stur w11, [x0, #0x27]
-    stur w22, [x0, #0x2b]
-    mov w9, #2
-    stur w9, [x0, #0x2f]
-    mov w9, #76
-    stur w9, [x0, #0x33]
-    stur w0, [x11, #0x1f]
-    mov w12, #4
-    stur w12, [x11, #0x17]
-    mov x10, x0
-    setlr 0xbc6bc0
-    b commonDispatch
-2:  ldur w10, [x11, #0x1f]
-    add x10, x10, x28, lsl #32
-    setlr 0xbc6bc0
-    b commonDispatch
-yearPortOuterWrapEntry:
-    ldr x11, [x29, #0x20]
-    stur w0, [x11, #0x1f]
-    mov w12, #2
-    stur w12, [x11, #0x17]
-    mov x1, #10
-    setlr 0xbc6bc0
-    b newContext
-
-yearPortPopPhysicsStub:
-    ldur x0, [x29, #-8]
-    add x9, x27, #0x39, lsl #12
+.macro physics child, field
+    add x9, x27, #0x39000
     ldr w9, [x9, #0x158]
-    stur w9, [x0, #0x1b]
-    b yearPortPopContinue
+    stur w9, [\child, #\field]
+.endm
 
-yearPortEAllocEntry:
+// Week builders capture either a BuildContext (portrait) or a cubit
+// (landscape). The original closure argument is dead after context capture.
+.macro week name, root, capture, portrait
+.if \portrait
+\name\()Entry:
+    stur w2, [x1, #0x2f]
+    physics x1, 0x1f
+    sub x10, x29, #0x28
+    returnTo \name\()Return
+    b makeContext
+\name\()Dispatch:
+    sub x10, x29, #0x28
+    ldr x9, [x10]
+    cmp x9, #scaffoldStage
+    b.ne 1f
+    ldur x1, [x29, #-\root]
+    b \name\()Body
+1:  add x13, x22, #0x30
+    mov x16, #1
+.else
+.section .\name\()Alloc,"ax"
+    b \name\()AllocEntry
+.section .\name\()Ret,"ax"
+\name\()Return:
+    b \name\()Dispatch
+.section .\name\()Wrap,"ax"
+    b \name\()WrapEntry
+.section .payload,"ax"
+\name\()AllocEntry:
     stur xzr, [x29, #-0x10]
-    setlr 0xdd7d64
+    returnTo \name\()Return
+    b allocCustomScroll
+\name\()WrapEntry:
+    stur x0, [x29, #-\root]
+    sub x10, x29, #0x10
+    returnTo \name\()Return
+    b makeContext
+\name\()Dispatch:
+    sub x10, x29, #0x10
+    ldr x9, [x10]
+    cbnz x9, 1f
+    ldur x1, [x29, #-8]
+    b \name\()Continue
+1:  add x13, x27, #0x40000
+    ldr x13, [x13, #0x820]
+    mov x16, #0
+.endif
+    sub x11, x29, #\root
+    add x12, x29, #\capture
+    cmp x9, #contextStage
+    b.ne 2f
+    ldr x14, [x12]
+    ldur w14, [x14, #0x1f]
+    add x14, x14, x28, lsl #32
+    ldur w14, [x14, #0xf]
+2:  returnTo \name\()Return
+    b wrapper
+.endm
+
+week week1, 0x10, 0x48, 1
+week week2, 8, 0x40, 1
+week week3, 8, 0x10, 1
+week weekLs1, 8, 0x48, 0
+week weekLs2, 8, 0x40, 0
+week weekLs3, 8, 0x10, 0
+
+// BlocBuilder arguments are closure, BuildContext, state. The original
+// return sees a heap closure. Subsequent returns see a tagged stage.
+.macro builder name, page, off, displaced, plain=0
+.section .\name\()Ret,"ax"
+\name\()Return:
+    b \name\()Dispatch
+.section .\name\()Wrap,"ax"
+    b \name\()WrapEntry
+.section .payload,"ax"
+\name\()Dispatch:
+    add x10, x29, #0x20
+    ldr x9, [x10]
+    tbz x9, #0, 1f
+.ifc \displaced,move
+    mov x1, x0
+.else
+.ifc \displaced,axis
+    ldr x1, [x27, #0x57e8]
+.else
+    ldur x1, [x29, #-8]
+.endif
+.endif
+    b \name\()Continue
+1:  add x11, x29, #0x10
+    add x12, x29, #0x18
+    add x13, x27, #\page, lsl #12
+    ldr x13, [x13, #\off]
+    ldr x14, [x12]
+    mov x16, #0
+    returnTo \name\()Return
+    b wrapper
+\name\()WrapEntry:
+.ifc \displaced,axis
+    physics x0, 0x1f
+.endif
+    str x0, [x29, #0x10]
+    add x10, x29, #0x20
+    returnTo \name\()Return
+.if \plain
+    mov x9, #plainScroll
+    str x9, [x10]
+    b newScroll
+.else
+    b makeContext
+.endif
+.endm
+
+builder monthE, 0x5c, 0xcb8, move, 1
+builder monthP, 0x5c, 0xcb8, load
+builder yearPortOuter, 0x40, 0x830, load
+builder yearLsE, 0x40, 0x830, move
+builder yearLsM, 0x40, 0x830, axis
+
+.section .yearPortPopPhysics,"ax"
+    b yearList
+.section .monthListPhysics,"ax"
+    b monthList
+.section .payload,"ax"
+yearList:
+    ldur x0, [x29, #-8]
+    physics x0, 0x1b
+    b yearPortPopContinue
+monthList:
+    ldur x0, [x29, #-0x10]
+    physics x0, 0x1b
+    b monthListContinue
+
+// Year portrait has an outer indicator even for the short Padding branch.
+.section .yearPortEAlloc,"ax"
+    b yearEmpty
+.section .yearPortERet,"ax"
+paddingReturn:
+    b paddingDispatch
+.section .yearPortEWrap,"ax"
+    b wrapPadding
+.section .payload,"ax"
+yearEmpty:
+    stur xzr, [x29, #-0x10]
+    returnTo paddingReturn
     b allocPadding
-yearPortEReturn:
-    ldur w9, [x29, #-0x10]
-    cbnz w9, 1f
+paddingDispatch:
+    ldur x9, [x29, #-0x10]
+    cbnz x9, 1f
     mov x1, x0
     b yearPortEContinue
-1:  ldr x1, [x27, #0x57e8]
-    stur w1, [x0, #0xb]
-    add x1, x22, #0x30
-    stur w1, [x0, #0xf]
-    add x1, x27, #0x39, lsl #12
-    ldr w1, [x1, #0x158]
-    stur w1, [x0, #0x1f]
-    ldur w1, [x29, #-8]
-    stur w1, [x0, #0x23]
-    ldr x1, [x27, #0x6238]
-    stur w1, [x0, #0x27]
-    add x1, x27, #0x15, lsl #12
-    ldr x1, [x1, #0xba8]
-    stur w1, [x0, #0x2b]
-    add x1, x27, #0x37, lsl #12
-    ldr x1, [x1, #0x148]
-    stur w1, [x0, #0x2f]
+1:  ldur x3, [x29, #-8]
+    initPlainScroll
     b finishReturn
-yearPortEWrapEntry:
+wrapPadding:
     stur x0, [x29, #-8]
-    mov w9, #1
-    stur w9, [x29, #-0x10]
-    setlr 0xdd7d64
+    mov x9, #plainScroll
+    stur x9, [x29, #-0x10]
+    returnTo paddingReturn
     b newScroll
 
-// ---------------------------------------------------------------------------
-// Attendance month: outer BlocBuilder closure wraps both branches; empty uses
-// a plain SingleChildScrollView wrapper, populated wraps the list widget.
-// ---------------------------------------------------------------------------
-monthEReturn:
-    ldr x11, [x29, #0x20]
-    ldur w12, [x11, #0x17]
-    cmp w12, #2
-    b.eq 1f
-    cmp w12, #4
-    b.eq 2f
-    mov x1, x0
-    b monthEContinue
-1:  ldur w9, [x11, #0x1f]
-    stur w9, [x0, #0xf]
-    ldr x9, [x29, #0x18]
-    stur w9, [x0, #0x13]
-    add x9, x27, #0x5c, lsl #12
-    ldr x9, [x9, #0xcb8]
-    stur w9, [x0, #0x17]
-    stur w22, [x0, #0x1b]
-    stur w22, [x0, #0x1f]
-    stur w22, [x0, #0x23]
-    stur w11, [x0, #0x27]
-    stur w22, [x0, #0x2b]
-    mov w9, #2
-    stur w9, [x0, #0x2f]
-    mov w9, #14
-    stur w9, [x0, #0x33]
-    stur w0, [x11, #0x1f]
-    mov w12, #4
-    stur w12, [x11, #0x17]
-    mov x10, x0
-    setlr 0xdc85c0
-    b commonDispatch
-2:  ldur w10, [x11, #0x1f]
-    add x10, x10, x28, lsl #32
-    setlr 0xdc85c0
-    b commonDispatch
-monthEWrapEntry:
-    ldr x11, [x29, #0x20]
-    stur w0, [x11, #0x1f]
-    mov w12, #2
-    stur w12, [x11, #0x17]
-    mov x1, #10
-    setlr 0xdc85c0
+// Construct the indicator before Screen. At c37c28 only -8 (cubit,
+// then closure, then indicator) and -0x10 (title) are tracked.
+.section .schoolAlloc,"ax"
+    b schoolStart
+.section .schoolRet,"ax"
+screenReturn:
+    b schoolDispatch
+.section .schoolChild,"ax"
+    b schoolChild
+.section .payload,"ax"
+schoolStart:
+    mov x9, #contextStage
+    stur x9, [x29, #-0x18]
+    mov x1, #2
+    returnTo screenReturn
     b newContext
-
-monthPReturn:
-    ldr x11, [x29, #0x20]
-    ldur w12, [x11, #0x17]
-    cmp w12, #2
-    b.eq 1f
-    cmp w12, #4
-    b.eq 2f
+schoolDispatch:
+    returnTo screenReturn
+    ldur x9, [x29, #-0x18]
+    cmp x9, #contextStage
+    b.ne 1f
+    add x1, x27, #0x3d000
+    ldr x1, [x1, #0xad8]
+    stur w1, [x0, #0xf]
     ldur x1, [x29, #-8]
-    b monthPContinue
-1:  ldur w9, [x11, #0x1f]
-    stur w9, [x0, #0xf]
-    ldr x9, [x29, #0x18]
-    stur w9, [x0, #0x13]
-    add x9, x27, #0x5c, lsl #12
-    ldr x9, [x9, #0xcb8]
-    stur w9, [x0, #0x17]
-    stur w22, [x0, #0x1b]
-    stur w22, [x0, #0x1f]
-    stur w22, [x0, #0x23]
-    stur w11, [x0, #0x27]
-    stur w22, [x0, #0x2b]
-    mov w9, #2
-    stur w9, [x0, #0x2f]
-    mov w9, #76
-    stur w9, [x0, #0x33]
-    stur w0, [x11, #0x1f]
-    mov w12, #4
-    stur w12, [x11, #0x17]
-    mov x10, x0
-    setlr 0xdc85f8
-    b commonDispatch
-2:  ldur w10, [x11, #0x1f]
-    add x10, x10, x28, lsl #32
-    setlr 0xdc85f8
-    b commonDispatch
-monthPWrapEntry:
-    ldr x11, [x29, #0x20]
-    stur w0, [x11, #0x1f]
-    mov w12, #2
-    stur w12, [x11, #0x17]
-    mov x1, #10
-    setlr 0xdc85f8
-    b newContext
-
-monthListPhysicsStub:
-    ldur x0, [x29, #-0x10]
-    add x9, x27, #0x39, lsl #12
-    ldr w9, [x9, #0x158]
-    stur w9, [x0, #0x1b]
-    b monthListContinue
+    stur w1, [x0, #0x13]
+    mov x9, #closureStage
+    stur x9, [x29, #-0x18]
+    b makeClosure
+1:  cmp x9, #closureStage
+    b.ne 2f
+    stur x0, [x29, #-8]
+    mov x9, #indicatorStage
+    stur x9, [x29, #-0x18]
+    b newIndicator
+2:  cmp x9, #indicatorStage
+    b.ne 3f
+    add x1, x27, #0x3d000
+    ldr x1, [x1, #0xac8]
+    ldur x3, [x29, #-8]
+    initIndicator
+    stur x0, [x29, #-8]
+    stur xzr, [x29, #-0x18]
+    b allocScreen
+3:  stur x0, [x29, #-0x18]
+    b screenContinue
+schoolChild:
+    ldur x2, [x29, #-8]
+    ldur w9, [x2, #0x1f]
+    add x9, x9, x28, lsl #32
+    ldur w9, [x9, #0x1f]
+    add x9, x9, x28, lsl #32
+    ldur w9, [x9, #0x13]
+    add x9, x9, x28, lsl #32
+    stur x9, [x29, #-8]
+    b screenName

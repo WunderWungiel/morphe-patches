@@ -22,11 +22,6 @@ class RefreshEditsTest {
         0xe41ba4 to "601b6ff9",
         0xe41c14 to "a0831ef84028f697a0031ef8",
         0xe41c40 to "61df4091",
-        0xc0fc48 to "22f002b80dd4f297a1035ff8",
-        0xc106a8 to "22f002b875d1f297a1835ff8",
-        0xc113ec to "22f002b824cef297a1835ff8",
-        0xf5f5b4 to "d0c20091",
-        0xf5f5d0 to "e00316aa",
     )
     private val edits get() = RefreshEdits.edits
     private val payload get() = edits.single { it.offset == 68 }
@@ -87,9 +82,9 @@ class RefreshEditsTest {
         assertEquals(0xf81e83a0.toInt(), code.word(entry(0xe41c14))) // retain builder at -0x18
         assertEquals(0xf85e03a0.toInt(), code.word(entry(0xe41c40))) // constructed ListView at -0x20
         expectCode(0x1c, "61e7409121ac40f901b001b8") // list physics
-        expectCode(0x11c, "61e7409121ac40f901f001b8a1835ff8013002b8") // scroll physics and child
-        expectCode(0xac, "a1835ff801b000b8") // indicator child
-        expectCode(0xc4, "a1835ef801f001b8") // indicator callback
+        expectCode(0x120, "61e7409121ac40f901f001b8033002b8") // scroll physics and child
+        expectCode(0xac, "a1835ff8a3835ef801b000b8") // indicator child
+        expectCode(0xc8, "03f001b8") // indicator callback
         expectCode(0xfc, "a0031ef861df4091216842f9") // Expanded argument and root
         assertEquals(0xe41c48, code.word(0x108).destination(payloadAt + 0x108))
         assertEquals(0xe41c20, code.word(0x90).destination(payloadAt + 0x90))
@@ -104,9 +99,10 @@ class RefreshEditsTest {
     fun `dispatch branches target the throttler, cubit lookup, reload and both sync paths`() {
         val dispatch = entry(0xe464d0, link = true)
         val returned = entry(0xe464d0, 4)
-        assertEquals(listOf(0x8ee67c, 0x8f6b80, 0xf5f584, payloadAt + 0xb3c), branches(dispatch, returned))
-        // The new dispatcher keeps the Timeline reload fallback and only adds verified targets.
-        assertEquals(0xb878a8, payload.bytes.word(0xb78).destination(payloadAt + 0xb78))
+        assertEquals(
+            listOf(0x8ee67c, 0x8f6b80, 0x129c280, 0xb878a8, 0xcf4d30),
+            branches(dispatch, returned),
+        )
         val sync = entry(0xb87c78, link = true)
         assertEquals(listOf(0x9bd470, 0x87c86c), branches(sync, entry(0xb87c78, 4)))
         val options = entry(0x87c95c)
@@ -130,18 +126,19 @@ class RefreshEditsTest {
         val start = entry(0xb3fdb8)
         val returned = entry(0xb3fdb8, 8)
         assertEquals(0xd63f0040.toInt(), hook(0xb3fdb8).bytes.word(4))
-        assertEquals(listOf(0xb3fdbc), branches(start, returned))
-        assertEquals(listOf(0xb3fdbc, 0x108e48c, 0xb3fdc4), branches(returned, 0x434))
+        assertEquals(listOf(payloadAt + returned - 4, 0xb3fdbc), branches(start, returned))
+        assertEquals(listOf(0xb3fdbc, 0x108e48c, 0xb3fdc4), branches(returned, returned + 48))
     }
 
     @Test
     fun `stale guards and completion error handler bytes are pinned`() {
         // Null result, stale state, null sentinel, closed controller bit and stale state compare all lead to abandon.
-        expectCode(0x34c, "1f00166ba0020054aa835df84b3141b8ac035ef87f010c6b010200544bf140b84c4b40f97f010c6b800100547f01166b400100546b811c8b6c3141b8ec001037ca8200913f010a6be0f9ff543f01166b600000544da5e317a6a4e317")
-        // Both true and false markers enter catchError; x1 carries the future, x2 _ignore and x4 the arg descriptor.
-        expectCode(0x3b8, "027040f8bf831ff86913419129ad47f90ab041b85f01096b8101005409f041b829811c8b2af140b8c98200915f01096b80000054c9c200915f01096bc13c0054290080d2a9831ff87e85e217")
-        expectCode(0x404, "a9835ff8290100b4bf831ff8e10300aa420000107885e2176287409142cc46f9640741f928bff717")
-        expectCode(0x42c, "a3035ff87485e217")
+        expectCode(0x4d8, "1f00166ba0020054aa835df84b3141b8ac035ef87f010c6b010200544bf140b84c4b40f97f010c6b800100547f01166b400100546b811c8b6c3141b8ec001037ca8200913f010a6be0f9ff543f01166b60000054eaa4e31743a4e317")
+        // The marked path attaches _ignore and continues with the original context.
+        val returned = entry(0xb3fdb8, 8)
+        expectCode(returned, "a9835ff8290100b4bf831ff8e10300aa420000100485e217")
+        expectCode(returned + 24, "6287409142cc46f9640741f9b4bef717")
+        expectCode(returned + 40, "a3035ff80085e217")
     }
 
     @Test
@@ -181,7 +178,7 @@ class RefreshEditsTest {
         assertContentEquals(hex("004c9dd2c0035fd6"), original.copyOfRange(0xfb12fc, 0xfb1304))
         // Unchanged constructor loads the controller, builder and unboxed count.
         assertContentEquals(hex("b0835ff8f00100f9e10300aaa2835ef8a3035ff8"), original.copyOfRange(0xe41c20, 0xe41c34))
-        assertEquals(hooks.size + 1 + SchoolRefreshEdits.edits.size - 5, edits.size)
+        assertEquals(hooks.size + 1 + SchoolRefreshEdits.edits.size, edits.size)
         for ((pc, edit) in hooks.keys.associateWith(::hook) + (payloadAt to payload)) {
             assertEquals(pc, edit.pattern.find(original, edit.name) + edit.offset)
             assertContentEquals(edit.before, original.copyOfRange(pc, pc + edit.bytes.size))

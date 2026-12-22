@@ -52,31 +52,19 @@ Use these paths from the repository root.
 - Under `patches/src/test/kotlin/io/github/wunderwungiel/patches/eduvulcan/`, extend `RefreshEditsTest.kt`, `EduVulcanCompositionTest.kt`, `EduVulcanArchiveTest.kt` and `PullToRefreshPatchTest.kt`. Add `SchoolRefreshEditsTest.kt` for per-screen hook expectations.
 - Regenerate `patches-list.json` through Gradle.
 
-## Task 1 — Establish the baseline and trace each sync
+## Task 1 — Baseline and sync traces
 
-- [ ] Verify the original archive, manifest, ABI and extracted library against the build analysis. Set the archive variable in the shell used for all subsequent checks.
-
-```bash
-export EDUVULCAN_TEST_ARCHIVE="$HOME/Downloads/eduVULCAN_26.09.01+(G)_APKPure.xapk"
-sha256sum "$EDUVULCAN_TEST_ARCHIVE"
-unzip -p "$EDUVULCAN_TEST_ARCHIVE" manifest.json
-java -version
-./gradlew :patches:test --tests 'io.github.wunderwungiel.patches.eduvulcan.*' --no-daemon
-```
-
-- [ ] Confirm the archive tests ran. Record any baseline failure separately. On the original app, capture which views already refresh and reproduce sideways capture on Attendance with long, short and empty content.
-- [ ] In Blutter output start at `hebe/src/screens/context/` and `ui/src/cubits/context/`. For each target identify the visible tab, scroll axis, controller, physics, ancestors, empty branch, component, dataset, selected range, sync trigger, completion Future and error path. Record this table in the analysis document.
-- [ ] Trace SchoolAnnouncementCubit.forceRefresh first as a candidate example. Follow onRefresh callers in the other Cubits back to synchronization. Some handlers consume sync events or query local data. Require evidence of a fresh sync before choosing a callback.
-- [ ] Establish a device check using app sync diagnostics or a controlled change from another client. Compare baseline and manual pulls with background activity accounted for. Record dataset, timing and counts without credentials or student data.
-- [ ] Document any route that lacks a verified sync path and investigate the app's manual sync action for a scoped equivalent. Keep an unresolved route out of advertised coverage.
+- [x] Verify build 1037, the archive, ABI and original library. See [supported build](../../eduvulcan-analysis.md#supported-build).
+- [x] Trace the routes and local reload paths. Stock Timeline and Dashboard have indicators. The tested school pages do not. Informacje is the school announcements route. Ogłoszenia is separate.
+- [ ] Compare a controlled server change from a second client with the no-pull baseline. Account for periodic sync.
 
 ## Task 2 — Prove gesture handling on Attendance first
 
 The weekly portrait view contains list allocations at `0xdd337c` and `0xdd4a04` plus several SingleChildScrollView branches. The regular portrait and landscape tab views allocate TabBarView at `0xc0f700` and `0xc0f2f4`. These are inspection points. Verify the actual widget nesting and axes before selecting hook addresses.
 
 - [ ] Record the failing gestures below on the stock app. Repeat on the same tab, orientation and data after the prototype. Start inside the list body, including blank space below the last row. Separately test the date strip, tab header and horizontal grids.
-- [ ] Identify the vertical scrollable that owns the visible content in each weekly branch. Put the indicator inside the horizontal page and directly around that scrollable. Keep headers, date selectors and horizontal controls outside its scope. Preserve the existing controller and parent physics.
-- [ ] Ensure short content participates in vertical drag recognition with AlwaysScrollableScrollPhysics. Give a genuinely empty body a viewport-sized vertical scrollable. Avoid wrapping an existing list in a second vertical scroller.
+- [x] Identify the vertical scrollable that owns the visible content in each weekly branch. Put the indicator inside the horizontal page and directly around that scrollable. Keep headers, date selectors and horizontal controls outside its scope. Preserve the existing controller and parent physics.
+- [x] Ensure short content participates in vertical drag recognition with AlwaysScrollableScrollPhysics. Give a genuinely empty body a viewport-sized vertical scrollable. Avoid wrapping an existing list in a second vertical scroller.
 - [ ] Accept only user-driven vertical notifications from the intended scrollable at its leading edge. Check notification depth in the actual tree. Filtering notifications cannot fix a horizontal recognizer that already won the gesture. If the pager still wins, inspect hit testing, nested physics and competing drag handlers before changing placement.
 - [ ] Use the native edit cycle below to build a weekly prototype. If downward drift still moves tabs, isolate the responsible recognizer and test a page-local change only. Preserve intentional sideways swipes. Do not ship a branch where the two actions compete unreliably.
 
@@ -116,11 +104,15 @@ Apply this cycle separately to each screen before proceeding to the next. Keep e
 
 ## Task 3 — Complete Attendance and school announcements
 
+The native hooks and archive checks are in place. See [school refresh lifecycle](../../eduvulcan-analysis.md#school-refresh-lifecycle). The earlier prototype was tested on portrait Week only. Repeat the matrix on the revised payload before closing these items.
+
 - [ ] Extend the weekly prototype to the remaining regular week, month and year layouts using the native edit cycle. Inspect landscape grids separately. Verify date selection, pending justifications and scroll position survive sync. No pull may submit a justification.
 - [ ] Implement the verified school announcements route. Confirm the correct list updates after a controlled change and that refreshing never opens a detail or marks unrelated items read.
 - [ ] Test an empty list receiving its first item, offline cached content, retry after reconnect and leaving the page during a slow request on both screens.
 
 ## Task 4 — Grades and praises or remarks
+
+Grades uses NestedScrollView with a TabBarView at `0xd7630c`. Check per-subject providers separately. Diagnostic grades use a direct API at `0xd70e84` and the tab was absent on the baseline profile. Notes loads a school year of data and marks entries read.
 
 - [ ] Apply the cycle to each reachable Grades tab. Map its dataset and semester explicitly. Refresh dependent averages and summaries through the existing state update path. Check tab swipes and subject expansion.
 - [ ] Change semester during a slow pull. Verify the old completion cannot restore the previous semester, selection or rows. Verify unavailable tabs remain unavailable.
@@ -128,10 +120,14 @@ Apply this cycle separately to each screen before proceeding to the next. Keep e
 
 ## Task 5 — Homework and exams
 
+Start at the selected-date handlers at `0xe333cc` and `0xe17494`. Both weekly queries set read markers and rely on subscribed events.
+
 - [ ] Implement Homework and Exams separately using the cycle. Use the selected week, including when it crosses a month or year boundary. Verify list contents and date badges agree.
 - [ ] Test an in-progress homework completion change during refresh. Preserve the user's edit and verify no extra write. Test switching weeks during a slow sync and sideways swipes on short lists.
 
 ## Task 6 — Calendar and lesson plan
+
+Trace TimetableCubit warmup at `0xd8e138` through the per-date cache streams. Plan reloads at `0xba0450` and `0xb9f548` queue work and read cached data before completion.
 
 - [ ] Trace Calendar cache invalidation for the visible span. Confirm a changed event appears with the same date and filters selected. Refresh the agenda body while preserving calendar swipes, event taps and any existing expand or collapse gestures.
 - [ ] Trace the lesson plan and substitution paths together. Verify a changed lesson or cancellation appears in the selected range. Test portrait lists and landscape grids separately, including horizontal scrolling and rotation mid-sync.
