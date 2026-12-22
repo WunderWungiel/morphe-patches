@@ -12,6 +12,28 @@ allocate:
     b allocated
 .section .populated,"ax"
     b wrapList
+.section .week1,"ax"
+    b week1Entry
+week1Scaffold:
+    bl scaffoldStub
+week1Return:
+    b week1Dispatch
+.section .week2,"ax"
+    b week2Entry
+week2Scaffold:
+    bl scaffoldStub
+week2Return:
+    b week2Dispatch
+.section .week3,"ax"
+    b week3Entry
+week3Scaffold:
+    bl scaffoldStub
+week3Return:
+    b week3Dispatch
+.section .weekforce,"ax"
+    add x16, x22, #0x20
+.section .weekreturn,"ax"
+    b weekEpilogue
 
 .section .payload,"ax"
 // The allocator return PC e41c1c maps -8 and -0x18. Keep the controller
@@ -153,13 +175,17 @@ synced:
     b rows
 
 .section .payload,"ax"
-// Only the new Context has canonical true instead of TimelineView.
+// New callbacks carry canonical true (Messages) or false (week attendance)
+// in their Context field_f instead of TimelineView.
 callback:
     ldur x9, [x29, #-0x10]
     ldur w10, [x9, #0xf]
     add x11, x22, #0x20
     cmp w10, w11
     b.eq lookup
+    add x11, x22, #0x30
+    cmp w10, w11
+    b.eq lookupWeek
     ldr x0, [x26, #0x78]
     b timeline
 lookup:
@@ -167,6 +193,14 @@ lookup:
     add x1, x1, x28, lsl #32
     add x16, x27, #0x3e000
     ldr x16, [x16, #0x248]
+    stp x1, x16, [x15]
+    ldr x4, [x27, #0x1f8]
+    b invoke
+lookupWeek:
+    ldur w1, [x9, #0x13]
+    add x1, x1, x28, lsl #32
+    add x16, x27, #0x40, lsl #12
+    ldr x16, [x16, #0x820]
     stp x1, x16, [x15]
     ldr x4, [x27, #0x1f8]
     b invoke
@@ -181,7 +215,10 @@ dispatchCallback:
     cmp x4, x9
     b.ne 2f
     b readCubit
-2:  b reload
+2:  cmp x4, x22
+    b.ne 3f
+    b weekOnRefresh
+3:  b reload
 
 afterCallback:
     mov x1, x0
@@ -191,7 +228,15 @@ afterCallback:
     ldur w10, [x9, #0xf]
     add x11, x22, #0x20
     cmp w10, w11
+    b.eq messagesReturn
+    add x11, x22, #0x30
+    cmp w10, w11
     b.ne awaitResult
+    stur x22, [x29, #-0x10]
+    str x22, [x15]
+    mov x4, x22
+    b invoke
+messagesReturn:
     stur x22, [x29, #-0x10]
     str x22, [x15]
     ldr x4, [x27, #0x348]
@@ -331,7 +376,11 @@ classify:
     ldur w10, [x9, #0xf]
     add x9, x22, #0x20
     cmp w10, w9
-    cset x9, eq
+    b.eq 2f
+    add x9, x22, #0x30
+    cmp w10, w9
+    b.ne 1f
+2:  mov x9, #1
     stur x9, [x29, #-8]
 1:  b callRefresh
 returned:
@@ -349,3 +398,245 @@ attachHandler:
 continueCompletion:
     ldur x3, [x29, #-0x10]
     b complete
+
+// School attendance weekly portrait branches: wrap each SingleChildScrollView
+// in a RefreshIndicator whose Context marker is canonical false.
+week1Entry:
+    stur w2, [x1, #0x2f]
+    add x9, x27, #0x39, lsl #12
+    ldr w9, [x9, #0x158]
+    stur w9, [x1, #0x1f]
+    mov x9, #1
+    stur x9, [x29, #-0x28]
+    adrp x30, week1Return
+    add x30, x30, :lo12:week1Return
+    b newIndicator
+week1Dispatch:
+    ldur x9, [x29, #-0x28]
+    cmp x9, #1
+    b.eq week1Stage1
+    cmp x9, #2
+    b.eq week1Stage2
+    cmp x9, #3
+    b.eq week1Stage3
+    b week1Done
+week1Stage1:
+    ldur x1, [x29, #-0x10]
+    stur w1, [x0, #0xb]
+    add x17, x27, #0x13, lsl #12
+    ldr d0, [x17, #0x7d8]
+    stur d0, [x0, #0xf]
+    stur xzr, [x0, #0x17]
+    add x1, x27, #0x3f000
+    ldr x1, [x1, #0x718]
+    stur w1, [x0, #0x2f]
+    fmov d0, #2.5
+    stur d0, [x0, #0x3b]
+    add x1, x27, #0x44000
+    ldr x2, [x1, #0xf60]
+    stur w2, [x0, #0x47]
+    fmov d0, #2.0
+    stur d0, [x0, #0x4b]
+    ldr x2, [x1, #0xf68]
+    stur w2, [x0, #0x43]
+    stur x0, [x29, #-0x10]
+    ldr x9, [x29, #0x48]
+    ldur w9, [x9, #0x1f]
+    add x9, x9, x28, lsl #32
+    ldur w9, [x9, #0xf]
+    add x9, x9, x28, lsl #32
+    stur w9, [x0, #0x1f]
+    mov x9, #2
+    stur x9, [x29, #-0x28]
+    adrp x30, week1Return
+    add x30, x30, :lo12:week1Return
+    mov x1, #2
+    b newContext
+week1Stage2:
+    add x10, x22, #0x30
+    stur w10, [x0, #0xf]
+    ldur x9, [x29, #-0x10]
+    ldur w1, [x9, #0x1f]
+    add x1, x1, x28, lsl #32
+    stur w1, [x0, #0x13]
+    stur w0, [x9, #0x1f]
+    mov x9, #3
+    stur x9, [x29, #-0x28]
+    adrp x30, week1Return
+    add x30, x30, :lo12:week1Return
+    add x1, x27, #0x44, lsl #12
+    ldr x1, [x1, #0xf58]
+    mov x2, #0x40
+    ldur x3, [x29, #-0x10]
+    ldur w3, [x3, #0x1f]
+    add x3, x3, x28, lsl #32
+    b newClosure
+week1Stage3:
+    ldur x9, [x29, #-0x10]
+    stur w0, [x9, #0x1f]
+    mov x9, #4
+    stur x9, [x29, #-0x28]
+    b week1Scaffold
+week1Done:
+    ldur x1, [x29, #-0x10]
+    b week1Body
+
+week2Entry:
+    stur w2, [x1, #0x2f]
+    add x9, x27, #0x39, lsl #12
+    ldr w9, [x9, #0x158]
+    stur w9, [x1, #0x1f]
+    mov x9, #1
+    stur x9, [x29, #-0x28]
+    adrp x30, week2Return
+    add x30, x30, :lo12:week2Return
+    b newIndicator
+week2Dispatch:
+    ldur x9, [x29, #-0x28]
+    cmp x9, #1
+    b.eq week2Stage1
+    cmp x9, #2
+    b.eq week2Stage2
+    cmp x9, #3
+    b.eq week2Stage3
+    b week2Done
+week2Stage1:
+    ldur x1, [x29, #-8]
+    stur w1, [x0, #0xb]
+    add x17, x27, #0x13, lsl #12
+    ldr d0, [x17, #0x7d8]
+    stur d0, [x0, #0xf]
+    stur xzr, [x0, #0x17]
+    add x1, x27, #0x3f000
+    ldr x1, [x1, #0x718]
+    stur w1, [x0, #0x2f]
+    fmov d0, #2.5
+    stur d0, [x0, #0x3b]
+    add x1, x27, #0x44000
+    ldr x2, [x1, #0xf60]
+    stur w2, [x0, #0x47]
+    fmov d0, #2.0
+    stur d0, [x0, #0x4b]
+    ldr x2, [x1, #0xf68]
+    stur w2, [x0, #0x43]
+    stur x0, [x29, #-8]
+    ldr x9, [x29, #0x40]
+    ldur w9, [x9, #0x1f]
+    add x9, x9, x28, lsl #32
+    ldur w9, [x9, #0xf]
+    add x9, x9, x28, lsl #32
+    stur w9, [x0, #0x1f]
+    mov x9, #2
+    stur x9, [x29, #-0x28]
+    adrp x30, week2Return
+    add x30, x30, :lo12:week2Return
+    mov x1, #2
+    b newContext
+week2Stage2:
+    add x10, x22, #0x30
+    stur w10, [x0, #0xf]
+    ldur x9, [x29, #-8]
+    ldur w1, [x9, #0x1f]
+    add x1, x1, x28, lsl #32
+    stur w1, [x0, #0x13]
+    stur w0, [x9, #0x1f]
+    mov x9, #3
+    stur x9, [x29, #-0x28]
+    adrp x30, week2Return
+    add x30, x30, :lo12:week2Return
+    add x1, x27, #0x44, lsl #12
+    ldr x1, [x1, #0xf58]
+    mov x2, #0x40
+    ldur x3, [x29, #-8]
+    ldur w3, [x3, #0x1f]
+    add x3, x3, x28, lsl #32
+    b newClosure
+week2Stage3:
+    ldur x9, [x29, #-8]
+    stur w0, [x9, #0x1f]
+    mov x9, #4
+    stur x9, [x29, #-0x28]
+    b week2Scaffold
+week2Done:
+    ldur x1, [x29, #-8]
+    b week2Body
+
+week3Entry:
+    stur w2, [x1, #0x2f]
+    add x9, x27, #0x39, lsl #12
+    ldr w9, [x9, #0x158]
+    stur w9, [x1, #0x1f]
+    mov x9, #1
+    stur x9, [x29, #-0x28]
+    adrp x30, week3Return
+    add x30, x30, :lo12:week3Return
+    b newIndicator
+week3Dispatch:
+    ldur x9, [x29, #-0x28]
+    cmp x9, #1
+    b.eq week3Stage1
+    cmp x9, #2
+    b.eq week3Stage2
+    cmp x9, #3
+    b.eq week3Stage3
+    b week3Done
+week3Stage1:
+    ldur x1, [x29, #-8]
+    stur w1, [x0, #0xb]
+    add x17, x27, #0x13, lsl #12
+    ldr d0, [x17, #0x7d8]
+    stur d0, [x0, #0xf]
+    stur xzr, [x0, #0x17]
+    add x1, x27, #0x3f000
+    ldr x1, [x1, #0x718]
+    stur w1, [x0, #0x2f]
+    fmov d0, #2.5
+    stur d0, [x0, #0x3b]
+    add x1, x27, #0x44000
+    ldr x2, [x1, #0xf60]
+    stur w2, [x0, #0x47]
+    fmov d0, #2.0
+    stur d0, [x0, #0x4b]
+    ldr x2, [x1, #0xf68]
+    stur w2, [x0, #0x43]
+    stur x0, [x29, #-8]
+    ldr x9, [x29, #0x10]
+    ldur w9, [x9, #0x1f]
+    add x9, x9, x28, lsl #32
+    ldur w9, [x9, #0xf]
+    add x9, x9, x28, lsl #32
+    stur w9, [x0, #0x1f]
+    mov x9, #2
+    stur x9, [x29, #-0x28]
+    adrp x30, week3Return
+    add x30, x30, :lo12:week3Return
+    mov x1, #2
+    b newContext
+week3Stage2:
+    add x10, x22, #0x30
+    stur w10, [x0, #0xf]
+    ldur x9, [x29, #-8]
+    ldur w1, [x9, #0x1f]
+    add x1, x1, x28, lsl #32
+    stur w1, [x0, #0x13]
+    stur w0, [x9, #0x1f]
+    mov x9, #3
+    stur x9, [x29, #-0x28]
+    adrp x30, week3Return
+    add x30, x30, :lo12:week3Return
+    add x1, x27, #0x44, lsl #12
+    ldr x1, [x1, #0xf58]
+    mov x2, #0x40
+    ldur x3, [x29, #-8]
+    ldur w3, [x3, #0x1f]
+    add x3, x3, x28, lsl #32
+    b newClosure
+week3Stage3:
+    ldur x9, [x29, #-8]
+    stur w0, [x9, #0x1f]
+    mov x9, #4
+    stur x9, [x29, #-0x28]
+    b week3Scaffold
+week3Done:
+    ldur x1, [x29, #-8]
+    b week3Body

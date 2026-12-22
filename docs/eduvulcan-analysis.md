@@ -14,10 +14,10 @@ RX `p_filesz`, `p_memsz` and `.text` `sh_size` share the size below in every pat
 | Premium | `0xb3e3a0` | `b88c0dc720942a5fd024831bb2a700eb9b2a3fbb11267e1adc2adb6b326e24c1` |
 | Web portal | `0xb3e3c4` | `7e45e51bdf5b5767b928db4a2a8aa9e22197004faf5ca8fca04005de547be8ae` |
 | Premium + web portal | `0xb3e3c4` | `6e108a734c0a783782488a840aca70ef504c4a1a86d5a8d1cbbb89f5ba77f26f` |
-| Refresh | `0xb3e798` | `68b87a0a226646e5c7c3cb97b57ab9f9c255a7c7a7f5cc88b1082054f55c1fdf` |
-| Premium + refresh | `0xb3e798` | `71b26b4ec83a62544aa2ca108a53e3340dc1cca26215ccbd5a91ae35c4d614dc` |
-| Web portal + refresh | `0xb3e798` | `3bdcff717efe5a3b9508eb1f2d2c4a2a1c3e2f9e20785502098b26203d9410fd` |
-| All three | `0xb3e798` | `2afaed7e258c17e60abce65431878116ddf99ab4d990b7c510c98d7245768615` |
+| Refresh | `0xb3eb64` | `daf920f5a4101f1c2c5deba88bd657f4c0cf62ba9952562037c897a553912c3d` |
+| Premium + refresh | `0xb3eb64` | `78a5f8b6a51899d0d6e0411094343a3ddc11990e5df2b1e24510b0b63d204c9d` |
+| Web portal + refresh | `0xb3eb64` | `ebdd47293b013834f62af19d733ffed904e36e7eb5808be69b0f6aa73577244d` |
+| All three | `0xb3eb64` | `561d2d64884118e39f09d785567d99c02de3bd12d444b76432e8cc17a9d7d7be` |
 
 ## Patches
 
@@ -87,9 +87,14 @@ Addresses are for the original `libapp.so` above, where file offsets equal virtu
 | `Messages refresh fallback` | `0xe41ba4` | Routes the fallback SizedBox through the same wrapper; scrollable physics set to `AlwaysScrollableScrollPhysics` |
 | `Messages refresh allocation` | `0xe41c14` | Frameless stages preserve builder/controller roots across `ListView`, `SingleChildScrollView`, context, closure and indicator allocation |
 | `Messages refresh populated` | `0xe41c40` | Sets the populated list physics and keeps the original constructor and Expanded layout |
-| `Messages refresh callback` | `0xe46448` | After `InitAsync`, reads the marked context synchronously and finds the current `MessagesCubit`; ordinary timeline path still runs its throttler |
-| `Messages refresh invoke` | `0xe464d0` | Tail-dispatches the original timeline throttle, cubit read and reload; normal callback awaits the original future |
-| `Messages refresh payload` | `0x129e3c4–0x129e798` | 980 bytes of linked ARM64 hooks, allocation stages, phase checks and stale-state validation; 36 bytes at `0x129e3a0` stay zero unless the web selector is present |
+| `Messages refresh callback` | `0xe46448` | After `InitAsync`, reads canonical true (`MessagesCubit`) or false (`AttendancesWeekCubit`) marker contexts; ordinary timeline path still runs its throttler |
+| `Messages refresh invoke` | `0xe464d0` | Tail-dispatches the original timeline throttle, cubit read and week refresh; normal callback awaits the original future |
+| `Attendance week vacation wrapper` | `0xc0fc48` | 12 bytes: routes `SingleChildScrollView` initialization through the shared wrapper in the vacation branch |
+| `Attendance week loaded wrapper` | `0xc106a8` | 12 bytes: same wrapper for the loaded branch, preserving the FAB slot at `-0x20` |
+| `Attendance week loading wrapper` | `0xc113ec` | 12 bytes: same wrapper for the loading branch |
+| `Attendance week refresh force` | `0xf5f5b4` | Stores canonical true so the manual reload sets `force: true` |
+| `Attendance week refresh return` | `0xf5f5d0` | Skips clearing `x0`, returning the `getAttendances` Future from `onRefresh` |
+| `Messages refresh payload` | `0x129e3c4–0x129eb64` | 1952 bytes of linked ARM64 hooks, allocation stages, phase checks, stale-state validation and the Attendance week wrapper/callback path; 36 bytes at `0x129e3a0` stay zero unless the web selector is present |
 
 - **Dart constants.** `x22` holds null, true is `x22+0x20` and false is `x22+0x30`.
 - **Left alone on purpose.** `HebeDomainCallback.onSync` checks premium at `0x11fa6e8` before `push-configure`. That request registers every notification category, not only Messages. The messages patch does not touch the check, but the premium patch opens it through the shared predicate.
@@ -184,6 +189,13 @@ Device: SM-S931B, API 37, 1080×2340, Polish UI, package `pl.edu.vulcan.hebe.ce`
 - **Baseline item counts (no student content):** `Informacje` 0; `Ogłoszenia` 0; Attendance week 1 attendance row plus legend; Homework 0; Exams 0; Notes Praises 2, Remarks 1; Lesson plan 1 row; Grades list populated; Calendar holiday/event rows populated. Opened week variants showed the same 1-row count; no empty or short Attendance week variant was reachable from this account.
 - **Attendance gesture baseline:** a horizontal body swipe changed the selected top tab (`Tydzień` → `Statystyki`); a horizontal-dominant diagonal swipe (dx −400, dy +250 px) also changed the tab. Downward-dominant swipes with sideways drift (dx −200, dy +800 px; dx −200, dy +500 px) and a straight downward pull left `Tydzień` selected and showed no refresh. A horizontal swipe on the date strip changed the displayed week. This reproduces sideways capture on the stock screen; the remaining long/short/empty Attendance variants and Month/Year layouts are recorded as not reachable on this profile.
 - **Device-check procedure for later gates:** apply a controlled server-side change from another client, note the changed dataset/range and timestamp, compare the screen row count and content after a normal open versus a second pull less than 60 s after a completed sync, and account for background/periodic sync activity. The baseline run above sets the no-pull control; controlled-change and timing comparison remain to be recorded after the screen hooks are installed.
+
+### Attendance week prototype outcome (Task 2)
+
+- **Widget placement confirmed in Blutter:** the three portrait weekly branches are `c0f944` (vacation `SingleChildScrollView` at `0xc0fc48`), `c100d4` (loaded at `0xc106a8`) and `c1107c` (loading at `0xc113ec`). Each branch's `Scaffold.body` becomes a `RefreshIndicator` directly wrapping that `SingleChildScrollView`; the existing inner `AttendancesList` and `AttendancesSlotList` remain `NeverScrollableScrollPhysics`. `SingleChildScrollView.physics` is field `0x1f` in this Flutter build (`0x1b` is `primary`).
+- **Refresh path:** the new marker-false context reuses the existing Timeline async callback, reads `AttendancesWeekCubit` through `ReadContext.read`, calls the cubit's `onRefresh` with `force: true`, and awaits the returned `getAttendances` Future. The completion hook marks both true and false markers. WorkBus sync completion and subscribed reload still run through the app's existing paths.
+- **Automated verification:** `RefreshEditsTest`, `SchoolRefreshEditsTest`, `EduVulcanCompositionTest` and the full eduVULCAN suite pass; the linked payload has no relocations and fits inside `[0x129e3c4, 0x12a0000)`.
+- **On-device (SM-S931B, API 37):** after installing the patched build signed with `Morphe.p12`, straight downward pulls and left/right diagonal downward pulls from the list/legend showed one `RefreshIndicator`, kept `Tydzień` and the selected date (22 Dec), and did not switch tabs; a horizontal-dominant diagonal swipe still switched to `Statystyki` with no refresh, and swiping back returned to `Tydzień`. A horizontal swipe on the date strip changed the week range (28 Dec–3 Jan) without refreshing. The owner also confirmed the physical pull works. Empty/short Attendance branches and the landscape week remain unverified on this account (landscape and remaining Attendance layouts are Task 3).
 
 ## Disassembly
 Blutter commit `fe935fd003462a8e124b99e0c5a5aef5a28de5fc` supports this snapshot. It reports one harmless analysis error near `0x8d3e98`. On the owner's machine, the ignored `.work/eduvulcan-baseline/` holds the tool (`blutter/`) and its output (`blutter-out/asm/` by Dart package, object pool in `pp.txt`). Search the assembly for a symbol, or for an address in the tables above.

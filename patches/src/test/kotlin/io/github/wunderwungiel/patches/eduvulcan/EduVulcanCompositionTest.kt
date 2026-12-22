@@ -47,19 +47,24 @@ class EduVulcanCompositionTest {
     )
 
     private val refreshFixtures = mapOf(
-        0x87c95c to "4c872814",
-        0xb3fdb8 to "5d7a1d1440003fd66a7a1d14",
-        0xb87a34 to "e75a1c14",
-        0xb87b60 to "aa5a1c14",
-        0xb87c6c to "6f5a1c14",
-        0xb87c78 to "755a1c947a5a1c14",
-        0xb87cc0 to "7b5a1c14",
+        0x87c95c to "60872814",
+        0xb3fdb8 to "717a1d1440003fd6827a1d14",
+        0xb87a34 to "fb5a1c14",
+        0xb87b60 to "be5a1c14",
+        0xb87c6c to "835a1c14",
+        0xb87c78 to "895a1c948e5a1c14",
+        0xb87cc0 to "8f5a1c14",
+        0xc0fc48 to "ec3a1a140dd4f297f33a1a14",
+        0xc106a8 to "9d381a1475d1f297a4381a14",
+        0xc113ec to "95351a1424cef2979c351a14",
         0xe41b14 to "30721114",
         0xe41ba4 to "0b721114",
         0xe41c14 to "ec711114fa7111940b721114",
         0xe41c40 to "e7711114",
         0xe46448 to "3d601114",
-        0xe464d0 to "2960119432601114",
+        0xe464d0 to "336011943f601114",
+        0xf5f5b4 to "d0820091",
+        0xf5f5d0 to "01000014",
     )
 
     private val digests = mapOf(
@@ -74,7 +79,7 @@ class EduVulcanCompositionTest {
     )
 
     private fun sizeFor(state: Set<Patch>) = when {
-        Patch.Refresh in state -> "98e7b30000000000"
+        Patch.Refresh in state -> "64ebb30000000000"
         Patch.Messages in state -> "c4e3b30000000000"
         else -> "a0e3b30000000000"
     }
@@ -124,7 +129,7 @@ class EduVulcanCompositionTest {
         assertEquals(EduVulcanBuild.nativeSha256, NativePatcher.sha256(original))
         val edit = RefreshEdits.edits.single { it.offset == 68 }
         val payload = (edit.replacement as NativeReplacement.Bytes).bytes
-        assertEquals("3bbcc143b9e2d4da62b3c98803524c31957ebca2e582db1ca63a8c312b0b9672", NativePatcher.sha256(payload))
+        assertEquals("5562472183bcfdc1d3bb132f7f1397c709ac42b3fd96663fd0ff367b89ccf496", NativePatcher.sha256(payload))
         val states = digests.keys.associateWith { fixtureState(original, it, payload) }
         assertEquals(digests, states.mapValues { NativePatcher.sha256(it.value) })
         assertContentEquals(ByteArray(36), states.getValue(setOf(Patch.Refresh)).copyOfRange(0x129e3a0, 0x129e3c4))
