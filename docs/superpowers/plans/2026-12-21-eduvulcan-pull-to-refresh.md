@@ -15,7 +15,8 @@
 - Offer **Add pull-to-refresh** by default, independently of the other two patches. Honor existing Messages access and backend selection. No new entitlement, network, Java, DEX, login or database edits.
 - One gesture starts one folder sync. The worker takes one folder and chooses one API method. Refreshing all three would require three jobs, additional completion handling and up to three portal walks. Leave other folders to their existing sync triggers.
 - Preserve automatic throttling, pagination, tab and account selection, list actions, the widget, dashboard, notifications and compose. Keep the spinner until sync and the local reread settle. Preserve cached content on failure and allow another pull.
-- Support only the exact build below. Keep original files, analysis output, test APKs and keys out of Git. No device installation without the owner's go-ahead. Commit only when requested.
+- Support only the exact build below. Keep original files, analysis output, test APKs and keys out of Git. Commit only when requested.
+- The owner requires a device test gate between larger milestones, with installation approved for the test key in ignored `.local/signing/eduvulcan-test/`. Stop at a gate when no device is attached.
 
 ## Review focus
 
@@ -149,13 +150,21 @@ for (mask in 0..7) {
 
 Construct the test states in memory from the original using the independently recorded offset and byte fixtures. Do not store patched libraries in the repository. Separately fold each ordered selection from the original and assert its final digest.
 
+### Device gate A — registered patch smoke test
+
+Do not start Task 4 until this gate passes on a connected device. Use the test key in ignored `.local/signing/eduvulcan-test/` and never open, mark, send, delete or modify a message for testing. Stop and ask the owner to connect a device when none is attached.
+
+- [ ] Build the registered bundle with `EDUVULCAN_TEST_ARCHIVE` exported. Apply the default selection (all three patches) to the complete original with Morphe Desktop, sign the rebuilt APK with the local test key, then install with `adb install -r`.
+- [ ] Confirm launch and all three Messages folders render. Pull once in Received, Sent and Deleted; verify each accepted pull settles its indicator and produces one selected-folder fetch. Check logcat for uncaught Dart exceptions. Record timings, folders and counts in the handoff or analysis before continuing.
+
 ### Task 4 — Validate the bundle and record results
 
 **Files** — Update `docs/eduvulcan-analysis.md` and the eduVULCAN row in `docs/updating-app-support.md`. Use normal generated catalog and release tooling.
 
 - [ ] Run `./gradlew test --no-daemon` without the archive variable to verify synthetic coverage. Then export the original as above and run `./gradlew build generatePatchesList --no-daemon`. Require BUILD SUCCESSFUL, no skipped eduVULCAN archive cases and three default-enabled patches for the single verified target.
 - [ ] Run `./scripts/setup-tools.sh`. Follow [Desktop validation](../../updating-app-support.md#validate-the-bump) on the complete XAPK for all seven nonempty selections, including defaults. Extract and hash libapp.so from each result. Verify the portal paths and helper are present only with W. Keep signing material private.
-- [ ] With owner approval, update in place using the same test key, without clearing data. Use an authorized API account for R and a configured portal account for WR. Repeat the smoke test with all defaults. Never open, mark, send, delete or modify a message for testing. Record only timing, folder and counts.
+- **Device gate B.** Stop before the exhaustive device matrix and confirm the attached device still passes gate A with the default output from this matrix. If no device is attached, stop and ask the owner to connect one.
+- [ ] With owner approval (approved for device gates), update in place using the same test key, without clearing data. Use an authorized API account for R and a configured portal account for WR. Repeat the smoke test with all defaults. Never open, mark, send, delete or modify a message for testing. Record only timing, folder and counts.
 - [ ] In each tab test empty, short and long lists, two completed pulls less than 60 seconds apart, a drag away from the top, overlapping gestures and pagination afterwards. Verify one actual selected-folder fetch per accepted pull, a visible reread, no other folder request attributable to the pull and unchanged throttling on a normal revisit. Check the original locked state separately where Messages is inaccessible.
 - [ ] Test offline then reconnect, timeout, partial portal progress, background/resume, tab and mailbox switches during sync and leaving the screen. Stress repeated rebuilds and pulls under memory pressure. Check for Dart exceptions, GC faults, ANRs, stale content, stuck indicators and duplicate jobs. Recheck Notifications, dashboard, compose suggestions and the widget. Report unavailable scenarios as pending.
 - [ ] Record tool revision, original and output hashes, hook ranges, register and stack assumptions, Desktop matrix and separate device results. Keep future screens outside this change. If requested, commit as `feat(eduvulcan): add pull-to-refresh to Messages`.
