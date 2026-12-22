@@ -34,6 +34,12 @@ week3Return:
     add x16, x22, #0x20
 .section .weekreturn,"ax"
     b weekEpilogue
+.section .monthreturn,"ax"
+    b monthEpilogue
+.section .yearnodomain,"ax"
+    b.ne yearNoDomainEpilogue
+.section .yearreturn,"ax"
+    b yearEpilogue
 
 .section .payload,"ax"
 // The allocator return PC e41c1c maps -8 and -0x18. Keep the controller
@@ -187,7 +193,7 @@ callback:
     cmp w10, w11
     b.eq lookupWeek
     ldr x0, [x26, #0x78]
-    b timeline
+    b checkMarker
 lookup:
     ldur w1, [x9, #0x13]
     add x1, x1, x28, lsl #32
@@ -218,7 +224,7 @@ dispatchCallback:
 2:  cmp x4, x22
     b.ne 3f
     b weekOnRefresh
-3:  b reload
+3:  b dispatchNew
 
 afterCallback:
     mov x1, x0
@@ -231,7 +237,7 @@ afterCallback:
     b.eq messagesReturn
     add x11, x22, #0x30
     cmp w10, w11
-    b.ne awaitResult
+    b.ne checkNewAfter
     stur x22, [x29, #-0x10]
     str x22, [x15]
     mov x4, x22
@@ -379,7 +385,7 @@ classify:
     b.eq 2f
     add x9, x22, #0x30
     cmp w10, w9
-    b.ne 1f
+    b.ne classifyNew
 2:  mov x9, #1
     stur x9, [x29, #-8]
 1:  b callRefresh
@@ -640,3 +646,913 @@ week3Stage3:
 week3Done:
     ldur x1, [x29, #-8]
     b week3Body
+
+// ---------------------------------------------------------------------------
+// School screen coverage: Week landscape, Month, Year and School announcements.
+// ---------------------------------------------------------------------------
+.section .schoolAlloc,"ax"
+    b schoolAllocEntry
+.section .schoolRet,"ax"
+    b schoolReturn
+.section .schoolWrap,"ax"
+    b schoolWrapEntry
+
+.section .weekLs1Alloc,"ax"
+    b weekLs1AllocEntry
+.section .weekLs1Ret,"ax"
+    b weekLs1Return
+.section .weekLs1Wrap,"ax"
+    b weekLs1WrapEntry
+.section .weekLs2Alloc,"ax"
+    b weekLs2AllocEntry
+.section .weekLs2Ret,"ax"
+    b weekLs2Return
+.section .weekLs2Wrap,"ax"
+    b weekLs2WrapEntry
+.section .weekLs3Alloc,"ax"
+    b weekLs3AllocEntry
+.section .weekLs3Ret,"ax"
+    b weekLs3Return
+.section .weekLs3Wrap,"ax"
+    b weekLs3WrapEntry
+
+.section .yearLsEAlloc,"ax"
+    b yearLsEAllocEntry
+.section .yearLsERet,"ax"
+    b yearLsEReturn
+.section .yearLsEWrap,"ax"
+    b yearLsEWrapEntry
+.section .yearLsMAlloc,"ax"
+    b yearLsMAllocEntry
+.section .yearLsMRet,"ax"
+    b yearLsMReturn
+.section .yearLsMWrap,"ax"
+    b yearLsMWrapEntry
+
+.section .yearPortOuterRet,"ax"
+    b yearPortOuterReturn
+.section .yearPortOuterWrap,"ax"
+    b yearPortOuterWrapEntry
+.section .yearPortPopPhysics,"ax"
+    b yearPortPopPhysicsStub
+.section .yearPortEAlloc,"ax"
+    b yearPortEAllocEntry
+.section .yearPortERet,"ax"
+    b yearPortEReturn
+.section .yearPortEWrap,"ax"
+    b yearPortEWrapEntry
+
+.section .monthERet,"ax"
+    b monthEReturn
+.section .monthEWrap,"ax"
+    b monthEWrapEntry
+.section .monthPRet,"ax"
+    b monthPReturn
+.section .monthPWrap,"ax"
+    b monthPWrapEntry
+.section .monthListPhysics,"ax"
+    b monthListPhysicsStub
+
+.section .afterAwait,"ax"
+    b resumeHandler
+
+.section .payload,"ax"
+// ---------------------------------------------------------------------------
+// Shared wrapper state
+// fields: 0xf child, 0x13 target, 0x17 action, 0x1b indicator,
+//         0x1f callback context, 0x23 options, 0x27 aux1, 0x2b aux2,
+//         0x2f stage (Smi), 0x33 modes (Smi bits)
+// mode Smi bits: 2 plain, 4 options, 8 closureRoot, 16 patchTarget,
+//                32 singleChildPhysics, 64 noPhysics
+// ---------------------------------------------------------------------------
+.macro setlr addr
+    movz x30, #((\addr) & 0xffff)
+    movk x30, #(((\addr) >> 16) & 0xffff), lsl #16
+.endm
+
+commonDispatch:
+    ldur w12, [x10, #0x2f]
+    cmp w12, #2
+    b.eq stage1
+    cmp w12, #4
+    b.eq stage2
+    cmp w12, #6
+    b.eq stage3
+    cmp w12, #8
+    b.eq stage4
+    cmp w12, #10
+    b.eq stage5
+    cmp w12, #12
+    b.eq stage6
+    cmp w12, #14
+    b.eq stage7
+    b stage8
+
+stage1:
+    ldur w13, [x10, #0x33]
+    tst w13, #2
+    b.eq stage1skip
+    mov w12, #4
+    stur w12, [x10, #0x2f]
+    b newScroll
+stage1skip:
+    mov w12, #6
+    stur w12, [x10, #0x2f]
+    b stage3
+
+stage2:
+    ldr x1, [x27, #0x57e8]
+    stur w1, [x0, #0xb]
+    add x1, x22, #0x30
+    stur w1, [x0, #0xf]
+    add x1, x27, #0x39, lsl #12
+    ldr w1, [x1, #0x158]
+    stur w1, [x0, #0x1f]
+    ldur w1, [x10, #0xf]
+    stur w1, [x0, #0x23]
+    ldr x1, [x27, #0x6238]
+    stur w1, [x0, #0x27]
+    add x1, x27, #0x15, lsl #12
+    ldr x1, [x1, #0xba8]
+    stur w1, [x0, #0x2b]
+    add x1, x27, #0x37, lsl #12
+    ldr x1, [x1, #0x148]
+    stur w1, [x0, #0x2f]
+    stur w0, [x10, #0xf]
+    mov w12, #6
+    stur w12, [x10, #0x2f]
+    b commonDispatch
+
+stage3:
+    ldur w13, [x10, #0x33]
+    tst w13, #2
+    b.ne stage3opts
+    tst w13, #64
+    b.ne stage3opts
+    ldur w9, [x10, #0xf]
+    add x9, x9, x28, lsl #32
+    add x1, x27, #0x39, lsl #12
+    ldr w1, [x1, #0x158]
+    tst w13, #32
+    b.ne 1f
+    stur w1, [x9, #0x1b]
+    b stage3opts
+1:  stur w1, [x9, #0x1f]
+stage3opts:
+    tst w13, #4
+    b.eq stage3indicator
+    mov w12, #8
+    stur w12, [x10, #0x2f]
+    b allocSyncOptions
+stage3indicator:
+    mov w12, #12
+    stur w12, [x10, #0x2f]
+    b newIndicator
+
+stage4:
+    stur w0, [x10, #0x23]
+    add x16, x22, #0x20
+    str x16, [x15]
+    mov x1, x0
+    add x4, x27, #0x3d, lsl #12
+    ldr x4, [x4, #0xaf0]
+    mov w12, #10
+    stur w12, [x10, #0x2f]
+    b syncOptionsCtor
+
+stage5:
+    ldr x9, [x26, #0x78]
+    ldr x9, [x9, #0x2b10]
+    ldr x16, [x26, #0x90]
+    cmp w9, w16
+    b.ne 1f
+    add x2, x27, #0x16, lsl #12
+    ldr x2, [x2, #0xd68]
+    b initLateStatic
+1:  mov w12, #12
+    stur w12, [x10, #0x2f]
+    b newIndicator
+
+stage6:
+    ldur w1, [x10, #0xf]
+    stur w1, [x0, #0xb]
+    add x17, x27, #0x13, lsl #12
+    ldr d0, [x17, #0x7d8]
+    stur d0, [x0, #0xf]
+    stur xzr, [x0, #0x17]
+    stur w22, [x0, #0x1f]
+    add x1, x27, #0x3f, lsl #12
+    ldr x1, [x1, #0x718]
+    stur w1, [x0, #0x2f]
+    fmov d0, #2.5
+    stur d0, [x0, #0x3b]
+    add x1, x27, #0x44, lsl #12
+    ldr x2, [x1, #0xf60]
+    stur w2, [x0, #0x47]
+    fmov d0, #2.0
+    stur d0, [x0, #0x4b]
+    ldr x2, [x1, #0xf68]
+    stur w2, [x0, #0x43]
+    stur w0, [x10, #0x1b]
+    mov w12, #14
+    stur w12, [x10, #0x2f]
+    mov x1, #5
+    b newContext
+
+stage7:
+    ldur w1, [x10, #0x17]
+    stur w1, [x0, #0xf]
+    ldur w1, [x10, #0x13]
+    stur w1, [x0, #0x13]
+    stur w22, [x0, #0x1b]
+    ldur w1, [x10, #0x23]
+    stur w1, [x0, #0x1f]
+    stur w0, [x10, #0x1f]
+    mov x3, x0
+    add x1, x27, #0x44, lsl #12
+    ldr x1, [x1, #0xf58]
+    mov x2, #0x40
+    mov w12, #16
+    stur w12, [x10, #0x2f]
+    b newClosure
+
+stage8:
+    ldur w2, [x10, #0x1b]
+    add x2, x2, x28, lsl #32
+    stur w0, [x2, #0x1f]
+    ldur w13, [x10, #0x33]
+    tst w13, #8
+    b.eq 1f
+    ldur w9, [x10, #0x27]
+    add x9, x9, x28, lsl #32
+    stur w22, [x9, #0x1f]
+    mov w11, #0
+    stur w11, [x9, #0x17]
+1:  tst w13, #16
+    b.eq 2f
+    ldur w9, [x10, #0x2b]
+    add x9, x9, x28, lsl #32
+    ldur w11, [x10, #0x1b]
+    stur w11, [x9, #0xf]
+    ldur w0, [x10, #0x27]
+    add x0, x0, x28, lsl #32
+    b finishReturn
+2:  ldur w0, [x10, #0x1b]
+    add x0, x0, x28, lsl #32
+finishReturn:
+    mov sp, x29
+    ldp x29, x30, [sp], #0x10
+    ret
+
+// ---------------------------------------------------------------------------
+// Callback extensions
+// ---------------------------------------------------------------------------
+checkMarker:
+    add x11, x27, #0x3d, lsl #12
+    ldr x11, [x11, #0xad8]
+    cmp w10, w11
+    b.eq directSchool
+    add x11, x27, #0x40, lsl #12
+    ldr x11, [x11, #0x820]
+    cmp w10, w11
+    b.eq directWeek
+    add x11, x27, #0x5c, lsl #12
+    ldr x11, [x11, #0xcb8]
+    cmp w10, w11
+    b.eq lookupMonth
+    add x11, x27, #0x40, lsl #12
+    ldr x11, [x11, #0x830]
+    cmp w10, w11
+    b.eq lookupYear
+    b timeline
+directSchool:
+    add w11, w22, #0x30
+    stur w11, [x9, #0x17]
+    ldur w1, [x9, #0x13]
+    add x1, x1, x28, lsl #32
+    add x4, x27, #0x3d, lsl #12
+    ldr x4, [x4, #0xad8]
+    b invoke
+directWeek:
+    add w11, w22, #0x30
+    stur w11, [x9, #0x17]
+    ldur w1, [x9, #0x13]
+    add x1, x1, x28, lsl #32
+    mov x4, x22
+    b invoke
+lookupMonth:
+    stur w22, [x9, #0x17]
+    ldur w1, [x9, #0x13]
+    add x1, x1, x28, lsl #32
+    add x16, x27, #0x5c, lsl #12
+    ldr x16, [x16, #0xcb8]
+    stp x1, x16, [x15]
+    ldr x4, [x27, #0x1f8]
+    b invoke
+lookupYear:
+    stur w22, [x9, #0x17]
+    ldur w1, [x9, #0x13]
+    add x1, x1, x28, lsl #32
+    add x16, x27, #0x40, lsl #12
+    ldr x16, [x16, #0x830]
+    stp x1, x16, [x15]
+    ldr x4, [x27, #0x1f8]
+    b invoke
+
+checkNewAfter:
+    add x11, x27, #0x3d, lsl #12
+    ldr x11, [x11, #0xad8]
+    cmp w10, w11
+    b.eq newAfter
+    add x11, x27, #0x40, lsl #12
+    ldr x11, [x11, #0x820]
+    cmp w10, w11
+    b.eq newAfter
+    add x11, x27, #0x5c, lsl #12
+    ldr x11, [x11, #0xcb8]
+    cmp w10, w11
+    b.eq newAfter
+    add x11, x27, #0x40, lsl #12
+    ldr x11, [x11, #0x830]
+    cmp w10, w11
+    b.eq newAfter
+    b awaitResult
+newAfter:
+    ldur w11, [x9, #0x17]
+    add x12, x22, #0x20
+    cmp w11, w12
+    b.eq awaitResult
+    add x12, x22, #0x30
+    cmp w11, w12
+    b.eq awaitResult
+    stur w0, [x9, #0x1b]
+    add w12, w22, #0x20
+    stur w12, [x9, #0x17]
+    ldur w2, [x9, #0x1f]
+    add x2, x2, x28, lsl #32
+    ldr x1, [x26, #0x78]
+    ldr x1, [x1, #0x2b10]
+    ldr x4, [x27, #0x208]
+    b invoke
+
+dispatchNew:
+    ldr x9, [x27, #0x208]
+    cmp x4, x9
+    b.eq dataSyncTarget
+    add x9, x27, #0x3d, lsl #12
+    ldr x9, [x9, #0xad8]
+    cmp x4, x9
+    b.eq schoolTarget
+    add x9, x27, #0x5c, lsl #12
+    ldr x9, [x9, #0xcb8]
+    cmp x4, x9
+    b.eq monthTarget
+    add x9, x27, #0x40, lsl #12
+    ldr x9, [x9, #0x830]
+    cmp x4, x9
+    b.eq yearTarget
+    b reload
+dataSyncTarget:
+    b dataSyncComponent
+schoolTarget:
+    b schoolForceRefresh
+monthTarget:
+    b monthOnRefresh
+yearTarget:
+    b yearOnRefresh
+
+classifyNew:
+    add x9, x27, #0x3d, lsl #12
+    ldr x9, [x9, #0xad8]
+    cmp w10, w9
+    b.eq classifyMark
+    add x9, x27, #0x40, lsl #12
+    ldr x9, [x9, #0x820]
+    cmp w10, w9
+    b.eq classifyMark
+    add x9, x27, #0x5c, lsl #12
+    ldr x9, [x9, #0xcb8]
+    cmp w10, w9
+    b.eq classifyMark
+    add x9, x27, #0x40, lsl #12
+    ldr x9, [x9, #0x830]
+    cmp w10, w9
+    b.eq classifyMark
+    b callRefresh
+classifyMark:
+    mov x9, #1
+    stur x9, [x29, #-8]
+    b callRefresh
+
+resumeHandler:
+    ldur x9, [x29, #-0x10]
+    cmp w9, w22
+    b.eq resumeFinish
+    ldur w10, [x9, #0xf]
+    add x11, x27, #0x5c, lsl #12
+    ldr x11, [x11, #0xcb8]
+    cmp w10, w11
+    b.eq maybeMonthYear
+    add x11, x27, #0x40, lsl #12
+    ldr x11, [x11, #0x830]
+    cmp w10, w11
+    b.eq maybeMonthYear
+resumeFinish:
+    mov x0, x22
+    b asyncReturn
+maybeMonthYear:
+    ldur w11, [x9, #0x17]
+    add x12, x22, #0x20
+    cmp w11, w12
+    b.ne resumeFinish
+    add x12, x22, #0x30
+    stur w12, [x9, #0x17]
+    ldur w1, [x9, #0x1b]
+    add x1, x1, x28, lsl #32
+    ldur w4, [x9, #0xf]
+    add x4, x4, x28, lsl #32
+    b invoke
+
+// ---------------------------------------------------------------------------
+// School announcements: wrap the Screen body widget at BaseScreen build end.
+// T=fp-0x28 raw, S=fp-8 tracked, screen/widget state rooted through BlocProvider.
+// ---------------------------------------------------------------------------
+schoolAllocEntry:
+    stur xzr, [x29, #-0x28]
+    setlr 0xc37c64
+    b allocBlocProvider
+
+schoolReturn:
+    ldur w9, [x29, #-0x28]
+    cbnz w9, 1f
+    ldur x1, [x29, #-8]
+    stur w1, [x0, #0x1b]
+    add x1, x22, #0x20
+    stur w1, [x0, #0x13]
+    ldur x1, [x29, #-0x18]
+    stur w1, [x0, #0xb]
+    b schoolEpilogue
+1:  cmp w9, #1
+    b.ne 2f
+    ldur x9, [x29, #-8]
+    mov x11, x9
+    ldur w11, [x9, #0xb]
+    add x11, x11, x28, lsl #32
+    stur w11, [x0, #0x2b]
+    ldur w11, [x11, #0xf]
+    stur w11, [x0, #0xf]
+    ldur w11, [x9, #0x1b]
+    stur w11, [x0, #0x13]
+    stur w22, [x0, #0x1b]
+    stur w22, [x0, #0x1f]
+    stur w22, [x0, #0x23]
+    add x9, x27, #0x3d, lsl #12
+    ldr x9, [x9, #0xad8]
+    stur w9, [x0, #0x17]
+    ldur x9, [x29, #-8]
+    stur w9, [x0, #0x27]
+    mov w9, #2
+    stur w9, [x0, #0x2f]
+    mov w9, #80
+    stur w9, [x0, #0x33]
+    stur x0, [x29, #-8]
+    mov w9, #2
+    stur w9, [x29, #-0x28]
+    mov x10, x0
+    setlr 0xc37c64
+    b commonDispatch
+2:  ldur x10, [x29, #-8]
+    setlr 0xc37c64
+    b commonDispatch
+
+schoolWrapEntry:
+    stur x0, [x29, #-8]
+    mov w9, #1
+    stur w9, [x29, #-0x28]
+    mov x1, #10
+    setlr 0xc37c64
+    b newContext
+
+// ---------------------------------------------------------------------------
+// Attendance week landscape branches: direct cubit from enclosing context.
+// ---------------------------------------------------------------------------
+weekLs1AllocEntry:
+    stur xzr, [x29, #-0x10]
+    setlr 0xdcf65c
+    b allocCustomScroll
+weekLs1Return:
+    ldur w9, [x29, #-0x10]
+    cbnz w9, 1f
+    ldur x1, [x29, #-8]
+    b weekLs1Continue
+1:  cmp w9, #1
+    b.ne 2f
+    ldur x9, [x29, #-8]
+    stur w9, [x0, #0xf]
+    ldr x9, [x29, #0x48]
+    ldur w9, [x9, #0x1f]
+    add x9, x9, x28, lsl #32
+    ldur w9, [x9, #0xf]
+    stur w9, [x0, #0x13]
+    add x9, x27, #0x40, lsl #12
+    ldr x9, [x9, #0x820]
+    stur w9, [x0, #0x17]
+    stur w22, [x0, #0x1b]
+    stur w22, [x0, #0x1f]
+    stur w22, [x0, #0x23]
+    stur w22, [x0, #0x27]
+    stur w22, [x0, #0x2b]
+    mov w9, #2
+    stur w9, [x0, #0x2f]
+    mov w9, #0
+    stur w9, [x0, #0x33]
+    stur x0, [x29, #-8]
+    mov w9, #2
+    stur w9, [x29, #-0x10]
+    mov x10, x0
+    setlr 0xdcf65c
+    b commonDispatch
+2:  ldur x10, [x29, #-8]
+    setlr 0xdcf65c
+    b commonDispatch
+weekLs1WrapEntry:
+    stur x0, [x29, #-8]
+    mov w9, #1
+    stur w9, [x29, #-0x10]
+    mov x1, #10
+    setlr 0xdcf65c
+    b newContext
+
+weekLs2AllocEntry:
+    stur xzr, [x29, #-0x10]
+    setlr 0xdd0638
+    b allocCustomScroll
+weekLs2Return:
+    ldur w9, [x29, #-0x10]
+    cbnz w9, 1f
+    ldur x1, [x29, #-8]
+    b weekLs2Continue
+1:  cmp w9, #1
+    b.ne 2f
+    ldur x9, [x29, #-8]
+    stur w9, [x0, #0xf]
+    ldr x9, [x29, #0x40]
+    ldur w9, [x9, #0x1f]
+    add x9, x9, x28, lsl #32
+    ldur w9, [x9, #0xf]
+    stur w9, [x0, #0x13]
+    add x9, x27, #0x40, lsl #12
+    ldr x9, [x9, #0x820]
+    stur w9, [x0, #0x17]
+    stur w22, [x0, #0x1b]
+    stur w22, [x0, #0x1f]
+    stur w22, [x0, #0x23]
+    stur w22, [x0, #0x27]
+    stur w22, [x0, #0x2b]
+    mov w9, #2
+    stur w9, [x0, #0x2f]
+    mov w9, #0
+    stur w9, [x0, #0x33]
+    stur x0, [x29, #-8]
+    mov w9, #2
+    stur w9, [x29, #-0x10]
+    mov x10, x0
+    setlr 0xdd0638
+    b commonDispatch
+2:  ldur x10, [x29, #-8]
+    setlr 0xdd0638
+    b commonDispatch
+weekLs2WrapEntry:
+    stur x0, [x29, #-8]
+    mov w9, #1
+    stur w9, [x29, #-0x10]
+    mov x1, #10
+    setlr 0xdd0638
+    b newContext
+
+weekLs3AllocEntry:
+    stur xzr, [x29, #-0x10]
+    setlr 0xdd193c
+    b allocCustomScroll
+weekLs3Return:
+    ldur w9, [x29, #-0x10]
+    cbnz w9, 1f
+    ldur x1, [x29, #-8]
+    b weekLs3Continue
+1:  cmp w9, #1
+    b.ne 2f
+    ldur x9, [x29, #-8]
+    stur w9, [x0, #0xf]
+    ldr x9, [x29, #0x10]
+    ldur w9, [x9, #0x1f]
+    add x9, x9, x28, lsl #32
+    ldur w9, [x9, #0xf]
+    stur w9, [x0, #0x13]
+    add x9, x27, #0x40, lsl #12
+    ldr x9, [x9, #0x820]
+    stur w9, [x0, #0x17]
+    stur w22, [x0, #0x1b]
+    stur w22, [x0, #0x1f]
+    stur w22, [x0, #0x23]
+    stur w22, [x0, #0x27]
+    stur w22, [x0, #0x2b]
+    mov w9, #2
+    stur w9, [x0, #0x2f]
+    mov w9, #0
+    stur w9, [x0, #0x33]
+    stur x0, [x29, #-8]
+    mov w9, #2
+    stur w9, [x29, #-0x10]
+    mov x10, x0
+    setlr 0xdd193c
+    b commonDispatch
+2:  ldur x10, [x29, #-8]
+    setlr 0xdd193c
+    b commonDispatch
+weekLs3WrapEntry:
+    stur x0, [x29, #-8]
+    mov w9, #1
+    stur w9, [x29, #-0x10]
+    mov x1, #10
+    setlr 0xdd193c
+    b newContext
+
+// ---------------------------------------------------------------------------
+// Attendance year landscape branches.
+// ---------------------------------------------------------------------------
+yearLsEAllocEntry:
+    stur xzr, [x29, #-0x10]
+    setlr 0xdd6ea8
+    b allocCustomScroll
+yearLsEReturn:
+    ldur w9, [x29, #-0x10]
+    cbnz w9, 1f
+    mov x1, x0
+    b yearLsEContinue
+1:  cmp w9, #1
+    b.ne 2f
+    ldur x9, [x29, #-0x18]
+    stur w9, [x0, #0xf]
+    ldr x9, [x29, #0x18]
+    stur w9, [x0, #0x13]
+    add x9, x27, #0x40, lsl #12
+    ldr x9, [x9, #0x830]
+    stur w9, [x0, #0x17]
+    stur w22, [x0, #0x1b]
+    stur w22, [x0, #0x1f]
+    stur w22, [x0, #0x23]
+    stur w22, [x0, #0x27]
+    stur w22, [x0, #0x2b]
+    mov w9, #2
+    stur w9, [x0, #0x2f]
+    mov w9, #4
+    stur w9, [x0, #0x33]
+    stur x0, [x29, #-0x18]
+    mov w9, #2
+    stur w9, [x29, #-0x10]
+    mov x10, x0
+    setlr 0xdd6ea8
+    b commonDispatch
+2:  ldur x10, [x29, #-0x18]
+    setlr 0xdd6ea8
+    b commonDispatch
+yearLsEWrapEntry:
+    stur x0, [x29, #-0x18]
+    mov w9, #1
+    stur w9, [x29, #-0x10]
+    mov x1, #10
+    setlr 0xdd6ea8
+    b newContext
+
+yearLsMAllocEntry:
+    stur xzr, [x29, #-0x10]
+    setlr 0xdd7248
+    b newScroll
+yearLsMReturn:
+    ldur w9, [x29, #-0x10]
+    cbnz w9, 1f
+    ldr x1, [x27, #0x57e8]
+    b yearLsMContinue
+1:  cmp w9, #1
+    b.ne 2f
+    ldur x9, [x29, #-8]
+    stur w9, [x0, #0xf]
+    ldr x9, [x29, #0x18]
+    stur w9, [x0, #0x13]
+    add x9, x27, #0x40, lsl #12
+    ldr x9, [x9, #0x830]
+    stur w9, [x0, #0x17]
+    stur w22, [x0, #0x1b]
+    stur w22, [x0, #0x1f]
+    stur w22, [x0, #0x23]
+    stur w22, [x0, #0x27]
+    stur w22, [x0, #0x2b]
+    mov w9, #2
+    stur w9, [x0, #0x2f]
+    mov w9, #36
+    stur w9, [x0, #0x33]
+    stur x0, [x29, #-8]
+    mov w9, #2
+    stur w9, [x29, #-0x10]
+    mov x10, x0
+    setlr 0xdd7248
+    b commonDispatch
+2:  ldur x10, [x29, #-8]
+    setlr 0xdd7248
+    b commonDispatch
+yearLsMWrapEntry:
+    stur x0, [x29, #-8]
+    mov w9, #1
+    stur w9, [x29, #-0x10]
+    mov x1, #10
+    setlr 0xdd7248
+    b newContext
+
+// ---------------------------------------------------------------------------
+// Attendance year portrait: outer BlocBuilder closure wraps list widget,
+// empty branch list output gets a SingleChildScrollView, populated ListView
+// physics is set in place.
+// ---------------------------------------------------------------------------
+yearPortOuterReturn:
+    ldr x11, [x29, #0x20]
+    ldur w12, [x11, #0x17]
+    cmp w12, #2
+    b.eq 1f
+    cmp w12, #4
+    b.eq 2f
+    ldur x1, [x29, #-8]
+    b yearPortOuterContinue
+1:  ldur w9, [x11, #0x1f]
+    stur w9, [x0, #0xf]
+    ldr x9, [x29, #0x18]
+    stur w9, [x0, #0x13]
+    add x9, x27, #0x40, lsl #12
+    ldr x9, [x9, #0x830]
+    stur w9, [x0, #0x17]
+    stur w22, [x0, #0x1b]
+    stur w22, [x0, #0x1f]
+    stur w22, [x0, #0x23]
+    stur w11, [x0, #0x27]
+    stur w22, [x0, #0x2b]
+    mov w9, #2
+    stur w9, [x0, #0x2f]
+    mov w9, #76
+    stur w9, [x0, #0x33]
+    stur w0, [x11, #0x1f]
+    mov w12, #4
+    stur w12, [x11, #0x17]
+    mov x10, x0
+    setlr 0xbc6bc0
+    b commonDispatch
+2:  ldur w10, [x11, #0x1f]
+    add x10, x10, x28, lsl #32
+    setlr 0xbc6bc0
+    b commonDispatch
+yearPortOuterWrapEntry:
+    ldr x11, [x29, #0x20]
+    stur w0, [x11, #0x1f]
+    mov w12, #2
+    stur w12, [x11, #0x17]
+    mov x1, #10
+    setlr 0xbc6bc0
+    b newContext
+
+yearPortPopPhysicsStub:
+    ldur x0, [x29, #-8]
+    add x9, x27, #0x39, lsl #12
+    ldr w9, [x9, #0x158]
+    stur w9, [x0, #0x1b]
+    b yearPortPopContinue
+
+yearPortEAllocEntry:
+    stur xzr, [x29, #-0x10]
+    setlr 0xdd7d64
+    b allocPadding
+yearPortEReturn:
+    ldur w9, [x29, #-0x10]
+    cbnz w9, 1f
+    mov x1, x0
+    b yearPortEContinue
+1:  ldr x1, [x27, #0x57e8]
+    stur w1, [x0, #0xb]
+    add x1, x22, #0x30
+    stur w1, [x0, #0xf]
+    add x1, x27, #0x39, lsl #12
+    ldr w1, [x1, #0x158]
+    stur w1, [x0, #0x1f]
+    ldur w1, [x29, #-8]
+    stur w1, [x0, #0x23]
+    ldr x1, [x27, #0x6238]
+    stur w1, [x0, #0x27]
+    add x1, x27, #0x15, lsl #12
+    ldr x1, [x1, #0xba8]
+    stur w1, [x0, #0x2b]
+    add x1, x27, #0x37, lsl #12
+    ldr x1, [x1, #0x148]
+    stur w1, [x0, #0x2f]
+    b finishReturn
+yearPortEWrapEntry:
+    stur x0, [x29, #-8]
+    mov w9, #1
+    stur w9, [x29, #-0x10]
+    setlr 0xdd7d64
+    b newScroll
+
+// ---------------------------------------------------------------------------
+// Attendance month: outer BlocBuilder closure wraps both branches; empty uses
+// a plain SingleChildScrollView wrapper, populated wraps the list widget.
+// ---------------------------------------------------------------------------
+monthEReturn:
+    ldr x11, [x29, #0x20]
+    ldur w12, [x11, #0x17]
+    cmp w12, #2
+    b.eq 1f
+    cmp w12, #4
+    b.eq 2f
+    mov x1, x0
+    b monthEContinue
+1:  ldur w9, [x11, #0x1f]
+    stur w9, [x0, #0xf]
+    ldr x9, [x29, #0x18]
+    stur w9, [x0, #0x13]
+    add x9, x27, #0x5c, lsl #12
+    ldr x9, [x9, #0xcb8]
+    stur w9, [x0, #0x17]
+    stur w22, [x0, #0x1b]
+    stur w22, [x0, #0x1f]
+    stur w22, [x0, #0x23]
+    stur w11, [x0, #0x27]
+    stur w22, [x0, #0x2b]
+    mov w9, #2
+    stur w9, [x0, #0x2f]
+    mov w9, #14
+    stur w9, [x0, #0x33]
+    stur w0, [x11, #0x1f]
+    mov w12, #4
+    stur w12, [x11, #0x17]
+    mov x10, x0
+    setlr 0xdc85c0
+    b commonDispatch
+2:  ldur w10, [x11, #0x1f]
+    add x10, x10, x28, lsl #32
+    setlr 0xdc85c0
+    b commonDispatch
+monthEWrapEntry:
+    ldr x11, [x29, #0x20]
+    stur w0, [x11, #0x1f]
+    mov w12, #2
+    stur w12, [x11, #0x17]
+    mov x1, #10
+    setlr 0xdc85c0
+    b newContext
+
+monthPReturn:
+    ldr x11, [x29, #0x20]
+    ldur w12, [x11, #0x17]
+    cmp w12, #2
+    b.eq 1f
+    cmp w12, #4
+    b.eq 2f
+    ldur x1, [x29, #-8]
+    b monthPContinue
+1:  ldur w9, [x11, #0x1f]
+    stur w9, [x0, #0xf]
+    ldr x9, [x29, #0x18]
+    stur w9, [x0, #0x13]
+    add x9, x27, #0x5c, lsl #12
+    ldr x9, [x9, #0xcb8]
+    stur w9, [x0, #0x17]
+    stur w22, [x0, #0x1b]
+    stur w22, [x0, #0x1f]
+    stur w22, [x0, #0x23]
+    stur w11, [x0, #0x27]
+    stur w22, [x0, #0x2b]
+    mov w9, #2
+    stur w9, [x0, #0x2f]
+    mov w9, #76
+    stur w9, [x0, #0x33]
+    stur w0, [x11, #0x1f]
+    mov w12, #4
+    stur w12, [x11, #0x17]
+    mov x10, x0
+    setlr 0xdc85f8
+    b commonDispatch
+2:  ldur w10, [x11, #0x1f]
+    add x10, x10, x28, lsl #32
+    setlr 0xdc85f8
+    b commonDispatch
+monthPWrapEntry:
+    ldr x11, [x29, #0x20]
+    stur w0, [x11, #0x1f]
+    mov w12, #2
+    stur w12, [x11, #0x17]
+    mov x1, #10
+    setlr 0xdc85f8
+    b newContext
+
+monthListPhysicsStub:
+    ldur x0, [x29, #-0x10]
+    add x9, x27, #0x39, lsl #12
+    ldr w9, [x9, #0x158]
+    stur w9, [x0, #0x1b]
+    b monthListContinue

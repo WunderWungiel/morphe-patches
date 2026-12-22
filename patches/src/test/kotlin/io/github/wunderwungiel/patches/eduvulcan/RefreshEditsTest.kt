@@ -32,7 +32,8 @@ class RefreshEditsTest {
     private val payload get() = edits.single { it.offset == 68 }
     private val NativeEdit.bytes get() = (replacement as NativeReplacement.Bytes).bytes
 
-    private fun hook(pc: Int): NativeEdit = edits.single { it.before.contentEquals(hex(hooks.getValue(pc))) }
+    private fun hook(pc: Int): NativeEdit =
+        edits.single { it.name.endsWith("(0x${pc.toString(16)})") }
 
     private fun ByteArray.word(at: Int) = ByteBuffer.wrap(this, at, 4).order(ByteOrder.LITTLE_ENDIAN).int
 
@@ -103,7 +104,9 @@ class RefreshEditsTest {
     fun `dispatch branches target the throttler, cubit lookup, reload and both sync paths`() {
         val dispatch = entry(0xe464d0, link = true)
         val returned = entry(0xe464d0, 4)
-        assertEquals(listOf(0x8ee67c, 0x8f6b80, 0xf5f584, 0xb878a8), branches(dispatch, returned))
+        assertEquals(listOf(0x8ee67c, 0x8f6b80, 0xf5f584, payloadAt + 0xb3c), branches(dispatch, returned))
+        // The new dispatcher keeps the Timeline reload fallback and only adds verified targets.
+        assertEquals(0xb878a8, payload.bytes.word(0xb78).destination(payloadAt + 0xb78))
         val sync = entry(0xb87c78, link = true)
         assertEquals(listOf(0x9bd470, 0x87c86c), branches(sync, entry(0xb87c78, 4)))
         val options = entry(0x87c95c)
@@ -136,7 +139,7 @@ class RefreshEditsTest {
         // Null result, stale state, null sentinel, closed controller bit and stale state compare all lead to abandon.
         expectCode(0x34c, "1f00166ba0020054aa835df84b3141b8ac035ef87f010c6b010200544bf140b84c4b40f97f010c6b800100547f01166b400100546b811c8b6c3141b8ec001037ca8200913f010a6be0f9ff543f01166b600000544da5e317a6a4e317")
         // Both true and false markers enter catchError; x1 carries the future, x2 _ignore and x4 the arg descriptor.
-        expectCode(0x3b8, "027040f8bf831ff86913419129ad47f90ab041b85f01096b8101005409f041b829811c8b2af140b8c98200915f01096b80000054c9c200915f01096b61000054290080d2a9831ff87e85e217")
+        expectCode(0x3b8, "027040f8bf831ff86913419129ad47f90ab041b85f01096b8101005409f041b829811c8b2af140b8c98200915f01096b80000054c9c200915f01096bc13c0054290080d2a9831ff87e85e217")
         expectCode(0x404, "a9835ff8290100b4bf831ff8e10300aa420000107885e2176287409142cc46f9640741f928bff717")
         expectCode(0x42c, "a3035ff87485e217")
     }
@@ -178,7 +181,7 @@ class RefreshEditsTest {
         assertContentEquals(hex("004c9dd2c0035fd6"), original.copyOfRange(0xfb12fc, 0xfb1304))
         // Unchanged constructor loads the controller, builder and unboxed count.
         assertContentEquals(hex("b0835ff8f00100f9e10300aaa2835ef8a3035ff8"), original.copyOfRange(0xe41c20, 0xe41c34))
-        assertEquals(hooks.size + 1, edits.size)
+        assertEquals(hooks.size + 1 + SchoolRefreshEdits.edits.size - 5, edits.size)
         for ((pc, edit) in hooks.keys.associateWith(::hook) + (payloadAt to payload)) {
             assertEquals(pc, edit.pattern.find(original, edit.name) + edit.offset)
             assertContentEquals(edit.before, original.copyOfRange(pc, pc + edit.bytes.size))

@@ -14,10 +14,10 @@ RX `p_filesz`, `p_memsz` and `.text` `sh_size` share the size below in every pat
 | Premium | `0xb3e3a0` | `b88c0dc720942a5fd024831bb2a700eb9b2a3fbb11267e1adc2adb6b326e24c1` |
 | Web portal | `0xb3e3c4` | `7e45e51bdf5b5767b928db4a2a8aa9e22197004faf5ca8fca04005de547be8ae` |
 | Premium + web portal | `0xb3e3c4` | `6e108a734c0a783782488a840aca70ef504c4a1a86d5a8d1cbbb89f5ba77f26f` |
-| Refresh | `0xb3eb64` | `daf920f5a4101f1c2c5deba88bd657f4c0cf62ba9952562037c897a553912c3d` |
-| Premium + refresh | `0xb3eb64` | `78a5f8b6a51899d0d6e0411094343a3ddc11990e5df2b1e24510b0b63d204c9d` |
-| Web portal + refresh | `0xb3eb64` | `ebdd47293b013834f62af19d733ffed904e36e7eb5808be69b0f6aa73577244d` |
-| All three | `0xb3eb64` | `561d2d64884118e39f09d785567d99c02de3bd12d444b76432e8cc17a9d7d7be` |
+| Refresh | `0xb3f728` | `7ba8c2643a5c424d47692b4840b2585c22b4ee8eb897f7a843970f6370b3b2e1` |
+| Premium + refresh | `0xb3f728` | `cb2e97e7d24f0159b003f31a6aeac4226931908db235f0e016932da698aeec1d` |
+| Web portal + refresh | `0xb3f728` | `7e0fc82c53f9a77ba9c3325c89e4e16c89cee1f9d44c4bea7d3ad03ac63b1777` |
+| All three | `0xb3f728` | `79aa2160f38f84e30377d8a2cff4691321fdbff176cbbf6870d8943b4520571b` |
 
 ## Patches
 
@@ -25,7 +25,7 @@ All three are independent and selected by default.
 
 - **Unlock premium** changes local entitlement checks and removes purchase prompts.
 - **Load messages from the web portal** requires a saved portal login to use Messages without a subscription.
-- **Add pull-to-refresh** uses Flutter’s `RefreshIndicator` to refresh the selected Messages folder through the active backend. It retains cached rows on failure.
+- **Add pull-to-refresh** uses Flutter’s `RefreshIndicator` to refresh Messages, the regular Attendance week/month/year layouts and School announcements through the app’s existing synchronization paths. It retains cached rows on failure. Device verification of the Task 3 layouts is tracked below.
 
 ## Messages through the web portal
 - **Bridge.** Dart sends HTTP through Cronet classes in the app's DEX. `BridgeEdits` wraps the engine returned by `CronetEngine$Builder.build()`, so `MessagesEngine` answers Messages requests in Java and passes every other request on, also in background engines without an Activity.
@@ -94,7 +94,29 @@ Addresses are for the original `libapp.so` above, where file offsets equal virtu
 | `Attendance week loading wrapper` | `0xc113ec` | 12 bytes: same wrapper for the loading branch |
 | `Attendance week refresh force` | `0xf5f5b4` | Stores canonical true so the manual reload sets `force: true` |
 | `Attendance week refresh return` | `0xf5f5d0` | Skips clearing `x0`, returning the `getAttendances` Future from `onRefresh` |
-| `Messages refresh payload` | `0x129e3c4–0x129eb64` | 1952 bytes of linked ARM64 hooks, allocation stages, phase checks, stale-state validation and the Attendance week wrapper/callback path; 36 bytes at `0x129e3a0` stay zero unless the web selector is present |
+| `Messages refresh callback` extension rows | see `SchoolRefreshEdits` below | The shared `0xe46448` callback, `0xe464d0` dispatch, completion classifier and `0xe464e0` resume now also carry School announcements, Attendance week landscape, and Attendance month/year markers. The existing Messages/Timeline paths are unchanged. |
+| `Messages refresh payload` | `0x129e3c4–0x129f728` | 4964 bytes of linked ARM64 hooks, allocation stages, phase checks, stale-state validation, the shared wrapper dispatcher and the Attendance/School callback paths; 36 bytes at `0x129e3a0` stay zero unless the web selector is present |
+
+| `SchoolRefreshEdits` added hooks | Address | Effect |
+| --- | --- | --- |
+| `School announcements alloc` | `0xc37c60` | Replaces the BlocProvider allocation return with the shared wrapper entry; original BlocProvider fields are preserved when the call is not wrapped |
+| `School announcements return` | `0xc37c64` | Keeps the original BlocProvider field stores and branches to the epilogue hook; wrapper init reads BlocProvider.field_1b cubit and Screen child |
+| `School announcements wrap` | `0xc37c7c` | Wraps the Screen body (`Screen.field_f`, the SchoolAnnouncementScreen widget) in a RefreshIndicator outside the provider while returning the original BlocProvider |
+| `Attendance week landscape vacation/loaded/loading alloc` | `0xdcf658`, `0xdd0634`, `0xdd1938` | Routes each CustomScrollView allocation through the shared wrapper with the pre-read AttendancesWeekCubit captured in the closure context |
+| `Attendance week landscape vacation/loaded/loading return` | `0xdcf65c`, `0xdd0638`, `0xdd193c` | Preserves the original constructor continuation and builds the wrapper state around each constructed scroll view |
+| `Attendance week landscape vacation/loaded/loading wrap` | `0xdcf6b4`, `0xdd0690`, `0xdd1994` | Replaces each branch epilogue with a RefreshIndicator wrapper around its AlwaysScrollable CustomScrollView |
+| `Attendance year landscape empty alloc/return/wrap` | `0xdd6ea4`, `0xdd6ea8`, `0xdd6f08` | Wraps the empty/under-12-row CustomScrollView branch; options force a fresh sync and reload |
+| `Attendance year landscape full alloc/return/wrap` | `0xdd7244`, `0xdd7248`, `0xdd7280` | Wraps the full SingleChildScrollView branch; sets AlwaysScrollable physics on field `0x1f` |
+| `Attendance year portrait wrap return/epilogue` | `0xbc6bc0`, `0xbc6bc8` | Uses the outer BlocBuilder closure's unused `field_17`/`field_1f` as safe roots/stages, restores them after wrapping, and returns a RefreshIndicator above AttendancesYearPortraitList |
+| `Attendance year portrait list physics` | `0xdd7dc4` | Sets AlwaysScrollable physics on the populated ListView before returning it |
+| `Attendance year portrait empty alloc/return/wrap` | `0xdd7d60`, `0xdd7d64`, `0xdd7d80` | Wraps the empty/short Padding branch in an AlwaysScrollable SingleChildScrollView |
+| `Attendance month empty return/wrap` | `0xdc85c0`, `0xdc85d8` | Outer BlocBuilder closure wraps the EmptyResultInfo branch in a plain SingleChildScrollView and RefreshIndicator |
+| `Attendance month populated return/wrap` | `0xdc85f8`, `0xdc8600` | Outer BlocBuilder closure wraps AttendancesMonthList in RefreshIndicator without adding a second vertical scroller |
+| `Attendance month list physics` | `0xd673b8` | Sets AlwaysScrollable physics on the populated ListView before returning it |
+| `Async await resume` | `0xe464e0` | Replaces the async no-op return with the Month/Year two-phase resume handler; ordinary Message/Week/Timeline callbacks still finish with null |
+| `Attendance month refresh return` | `0xf5f50c` | Skips clearing `x0` so the two-phase Month callback awaits `getAttendances` |
+| `Attendance year refresh domain branch` | `0xf5f618` | Sends the non-HebeCE branch to a nearby existing `mov x0,NULL` epilogue, preserving the HebeCE reload path |
+| `Attendance year refresh return` | `0xf5f624` | Skips clearing `x0` so the two-phase Year callback awaits `getAttendanceSummary` |
 
 - **Dart constants.** `x22` holds null, true is `x22+0x20` and false is `x22+0x30`.
 - **Left alone on purpose.** `HebeDomainCallback.onSync` checks premium at `0x11fa6e8` before `push-configure`. That request registers every notification category, not only Messages. The messages patch does not touch the check, but the premium patch opens it through the shared predicate.
@@ -196,6 +218,15 @@ Device: SM-S931B, API 37, 1080×2340, Polish UI, package `pl.edu.vulcan.hebe.ce`
 - **Refresh path:** the new marker-false context reuses the existing Timeline async callback, reads `AttendancesWeekCubit` through `ReadContext.read`, calls the cubit's `onRefresh` with `force: true`, and awaits the returned `getAttendances` Future. The completion hook marks both true and false markers. WorkBus sync completion and subscribed reload still run through the app's existing paths.
 - **Automated verification:** `RefreshEditsTest`, `SchoolRefreshEditsTest`, `EduVulcanCompositionTest` and the full eduVULCAN suite pass; the linked payload has no relocations and fits inside `[0x129e3c4, 0x12a0000)`.
 - **On-device (SM-S931B, API 37):** after installing the patched build signed with `Morphe.p12`, straight downward pulls and left/right diagonal downward pulls from the list/legend showed one `RefreshIndicator`, kept `Tydzień` and the selected date (22 Dec), and did not switch tabs; a horizontal-dominant diagonal swipe still switched to `Statystyki` with no refresh, and swiping back returned to `Tydzień`. A horizontal swipe on the date strip changed the week range (28 Dec–3 Jan) without refreshing. The owner also confirmed the physical pull works. Empty/short Attendance branches and the landscape week remain unverified on this account (landscape and remaining Attendance layouts are Task 3).
+
+## Task 3 implementation outcome (static verification, device pending)
+
+- **Attendance week landscape.** Three branch closures at `0xdcf470`, `0xdd042c`, and `0xdd1750` construct vertical AlwaysScrollable CustomScrollViews; the alloc/return/wrap hooks above wrap all three in RefreshIndicator without changing the outer TabBarView. The captured closure context's `field_f` is the pre-read `AttendancesWeekCubit`, so the new direct Week marker sets `force: true` and awaits its `getAttendances` Future through the existing `weekOnRefresh` path.
+- **Attendance month and year.** The outer BlocBuilder closures at `0xdc853c` and `0xbc6ae4` allocate/return only `EmptyResultInfo`, `AttendancesMonthList`, or `AttendancesYearPortraitList`; stack maps at the affected return PCs have no tracked slots, so the shared wrapper temporarily uses the closure's otherwise-unused `field_17`/`field_1f` as raw stage/root storage and restores both before returning. Month empty uses a new SingleChildScrollView; populated Month, populated Year portrait, and both Year landscape branches patch physics in place or around the original scrollable. Empty Year portrait is wrapped in a new AlwaysScrollable SingleChildScrollView.
+- **Month/Year refresh lifecycle.** The new callback marker path reads the visible BuildContext's cubit through `ReadContext.read`, stores the cubit in the callback context, resets phase, then awaits `DataSynchronizationComponent.synchronize(force: true, domains: null)` (the instance is initialized during wrapper construction if needed). After the sync completes, the resume hook changes phase and invokes the cubit's `onRefresh`; the new month/year return hooks skip the original `mov x0,NULL` so the same asynchronous callback awaits the local reload Future before dropping the indicator. The nearby epilogue target at `0xf5f654` handles the non-HebeCE Year domain branch as null. Errors from either await pass through the existing marked completion/catchError suppression, leaving cached state in place.
+- **School announcements.** `SchoolAnnouncementBaseScreen.build` returns `BlocProvider<SchoolAnnouncementCubit>` around a newly constructed `Screen`; the wrapper hooks at `0xc37c60`/`0xc37c64`/`0xc37c7c` preserve the provider and replace the `Screen.field_f` child with a RefreshIndicator, returning the BlocProvider. The callback reads the cubit from `BlocProvider.field_1b` and invokes `SchoolAnnouncementCubit.forceRefresh`, whose Future covers both the forced account-domain sync and `getAnnouncements` before completion.
+- **Automated verification (with original archive).** The linked payload is 4964 bytes in `[0x129e3c4, 0x129f728)`, has no relocations, leaves `[0x129e3a0, 0x129e3c4)` zero unless web portal is installed, and all 52 native edits resolve uniquely on the analyzed build. `EDUVULCAN_TEST_ARCHIVE=... ./gradlew build generatePatchesList --no-daemon` passes; the 185 eduVULCAN tests (including composition, archive, mutation and hook-window tests) all ran without skips, and `patches/build/libs/morphe-patches-1.9.0.mpp` was built. Exact profile hashes above are shared by the composition tests.
+- **Device verification pending.** No ADB device was connected during implementation. On-device checks still required: Attendance month/year layouts (not exposed on the baseline account; week/month/year layout branches and empty/short content need a test profile or account), Week landscape gesture matrix, controlled server change + two pulls under 60s, offline/timeout/cached rows, navigation/account-switch/disposal during slow sync, School announcements empty→first item and read-state preservation. Do not treat the static tests as gesture/runtime validation.
 
 ## Disassembly
 Blutter commit `fe935fd003462a8e124b99e0c5a5aef5a28de5fc` supports this snapshot. It reports one harmless analysis error near `0x8d3e98`. On the owner's machine, the ignored `.work/eduvulcan-baseline/` holds the tool (`blutter/`) and its output (`blutter-out/asm/` by Dart package, object pool in `pp.txt`). Search the assembly for a symbol, or for an address in the tables above.

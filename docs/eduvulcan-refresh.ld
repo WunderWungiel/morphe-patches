@@ -17,8 +17,41 @@ SECTIONS {
     .populated  0xe41c40 : { *(.populated) }
     .callback   0xe46448 : { *(.callback) }
     .invoke     0xe464d0 : { *(.invoke) }
+.yearPortOuterRet 0xbc6bc0 : { *(.yearPortOuterRet) }
+.yearPortOuterWrap 0xbc6bc8 : { *(.yearPortOuterWrap) }
+.schoolAlloc 0xc37c60 : { *(.schoolAlloc) }
+.schoolRet   0xc37c64 : { *(.schoolRet) }
+.schoolWrap  0xc37c7c : { *(.schoolWrap) }
+.monthListPhysics 0xd673b8 : { *(.monthListPhysics) }
+.monthERet 0xdc85c0 : { *(.monthERet) }
+.monthEWrap 0xdc85d8 : { *(.monthEWrap) }
+.monthPRet 0xdc85f8 : { *(.monthPRet) }
+.monthPWrap 0xdc8600 : { *(.monthPWrap) }
+.weekLs1Alloc 0xdcf658 : { *(.weekLs1Alloc) }
+.weekLs1Ret   0xdcf65c : { *(.weekLs1Ret) }
+.weekLs1Wrap  0xdcf6b4 : { *(.weekLs1Wrap) }
+.weekLs2Alloc 0xdd0634 : { *(.weekLs2Alloc) }
+.weekLs2Ret   0xdd0638 : { *(.weekLs2Ret) }
+.weekLs2Wrap  0xdd0690 : { *(.weekLs2Wrap) }
+.weekLs3Alloc 0xdd1938 : { *(.weekLs3Alloc) }
+.weekLs3Ret   0xdd193c : { *(.weekLs3Ret) }
+.weekLs3Wrap  0xdd1994 : { *(.weekLs3Wrap) }
+.yearLsEAlloc 0xdd6ea4 : { *(.yearLsEAlloc) }
+.yearLsERet   0xdd6ea8 : { *(.yearLsERet) }
+.yearLsEWrap  0xdd6f08 : { *(.yearLsEWrap) }
+.yearLsMAlloc 0xdd7244 : { *(.yearLsMAlloc) }
+.yearLsMRet   0xdd7248 : { *(.yearLsMRet) }
+.yearLsMWrap  0xdd7280 : { *(.yearLsMWrap) }
+.yearPortPopPhysics 0xdd7dc4 : { *(.yearPortPopPhysics) }
+.yearPortEAlloc 0xdd7d60 : { *(.yearPortEAlloc) }
+.yearPortERet   0xdd7d64 : { *(.yearPortERet) }
+.yearPortEWrap  0xdd7d80 : { *(.yearPortEWrap) }
+.afterAwait 0xe464e0 : { *(.afterAwait) }
+    .monthreturn 0xf5f50c : { *(.monthreturn) }
     .weekforce  0xf5f5b4 : { *(.weekforce) }
     .weekreturn 0xf5f5d0 : { *(.weekreturn) }
+    .yearnodomain 0xf5f618 : { *(.yearnodomain) }
+    .yearreturn 0xf5f624 : { *(.yearreturn) }
     .payload   0x129e3c4 : { *(.payload) }
     ASSERT(. <= 0x12a0000, "Messages payload exceeds RX padding")
 }
@@ -56,4 +89,30 @@ week1Body = 0xc0fc54;
 week2Body = 0xc106b4;
 week3Body = 0xc113f8;
 weekEpilogue = 0xf5f5d4;
+monthEpilogue = 0xf5f510;
+yearEpilogue = 0xf5f628;
+yearNoDomainEpilogue = 0xf5f654;
+asyncReturn = 0xe464e4;
+schoolEpilogue = 0xc37c7c;
+weekLs1Continue = 0xdcf660;
+weekLs2Continue = 0xdd063c;
+weekLs3Continue = 0xdd1940;
+yearLsEContinue = 0xdd6eac;
+yearLsMContinue = 0xdd724c;
+yearPortOuterContinue = 0xbc6bc4;
+yearPortPopContinue = 0xdd7dc8;
+yearPortEContinue = 0xdd7d68;
+monthEContinue = 0xdc85c4;
+monthPContinue = 0xdc85fc;
+monthListContinue = 0xd673bc;
 weekOnRefresh = 0xf5f584;
+allocBlocProvider = 0x8c6054;
+allocCustomScroll = 0xb8abd0;
+allocPadding = 0xb17130;
+allocSyncOptions = 0x87ecac;
+syncOptionsCtor = 0x87e8bc;
+dataSyncComponent = 0xb8b40c;
+initLateStatic = 0x1288d84;
+schoolForceRefresh = 0xcf4d30;
+monthOnRefresh = 0xf5f4f4;
+yearOnRefresh = 0xf5f5e8;
