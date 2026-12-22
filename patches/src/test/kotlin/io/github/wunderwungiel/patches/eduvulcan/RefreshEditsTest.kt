@@ -127,6 +127,28 @@ class RefreshEditsTest {
     }
 
     @Test
+    fun `stale guards and completion error handler bytes are pinned`() {
+        // Null result, stale state, null sentinel, closed controller bit and stale state compare all lead to abandon.
+        expectCode(0x2fc, "1f00166ba0020054aa835df84b3141b8ac035ef87f010c6b010200544bf140b84c4b40f97f010c6b800100547f01166b400100546b811c8b6c3141b8ec001037ca8200913f010a6be0f9ff543f01166b6000005461a5e317baa4e317")
+        // Only a marked callback enters catchError; x1 carries the future, x2 _ignore and x4 the arg descriptor.
+        expectCode(0x368, "027040f8bf831ff86913419129ad47f90ab041b85f01096b0101005409f041b829811c8b2af140b8c98200915f01096be9179f9aa9831ff89685e217")
+        expectCode(0x3a4, "a9835ff8290100b4bf831ff8e10300aa420000109085e217")
+        expectCode(0x3bc, "6287409142cc46f9640741f940bff717")
+        expectCode(0x3cc, "a3035ff88c85e217")
+    }
+
+    @Test
+    fun `payload validation rejects empty unaligned and overflowing code`() {
+        val limit = 0x12a0000 - payloadAt
+        assertEquals(0x1c3c, limit)
+        assertFailsWith<IllegalArgumentException> { RefreshEdits.checkedPayload(ByteArray(0)) }
+        assertFailsWith<IllegalArgumentException> { RefreshEdits.checkedPayload(ByteArray(3)) }
+        assertFailsWith<IllegalArgumentException> { RefreshEdits.checkedPayload(ByteArray(limit + 4)) }
+        val max = ByteArray(limit)
+        assertContentEquals(max, RefreshEdits.checkedPayload(max))
+    }
+
+    @Test
     fun `modified instructions and ambiguous anchors fail closed`() {
         assertTrue(edits.isNotEmpty())
         for (edit in edits) {

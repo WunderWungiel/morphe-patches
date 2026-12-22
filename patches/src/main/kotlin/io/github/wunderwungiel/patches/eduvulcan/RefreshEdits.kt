@@ -2,9 +2,14 @@ package io.github.wunderwungiel.patches.eduvulcan
 
 import io.github.wunderwungiel.patches.shared.native.*
 
-/** Linked from docs/eduvulcan-refresh.S and .ld for build 1037. Not registered. */
+/** Linked from docs/eduvulcan-refresh.S and .ld for build 1037, registered by [PullToRefreshPatch]. */
 internal object RefreshEdits {
-    private val payload = hex(
+    internal fun checkedPayload(bytes: ByteArray): ByteArray {
+        require(bytes.isNotEmpty() && bytes.size % 4 == 0 && bytes.size <= 0x12a0000 - 0x129e3c4)
+        return bytes
+    }
+
+    private val payload = checkedPayload(hex(
         "a0831ef8090080d20b000014601b6ff9290080d206000014a0035ef861e7409121ac40f901b001b8490080d2a0831ff8" +
         "b6831ef8a9831df8078eee17a9835df8490000b544b6e4173f0500f141000054fc15e3173f0900f161000054410080d2" +
         "97f7ff173f0d00f1c10000546113419121ac47f9020880d2a3835ef888f8ff17e0b1e317a9835df8690000b5a0031ef8" +
@@ -26,7 +31,7 @@ internal object RefreshEdits {
         "e30300aa67a5e317027040f8bf831ff86913419129ad47f90ab041b85f01096b0101005409f041b829811c8b2af140b8" +
         "c98200915f01096be9179f9aa9831ff89685e217a9835ff8290100b4bf831ff8e10300aa420000109085e21762874091" +
         "42cc46f9640741f940bff717a3035ff88c85e217",
-    ).also { require(it.isNotEmpty() && it.size % 4 == 0 && it.size <= 0x12a0000 - 0x129e3c4) }
+    ))
 
     private fun hook(name: String, anchor: String, after: String): NativeEdit {
         val window = hex(anchor)
