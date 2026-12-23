@@ -13,13 +13,20 @@ SECTIONS {
     .week1                0x0c0fc48 : { *(.week1) }
     .week2                0x0c106a8 : { *(.week2) }
     .week3                0x0c113ec : { *(.week3) }
+    .exLandRet            0x0c29248 : { *(.exLandRet) }
+    .exLandEntry          0x0c293a8 : { *(.exLandEntry) }
     .schoolAlloc          0x0c37c24 : { *(.schoolAlloc) }
     .schoolRet            0x0c37c28 : { *(.schoolRet) }
     .schoolChild          0x0c37c3c : { *(.schoolChild) }
     .domain               0x0cf4d78 : { *(.domain) }
     .accountReload        0x0cf4e10 : { *(.accountReload) }
     .monthListPhysics     0x0d673b8 : { *(.monthListPhysics) }
+    .exPortRet            0x0d6f070 : { *(.exPortRet) }
+    .exPortStash          0x0d6f0d8 : { *(.exPortStash) }
+    .exPortEntry          0x0d6f1c0 : { *(.exPortEntry) }
     .gradesTabsRet        0x0d76348 : { *(.gradesTabsRet) }
+    .hwLandRet            0x0d76d64 : { *(.hwLandRet) }
+    .hwLandEntry          0x0d76ed4 : { *(.hwLandEntry) }
     .monthERet            0x0dc85c0 : { *(.monthERet) }
     .monthEWrap           0x0dc85d8 : { *(.monthEWrap) }
     .monthPRet            0x0dc85f8 : { *(.monthPRet) }
@@ -44,6 +51,9 @@ SECTIONS {
     .diagnosticPhysics    0x0e19acc : { *(.diagnosticPhysics) }
     .gradesListCall       0x0e1d8c0 : { *(.gradesListCall) }
     .gradesListRet        0x0e1d8c4 : { *(.gradesListRet) }
+    .hwPortEmpty          0x0e3443c : { *(.hwPortEmpty) }
+    .hwPortPop            0x0e34484 : { *(.hwPortPop) }
+    .hwPortRet            0x0e34488 : { *(.hwPortRet) }
     .empty                0x0e41b14 : { *(.empty) }
     .fallback             0x0e41ba4 : { *(.fallback) }
     .allocation           0x0e41c14 : { *(.allocation) }
@@ -127,3 +137,14 @@ notesTabsContinue = 0xe44868;
 gradesListContinue = 0xe1d8c8;
 notesTabLeave = 0xe44b98;
 diagnosticPhysicsContinue = 0xe19ad0;
+allocExpanded = 0xb284e8;
+getWeekHomework = 0xd78350;
+getWeekExams = 0xd6f358;
+hwPortPopContinue = 0xe3448c;
+hwLandContinue = 0xd76ed8;
+hwLandNormal = 0xd76d68;
+exPortStashContinue = 0xd6f0dc;
+exPortAllocContinue = 0xd6f1c4;
+exPortNormal = 0xd6f074;
+exLandAllocContinue = 0xc293ac;
+exLandNormal = 0xc2924c;

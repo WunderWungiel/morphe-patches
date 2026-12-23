@@ -11,7 +11,7 @@ class PullToRefreshPatchTest {
     @Test
     fun `patch metadata is selected by default and restricted to the analyzed build`() {
         assertEquals("Add pull-to-refresh", pullToRefreshPatch.name)
-        assertEquals("Pull down to refresh Messages, Attendance (week, month and year), school announcements, Grades and praises/remarks.", pullToRefreshPatch.description)
+        assertEquals("Pull down to refresh Messages, Attendance (week, month and year), school announcements, Grades, Homework, Exams and praises/remarks.", pullToRefreshPatch.description)
         assertTrue(pullToRefreshPatch.default)
         val compatibility = pullToRefreshPatch.compatibility!!.single()
         assertEquals("pl.edu.vulcan.hebe.ce", compatibility.packageName)

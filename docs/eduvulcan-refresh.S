@@ -107,6 +107,30 @@ week3Return:
 callReload:
     bl dispatchReload
 reloaded:
+.section .hwPortEmpty,"ax"
+    b hwPortEmptyEntry
+.section .hwPortPop,"ax"
+    b hwPortPopEntry
+.section .hwPortRet,"ax"
+hwPortRet:
+    b hwPortDispatch
+.section .hwLandEntry,"ax"
+    b hwLandEntry
+.section .hwLandRet,"ax"
+hwLandRet:
+    b hwLandDispatch
+.section .exPortStash,"ax"
+    b exPortStash
+.section .exPortRet,"ax"
+exPortRet:
+    b exPortDispatch
+.section .exPortEntry,"ax"
+    b exPortEntry
+.section .exLandRet,"ax"
+exLandRet:
+    b exLandDispatch
+.section .exLandEntry,"ax"
+    b exLandEntry
 
 .section .payload,"ax"
 // The allocator return PC e41c1c maps -8 and -0x18. Keep the controller
@@ -241,6 +265,10 @@ callback:
     cmp w10, w11
     b.eq lookupWeek
     schoolMarkers directPull, lookup
+    marker 0x3e, 0x400, directPull
+    marker 0x53, 0x148, lookupHomework
+    marker 0x3e, 0x6d0, directPull
+    marker 0x52, 0xdb8, lookupExams
     marker 0x3b, 0xbe8, lookup
     marker 0x3b, 0xbf8, lookup
     marker 0x3e, 0x488, lookup
@@ -255,6 +283,14 @@ lookupMessages:
 lookupWeek:
     add x11, x27, #0x40000
     ldr x11, [x11, #0x820]
+    b lookup
+lookupHomework:
+    add x11, x27, #0x3e000
+    ldr x11, [x11, #0x400]
+    b lookup
+lookupExams:
+    add x11, x27, #0x3e000
+    ldr x11, [x11, #0x6d0]
 lookup:
     ldur w1, [x9, #0x13]
     add x1, x1, x28, lsl #32
@@ -307,6 +343,10 @@ afterCallback:
     cmp w10, w11
     b.eq beginPull
     schoolMarkers beginPull, beginPull
+    marker 0x3e, 0x400, beginPull
+    marker 0x53, 0x148, beginPull
+    marker 0x3e, 0x6d0, beginPull
+    marker 0x52, 0xdb8, beginPull
     marker 0x3c, 0x1e0, beginPull
     marker 0x40, 0xd18, beginPull
 awaitResult:
@@ -555,7 +595,15 @@ dispatchReload:
     cmp w9, w10
     b.ne 9f
     b notesReload
-9:  b announcementsReload
+9:  mov w10, #4506
+    cmp w9, w10
+    b.ne 10f
+    b homeworkReload
+10: mov w10, #4515
+    cmp w9, w10
+    b.ne 11f
+    b examsReload
+11: b announcementsReload
 partialReload:
     ldr x4, [x27, #0x348]
     b getData
@@ -571,6 +619,16 @@ gradesListReload:
 notesReload:
     ldr x4, [x27, #0x348]
     b getNotes
+homeworkReload:
+    ldr x4, [x27, #0x348]
+    b getWeekHomework
+examsReload:
+    ldur w10, [x1, #0x13]
+    add x10, x10, x28, lsl #32
+    ldur w2, [x10, #0x7]
+    add x2, x2, x28, lsl #32
+    ldr x4, [x27, #0x348]
+    b getWeekExams
 
 // Caller PCs are compared before any suspension. No other caller, even
 // one passing force=true, may enter the two-await path.
@@ -709,6 +767,10 @@ classify:
     cmp w10, w9
     b.eq 2f
     schoolMarkers 2f, 2f
+    marker 0x3e, 0x400, 2f
+    marker 0x53, 0x148, 2f
+    marker 0x3e, 0x6d0, 2f
+    marker 0x52, 0xdb8, 2f
     marker 0x3b, 0xbe8, 2f
     marker 0x3b, 0xbf8, 2f
     marker 0x3e, 0x488, 2f
@@ -752,6 +814,8 @@ finishReturn:
 .equ closureStage, 6
 .equ indicatorStage, 8
 .equ scaffoldStage, 10
+.equ allocDoneStage, 12
+.equ expandStage, 14
 
 makeContext:
     mov x9, #contextStage
@@ -767,7 +831,9 @@ makeContext5:
 
 // x10 stage slot, x11 child slot, x12 callback slot, x13 marker,
 // x14 captured target, x16 nonzero for the portrait Scaffold continuation.
-// x16=2 is the Grades tab loop, x16=3 the Grades list, x16=4 the Notes loop.
+// x16=2 is the Grades tab loop, x16=3 the Grades list, x16=4 the Notes loop,
+// 5/6 the Homework portrait populated/empty branches, 7-9 the Homework
+// landscape and Exams screens.
 wrapper:
     ldr x9, [x10]
     cmp x9, #plainScroll
@@ -804,7 +870,17 @@ wrapper:
     b.eq wrapLoopDone
     cmp x16, #3
     b.eq wrapListDone
-    b notesWrapDone
+    cmp x16, #4
+    b.eq notesWrapDone
+    cmp x16, #5
+    b.eq hwPortPopDone
+    cmp x16, #6
+    b.eq hwPortEmptyDone
+    cmp x16, #7
+    b.eq hwLandWrapDone
+    cmp x16, #8
+    b.eq exLandWrapDone
+    b exPortWrapDone
 scaffoldWrap:
     str x0, [x11]
     mov x9, #scaffoldStage
@@ -1323,3 +1399,194 @@ diagnosticPhysics:
     stur w9, [x2, #0x1f]
     add x1, x27, #0x37000
     b diagnosticPhysicsContinue
+
+// Homework portrait list: the empty branch becomes an Expanded viewport around
+// a scrollable RefreshIndicator, and the populated ListView gets always-scrollable
+// physics before being wrapped inside its existing Expanded.
+hwPortEmptyEntry:
+    str x1, [x29, #0x10]
+    mov x9, #1
+    stur x9, [x29, #-0x28]
+    add x10, x29, #0x20
+    returnTo hwPortRet
+    mov x9, #plainScroll
+    str x9, [x10]
+    b newScroll
+hwPortPopEntry:
+    ldur x0, [x29, #-0x8]
+    physics x0, 0x1b
+    str x0, [x29, #0x10]
+    mov x9, #2
+    stur x9, [x29, #-0x28]
+    add x10, x29, #0x20
+    returnTo hwPortRet
+    b makeContext
+hwPortDispatch:
+    ldur x17, [x29, #-0x28]
+    ldr x9, [x29, #0x20]
+    cmp x17, #1
+    b.ne hwPortPopDispatch
+    cmp x9, #expandStage
+    b.eq hwPortEmptyFinal
+    add x10, x29, #0x20
+    add x11, x29, #0x10
+    add x12, x29, #0x18
+    add x13, x27, #0x53, lsl #12
+    ldr x13, [x13, #0x148]
+    ldr x14, [x12]
+    mov x16, #6
+    returnTo hwPortRet
+    b wrapper
+hwPortPopDispatch:
+    cmp x9, #allocDoneStage
+    b.eq hwPortPopFinal
+    add x10, x29, #0x20
+    add x11, x29, #0x10
+    add x12, x29, #0x18
+    add x13, x27, #0x53, lsl #12
+    ldr x13, [x13, #0x148]
+    ldr x14, [x12]
+    mov x16, #5
+    returnTo hwPortRet
+    b wrapper
+hwPortEmptyFinal:
+    mov x1, #1
+    stur x1, [x0, #0x13]
+    add x1, x27, #0x37, lsl #12
+    ldr x1, [x1, #0x4d8]
+    stur w1, [x0, #0x1b]
+    ldur x1, [x29, #0x10]
+    stur w1, [x0, #0xb]
+    b finishReturn
+hwPortPopFinal:
+    mov x1, #1
+    b hwPortPopContinue
+hwPortPopDone:
+    stur x0, [x29, #-0x8]
+    str x0, [x11]
+    mov x9, #allocDoneStage
+    str x9, [x10]
+    add x1, x27, #0x37, lsl #12
+    ldr x1, [x1, #0x4d0]
+    returnTo hwPortRet
+    b allocExpanded
+hwPortEmptyDone:
+    str x0, [x11]
+    mov x9, #expandStage
+    str x9, [x10]
+    add x1, x27, #0x37, lsl #12
+    ldr x1, [x1, #0x4d0]
+    returnTo hwPortRet
+    b allocExpanded
+
+// Homework landscape: wrap the already always-scrollable CustomScrollView
+// before Screen. The dispatch trampoline at d76d64 also resumes the normal path.
+hwLandEntry:
+    ldur x14, [x29, #-0x18]
+    str x14, [x29, #-0x8]
+    sub x10, x29, #0x18
+    returnTo hwLandRet
+    b makeContext
+hwLandDispatch:
+    ldur x9, [x29, #-0x18]
+    tbz x9, #0, 1f
+    add x1, x27, #0x3d, lsl #12
+    b hwLandNormal
+1:  cmp x9, #allocDoneStage
+    b.eq hwLandAllocDone
+    sub x10, x29, #0x18
+    sub x11, x29, #0x10
+    sub x12, x29, #0x8
+    add x13, x27, #0x3e, lsl #12
+    ldr x13, [x13, #0x400]
+    ldr x14, [x12]
+    mov x16, #7
+    returnTo hwLandRet
+    b wrapper
+hwLandAllocDone:
+    b hwLandContinue
+hwLandWrapDone:
+    str x0, [x11]
+    mov x9, #allocDoneStage
+    str x9, [x10]
+    returnTo hwLandRet
+    b allocScreen
+
+// Exams portrait: stash the cubit in the unused selected-date slot, make the
+// outer SingleChildScrollView always scrollable, then wrap it before Screen.
+exPortStash:
+    ldur x9, [x29, #-0x10]
+    ldur w10, [x9, #0x13]
+    add x10, x10, x28, lsl #32
+    stur x10, [x29, #-0x18]
+    mov x1, x22
+    b exPortStashContinue
+exPortEntry:
+    ldur x0, [x29, #-0x8]
+    physics x0, 0x1f
+    sub x10, x29, #0x10
+    returnTo exPortRet
+    b makeContext
+exPortDispatch:
+    ldur x9, [x29, #-0x10]
+    tbz x9, #0, 1f
+    ldur x3, [x29, #-0x10]
+    b exPortNormal
+1:  cmp x9, #allocDoneStage
+    b.eq exPortAllocDone
+    sub x10, x29, #0x10
+    sub x11, x29, #0x8
+    sub x12, x29, #0x18
+    add x13, x27, #0x3e, lsl #12
+    ldr x13, [x13, #0x6d0]
+    ldr x14, [x12]
+    mov x16, #9
+    returnTo exPortRet
+    b wrapper
+exPortAllocDone:
+    b exPortAllocContinue
+exPortWrapDone:
+    str x0, [x11]
+    mov x9, #allocDoneStage
+    str x9, [x10]
+    returnTo exPortRet
+    b allocScreen
+
+// Exams landscape: capture the BuildContext from the existing scope context,
+// wrap the already always-scrollable CustomScrollView, and resume normal calls.
+exLandEntry:
+    ldur x9, [x29, #-0x18]
+    ldur w10, [x9, #0x13]
+    add x10, x10, x28, lsl #32
+    str x10, [x29, #-0x18]
+    ldur x0, [x29, #-0x10]
+    str x0, [x29, #-0x8]
+    sub x10, x29, #0x20
+    returnTo exLandRet
+    b makeContext
+exLandDispatch:
+    ldur x9, [x29, #-0x20]
+    tbz x9, #0, 1f
+    mov x2, #4
+    b exLandNormal
+1:  cmp x9, #allocDoneStage
+    b.eq exLandAllocDone
+    sub x10, x29, #0x20
+    sub x11, x29, #0x8
+    sub x12, x29, #0x18
+    add x13, x27, #0x52, lsl #12
+    ldr x13, [x13, #0xdb8]
+    ldr x14, [x12]
+    mov x16, #8
+    returnTo exLandRet
+    b wrapper
+exLandAllocDone:
+    ldur x1, [x29, #-0x8]
+    str x1, [x29, #-0x10]
+    b exLandAllocContinue
+exLandWrapDone:
+    str x0, [x11]
+    mov x9, #allocDoneStage
+    str x9, [x10]
+    returnTo exLandRet
+    b allocScreen

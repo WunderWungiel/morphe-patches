@@ -14,10 +14,10 @@ RX `p_filesz`, `p_memsz` and `.text` `sh_size` share the size below in every pat
 | Premium | `0xb3e3a0` | `b88c0dc720942a5fd024831bb2a700eb9b2a3fbb11267e1adc2adb6b326e24c1` |
 | Web portal | `0xb3e3c4` | `7e45e51bdf5b5767b928db4a2a8aa9e22197004faf5ca8fca04005de547be8ae` |
 | Premium + web portal | `0xb3e3c4` | `6e108a734c0a783782488a840aca70ef504c4a1a86d5a8d1cbbb89f5ba77f26f` |
-| Refresh | `0xb3f8a8` | `16cdb7eb12cbe8d8dbb5fd38c520b733c44bebd9f4dfe3c62d71796c427987f6` |
-| Premium + refresh | `0xb3f8a8` | `81839008edc2b5d1c735dd3a3e0f6812226ecc4090ae05f79614c4dfb92b584f` |
-| Web portal + refresh | `0xb3f8a8` | `b428745f5514e9819ae1a52bfed0f4222f0703117bb60e0158c6062e4b53956b` |
-| All three | `0xb3f8a8` | `b82042e3b7b902ac29cad12bbb3536cdbdedbaaf2856861b6c06310a72e60f15` |
+| Refresh | `0xb3fca8` | `177a6016a65911c79aa2378f9919d3b4beb635a89e9f801e11bbfc1800094ae8` |
+| Premium + refresh | `0xb3fca8` | `09d1c0dd324e9b85c8187ace9f47eda27a10be967f54078640c1981a92d5714a` |
+| Web portal + refresh | `0xb3fca8` | `b0907451df3228f6b18a050896da8f4477cea4e9fa91232bfd79d589ea48ee8f` |
+| All three | `0xb3fca8` | `0429a3e5c165f46c6e9db6b1395864284949e916d9369c31cbde535b6dd1e040` |
 
 ## Patches
 
@@ -25,7 +25,7 @@ All three are independent and selected by default.
 
 - **Unlock premium** changes local entitlement checks and removes purchase prompts.
 - **Load messages from the web portal** requires a saved portal login to use Messages without a subscription.
-- **Add pull-to-refresh** uses Flutter’s `RefreshIndicator` to refresh Messages, the regular Attendance week/month/year layouts, School announcements, Grades and Praises/remarks through the app’s existing synchronization paths.
+- **Add pull-to-refresh** uses Flutter’s `RefreshIndicator` to refresh Messages, the regular Attendance week/month/year layouts, School announcements, Grades, Homework, Exams and Praises/remarks through the app’s existing synchronization paths.
 
 ## Messages through the web portal
 - **Bridge.** Dart sends HTTP through Cronet classes in the app's DEX. `BridgeEdits` wraps the engine returned by `CronetEngine$Builder.build()`, so `MessagesEngine` answers Messages requests in Java and passes every other request on, also in background engines without an Activity.
@@ -89,7 +89,7 @@ Addresses are for the original `libapp.so` above, where file offsets equal virtu
 | `Messages refresh populated` | `0xe41c40` | Sets the populated list physics and keeps the original constructor and Expanded layout |
 | `Shared refresh callback` | `0xe46448` | Recognize our closure markers and preserve Timeline’s throttler for ordinary callbacks |
 | `Shared refresh invoke` | `0xe464d0` | Dispatch lookup, Messages reload or a school pull through the mapped call site |
-| Pull-to-refresh payload | `0x129e3c4–0x129f858` | 5,348 bytes. Keep the preceding 36 bytes for the web portal selector |
+| Pull-to-refresh payload | `0x129e3c4–0x129fca8` | 6,372 bytes. Keep the preceding 36 bytes for the web portal selector |
 
 | `SchoolRefreshEdits` | Hook sites | Effect |
 | --- | --- | --- |
@@ -105,6 +105,10 @@ Addresses are for the original `libapp.so` above, where file offsets equal virtu
 | Grades diagnostic physics | `0xe19acc` | Give the diagnostic populated `SingleChildScrollView` always-scrollable physics |
 | Notes tabs | `0xe44864` | Wrap both `_NotesTabContent` children in `RefreshIndicator`; preserve the `DefaultTabController`, `Column` and category order |
 | Notes empty and populated tabs | `0xe44b58`, `0xe44b94` | Make an empty category a viewport-sized vertical scrollable and give the populated `ListView` always-scrollable physics |
+| Homework portrait empty and populated | `0xe3443c`, `0xe34484`, `0xe34488` | Wrap the empty branch in an `Expanded` viewport with a viewport-sized scrollable, and wrap the populated list with always-scrollable physics while preserving the date selector and callbacks |
+| Homework landscape | `0xd76ed4`, `0xd76d64` | Wrap the existing always-scrollable `CustomScrollView` before `Screen`; the trampoline preserves normal date-period reads |
+| Exams portrait | `0xd6f0d8`, `0xd6f070`, `0xd6f1c0` | Stash the cubit in the freed selected-date slot, make the outer `SingleChildScrollView` always-scrollable, and wrap it before `Screen` |
+| Exams landscape | `0xc29248`, `0xc293a8` | Capture the `BuildContext`, wrap the existing always-scrollable `CustomScrollView` before `Screen`; the trampoline preserves normal agenda construction |
 | Week and Year returns | `0xf5f5d0`, `0xf5f618`, `0xf5f624` | Return the Future only to the manual caller at `0xcf4e18`. Preserve the non-HebeCE null return |
 
 - **Dart constants.** `x22` holds null, true is `x22+0x20` and false is `x22+0x30`.
@@ -121,6 +125,8 @@ A school pull snapshots the cubit, state and selected account in a fresh Dart Co
 Before the second await, discard the reload if the account or state changed or the controller is unavailable or closed. Dispatch by build-specific class ID to Year (4546), Week (4547), Month (4550), announcements (4492), Grades partial (4509), Grades summary (4508), Grades diagnostic (4512), Grades list (4510) or Notes (4498). The original announcements receiver bypasses the snapshot checks. Week keeps its stock `synchronize: false` event path. Its local `getAttendances` alone only queues WorkBus work. The original second await at `0xcf4e20` covers the local reload. The marked callback handles errors through the shared completion hook.
 
 Grades and Notes use the same account-scoped sync. Grades tabs first resolve the visible tab cubit, then `GradesCubit`, then snapshot the visible cubit, state, account, `GradesCubit` and selected `Period` in a five-slot Context. `validatePull` compares the visible state and also checks that the current `GradesCubit` period and the visible state period still match the snapshot period, rejecting a completion after a semester change. Grades reloads use the existing cubit paths (`getData`, `getSummaryGrades`, `getDiagnosticGrades`, `getGrades`) with their default period/subject state. Grades and Notes provider markers are the `TypeArguments` objects at `0x3bbe8`, `0x3bbf8`, `0x3e488`, `0x3c1e0` and `0x40d18`. Notes reload uses `getNotes` with the cubit's existing `markAsRead` value; category order and the tab controller are untouched. The diagnostic tab was absent on the baseline profile; its populated scrollable physics is hooked, while its empty and loading early returns remain non-scrollable and are an explicit coverage gap.
+
+Homework and Exams use the same account-scoped sync and snapshot path. Homework markers are the cubit type and BlocBuilder tuple at `0x3e400` and `0x53148`; Exams markers are `0x3e6d0` and `0x52db8`. Class IDs 4506 and 4515 dispatch to `getWeekHomework` and `getWeekExams`; Homework omits the named date so the reload follows the snapshot state date, while Exams passes `state.selectedDate`. The snapshot account, state and controller checks reject a stale completion after switching weeks or accounts. The selected week comes from the existing state, so month and year boundaries use the app's own week bounds. Homework portrait wraps an empty page in an `Expanded` viewport around a viewport-sized scrollable and gives the populated list always-scrollable physics; Exams portrait gives its outer `SingleChildScrollView` always-scrollable physics; both landscape `CustomScrollView`s already have it. Device checks for switching weeks during sync, pending homework completion edits, week boundaries, repeated pulls and sideways swipes on short lists remain pending.
 
 ## Disassembly
 Blutter commit `fe935fd003462a8e124b99e0c5a5aef5a28de5fc` supports this snapshot. It reports one harmless analysis error near `0x8d3e98`. Search the generated assembly by address and inspect the object pool in `pp.txt`.
@@ -155,6 +161,10 @@ In Blutter after `app.LoadInfo()`, use `ReversePc::FindStackMap` at each relocat
 | `c0fc50`, `c106b0`, `c113f4` | −0x10, −8 and −8 respectively tracked, −0x28 raw |
 | `dcf65c`, `dd0638`, `dd193c`, `dd7d64` | −8 tracked, −0x10 raw |
 | `c37c28` | −8 and −0x10 tracked, −0x18 raw |
+| `e34488` | 5 spill slots, −8 tracked; child, capture and stage in tagged argument slots |
+| `d76d64` | 7 spill slots, −8, −0x10 and −0x18 tracked |
+| `d6f070` | 10 spill slots, −8, −0x10, −0x18, −0x20, −0x28 and −0x30 tracked |
+| `c29248` | 7 spill slots, −8, −0x18, −0x20 and −0x28 tracked |
 | `bc6bc0`, `dc85c0`, `dc85f8`, `dd6ea8`, `dd7248` | Consumed tagged builder arguments at +0x10, +0x18 and +0x20 hold child, callback and Smi stage |
 | `cf4e10` | −0x10 holds the original cubit or the pull snapshot |
 
@@ -184,8 +194,8 @@ In Blutter after `app.LoadInfo()`, use `ReversePc::FindStackMap` at each relocat
 ## Validation
 
 - **Automated checks** cover hook bytes and branch destinations. Archive tests verify the original DEX hashes, all native patch orders, ELF sizes, unrelated bytes and rejection of modified inputs. These tests do not execute Dart.
-- **School wrappers.** ARM64 emulation at two image bases covered the 13 wrapper paths with simulated allocators, moved roots, reload dispatch and stale account, state and controller checks. Grades tabs, Grades list, Notes tabs, Notes empty/populated content and diagnostic physics were also emulated with the same allocator model, including semester and state stale guards. This does not exercise a live Dart collector or network.
-- **Device coverage.** The earlier Week portrait prototype preserved the selected date and tab on straight and diagonal pulls on a Galaxy S25. Horizontal swipes still changed tabs and weeks. Repeat on the current payload. Month and Year were unavailable on that profile. All school layouts, Grades tabs (including semester change during a slow pull, tab swipes and subject expansion) and Notes (including an empty category, category selection and read behavior) still need live sync, offline retry, navigation during sync, repeated pulls and empty-to-populated checks on a device.
+- **School wrappers.** ARM64 emulation at two image bases covered the 13 wrapper paths with simulated allocators, moved roots, reload dispatch and stale account, state and controller checks. Grades tabs, Grades list, Notes tabs, Notes empty/populated content and diagnostic physics were also emulated with the same allocator model, including semester and state stale guards. Homework portrait empty/populated, Homework landscape, Exams portrait stash/wrap and Exams landscape normal/wrap paths were also emulated, including callback marker routing and `getWeekHomework`/`getWeekExams` reload dispatch. This does not exercise a live Dart collector or network.
+- **Device coverage.** The earlier Week portrait prototype preserved the selected date and tab on straight and diagonal pulls on a Galaxy S25. Horizontal swipes still changed tabs and weeks. Repeat on the current payload. Month and Year were unavailable on that profile. All school layouts, Homework (including week switches during sync, pending completion edits, month/year boundaries and short-list swipes), Exams (including selected week/day, event badges and short-list swipes), Grades tabs (including semester change during a slow pull, tab swipes and subject expansion) and Notes (including an empty category, category selection and read behavior) still need live sync, offline retry, navigation during sync, repeated pulls and empty-to-populated checks on a device.
 - **Earlier checks** included Unicorn simulations at two image bases with moved references. Morphe Desktop 1.19.1 produced the expected native hashes for all seven selections. Only web portal builds included `webmsg/` and the Java helper.
 - **Galaxy S25** (API 37, Polish, no subscription) with the web portal and refresh, with and without Premium, showed the spinner settling in all folders on repeated pulls under 60 seconds apart. Overlapping swipes showed one spinner. Pagination, offline cache, reconnect, tab switches, backgrounding and memory pressure passed. Refresh alone preserved the locked screen.
 - **Earlier device checks** before runtime refactoring covered contacts, composer, attachments, read, star, trash, delete, withdrawal, account switching, rejected passwords, overnight renewal, reboot and the background widget.

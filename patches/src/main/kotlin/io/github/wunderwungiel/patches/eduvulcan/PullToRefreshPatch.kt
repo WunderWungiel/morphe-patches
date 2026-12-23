@@ -5,7 +5,7 @@ import app.morphe.patcher.patch.rawResourcePatch
 @Suppress("unused")
 val pullToRefreshPatch = rawResourcePatch(
     name = "Add pull-to-refresh",
-    description = "Pull down to refresh Messages, Attendance (week, month and year), school announcements, Grades and praises/remarks.",
+    description = "Pull down to refresh Messages, Attendance (week, month and year), school announcements, Grades, Homework, Exams and praises/remarks.",
     default = true,
 ) {
     compatibleWith(EduVulcanBuild.compatibility)

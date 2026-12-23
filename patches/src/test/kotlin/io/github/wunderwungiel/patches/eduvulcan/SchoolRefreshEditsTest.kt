@@ -46,6 +46,16 @@ class SchoolRefreshEditsTest {
         0xdd7d64 to "e10300aa",
         0xdd7d80 to "ef031daa",
         0xdd7dc4 to "a0835ff8",
+        0xe3443c to "e00301aa",
+        0xe34484 to "19d0f397",
+        0xe34488 to "210080d2",
+        0xd76ed4 to "f08dee97",
+        0xd76d64 to "61f74091",
+        0xd6f0d8 to "e10316aa",
+        0xd6f070 to "a3035ff8",
+        0xd6f1c0 to "35adee97",
+        0xc293a8 to "bbc4f397",
+        0xc29248 to "820080d2",
         0xd76348 to "e20300aa",
         0xe19acc to "61df4091",
         0xe1d8c0 to "75f3eb97",
@@ -94,6 +104,7 @@ class SchoolRefreshEditsTest {
             0xc0fc50, 0xc106b0, 0xc113f4, 0xdcf65c, 0xdd0638, 0xdd193c,
             0xdc85c0, 0xdc85f8, 0xbc6bc0, 0xdd6ea8, 0xdd7248, 0xdd7d64, 0xc37c28,
             0xd76348, 0xe1d8c4, 0xe44864, 0xe44b94,
+            0xe34488, 0xd76d64, 0xd6f070, 0xc29248,
         )
         for (base in listOf(0x100000000L, 0x7f830ea000L)) {
             val targets = mutableSetOf<Int>()
@@ -151,9 +162,9 @@ class SchoolRefreshEditsTest {
             val target = payloadAt + offset + ((word shl 6) shr 4)
             if (target in payloadAt until payloadAt + payload.size) continue
             reloads += target
-            if (target == 0xb88b44) break
+            if (target == 0xd6f358) break
         }
-        assertEquals(listOf(0xf5f5e8, 0xf5f584, 0xdc74b8, 0xcf4e34, 0xcf4e34, 0xd7291c, 0xd71ca0, 0xd70348, 0xe1c7e0, 0xb88b44), reloads)
+        assertEquals(listOf(0xf5f5e8, 0xf5f584, 0xdc74b8, 0xcf4e34, 0xcf4e34, 0xd7291c, 0xd71ca0, 0xd70348, 0xe1c7e0, 0xb88b44, 0xd78350, 0xd6f358), reloads)
     }
 
     @Test
@@ -223,6 +234,83 @@ class SchoolRefreshEditsTest {
             assertFailsWith<app.morphe.patcher.patch.PatchException> {
                 io.github.wunderwungiel.patches.shared.native.NativePatcher.apply(changed, listOf(build))
             }
+        }
+    }
+
+    private val homeworkExamsWindows = mapOf(
+        0xe3443c to "6057409100b845f920f000b860174191005841f9207001b8a0035ef820b000b8e00301aaef031daafd79c1a8c0035fd6614f419121b840f9020880d282a01194",
+        0xe34484 to "e10300aaa2835ff8a3835df8a0831ff8641b41f92b5df69761df4091216842f919d0f397210080d2013001f861df4091216c42f901b001b8a1835ff801b000b8",
+        0xe34488 to "a2835ff8a3835df8a0831ff8641b41f92b5df69761df4091216842f919d0f397210080d2013001f861df4091216c42f901b001b8a1835ff801b000b8ef031daa",
+        0xd76ed4 to "00d445f920f004b860df409100a440f9203005b860e7409100ac40f920b001b8f08dee97a0831ff8d0c20091f00100f9e10300aaa2035ff86317419163a840f9",
+        0xd76d64 to "a9ffed97013041b821801c8b207040b800801c8ba1835ef8a0831ff8b0c9fa9761f7409121f041f9a0031ef8a9c9fa97820080d2a0831df802f000b8a1835ff8",
+        0xd6f0d8 to "64134191847c43f9dbb0f897d7b0f897e30300aaa0035cf8a3831ff860b000b8e10316aa820080d221b91494e20300aaa0835ff8a2031ff840f000b870134191",
+        0xd6f070 to "020880d283b51494a3035ff861134191217443f9a0031df8020880d27db51494a3035ff861134191217843f9a0031ff8020880d277b51494a0831cf843b2f897",
+        0xd6f1c0 to "601f71f9207002b86057409100d445f920b002b860df409100a440f920f002b835adee97a0031ff8d0820091be035ef8fe4100a9e10300aaa2835ff863134191",
+        0xc293a8 to "00d445f920f004b860df409100a440f9203005b860e7409100ac40f920b001b8bbc4f397a0831ff8d0c20091be835df8fe4100a9e10300aaa2035ff863534191",
+        0xc29248 to "64ff40f95536f397e10300aa7b00009461f7409121f041f9a0831ff874000094820080d2a0031ff802f000b8a1035ef8013001b8a3835ef86153419121a840f9",
+    )
+
+    private fun assertWindow(pc: Int) {
+        val edit = hook(pc)
+        assertContentEquals(hex(homeworkExamsWindows.getValue(pc)), edit.pattern.bytes, edit.name)
+        assertContentEquals(hex(originals.getValue(pc)), edit.before, edit.name)
+        assertEquals(4, edit.bytes.size, edit.name)
+        val branch = edit.bytes.word(0)
+        assertEquals(5, branch ushr 26, edit.name)
+        val target = pc + ((branch shl 6) shr 4)
+        assertTrue(target in payloadAt until payloadAt + payload.size, edit.name)
+    }
+
+    @Test
+    fun `homework portrait empty and populated hooks pin their windows and destinations`() {
+        for (pc in listOf(0xe3443c, 0xe34484, 0xe34488)) assertWindow(pc)
+    }
+
+    @Test
+    fun `homework landscape hooks pin their windows and destinations`() {
+        for (pc in listOf(0xd76ed4, 0xd76d64)) assertWindow(pc)
+    }
+
+    @Test
+    fun `exams portrait hooks pin their windows and destinations`() {
+        for (pc in listOf(0xd6f0d8, 0xd6f070, 0xd6f1c0)) assertWindow(pc)
+    }
+
+    @Test
+    fun `exams landscape hooks pin their windows and destinations`() {
+        for (pc in listOf(0xc293a8, 0xc29248)) assertWindow(pc)
+    }
+
+    @Test
+    fun `homework and exams anchors reject one byte mutations without partial edits`() {
+        for (pc in homeworkExamsWindows.keys) {
+            val edit = hook(pc)
+            val anchor = edit.pattern.bytes
+            assertFailsWith<app.morphe.patcher.patch.PatchException> { edit.pattern.find(anchor + anchor, edit.name) }
+            val changed = anchor.copyOf(maxOf(anchor.size, edit.offset + edit.before.size))
+            changed[edit.offset] = changed[edit.offset].inc()
+            val build = EduVulcanBuild.refreshBuilds(emptyList()).first().copy(
+                originalSha256 = io.github.wunderwungiel.patches.shared.native.NativePatcher.sha256(changed),
+                edits = listOf(edit),
+            )
+            assertFailsWith<app.morphe.patcher.patch.PatchException> {
+                io.github.wunderwungiel.patches.shared.native.NativePatcher.apply(changed, listOf(build))
+            }
+        }
+    }
+
+    @Test
+    fun `homework and exams hooks resume at original continuations and reach linked helpers`() {
+        fun branchTargets(): Set<Int> = (payload.indices step 4).mapNotNull { offset ->
+            val word = payload.word(offset)
+            if (word ushr 26 == 5) payloadAt + offset + ((word shl 6) shr 4) else null
+        }.toSet()
+        val targets = branchTargets()
+        for (continuation in listOf(0xe3448c, 0xd76ed8, 0xd76d68, 0xd6f0dc, 0xd6f074, 0xd6f1c4, 0xc293ac, 0xc2924c)) {
+            assertTrue(continuation in targets, "missing continuation ${continuation.toString(16)}")
+        }
+        for (helper in listOf(0xb284e8, 0x91a694, 0xd78350, 0xd6f358)) {
+            assertTrue(helper in targets, "missing helper ${helper.toString(16)}")
         }
     }
 }
