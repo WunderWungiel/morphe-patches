@@ -66,6 +66,16 @@ class SchoolRefreshEditsTest {
         0xf5f5d0 to "e00316aa",
         0xf5f618 to "61000054",
         0xf5f624 to "e00316aa",
+        0xd8e200 to "11000094",
+        0xd8e204 to "e10300aa",
+        0xd8e210 to "e00316aa",
+        0xd9072c to "d52e1494",
+        0xd907b0 to "a3835df8",
+        0xd9080c to "19b3f097",
+        0xd90810 to "e00316aa",
+        0xe6ef1c to "60eb4091004845f9",
+        0xe6ef58 to "1fbaf297",
+        0xe6ef5c to "a1035ef8",
     )
 
     private fun hook(pc: Int) = edits.single { it.name.endsWith("(0x${pc.toString(16)})") }
@@ -79,6 +89,8 @@ class SchoolRefreshEditsTest {
             assertEquals(64, edit.pattern.bytes.size)
             assertContentEquals(hex(original), edit.before, edit.name)
             assertContentEquals(edit.before, edit.pattern.bytes.copyOfRange(32, 32 + edit.bytes.size))
+            // Calendar hooks have their own destination checks below.
+            if (pc in calendarWindows) continue
             if (pc == 0xf5f618) {
                 val branch = edit.bytes.word(0)
                 assertEquals(0x54000001, branch and 0xff00001f.toInt()) // b.ne
@@ -105,6 +117,7 @@ class SchoolRefreshEditsTest {
             0xdc85c0, 0xdc85f8, 0xbc6bc0, 0xdd6ea8, 0xdd7248, 0xdd7d64, 0xc37c28,
             0xd76348, 0xe1d8c4, 0xe44864, 0xe44b94,
             0xe34488, 0xd76d64, 0xd6f070, 0xc29248,
+            0xd8e204, 0xd8e210, 0xd907f8, 0xe6ef5c,
         )
         for (base in listOf(0x100000000L, 0x7f830ea000L)) {
             val targets = mutableSetOf<Int>()
@@ -319,6 +332,85 @@ class SchoolRefreshEditsTest {
         // stur w22, [x9, #0x17] then ldur w10, [x9, #0x1b]. The Context survives
         // the pull, so a later pull must start again at the first provider lookup.
         val reset = hex("367101b82ab141b8")
+        assertEquals(1, (0..payload.size - reset.size step 4).count {
+            payload.copyOfRange(it, it + reset.size).contentEquals(reset)
+        })
+    }
+
+    private val calendarWindows = mapOf(
+        0xd8e200 to "a0035ef8207000f8e20301aaa1835df846a7e797a1035ff8a2835df8e30300aa11000094e10300aaa1031ff836e81394e00316aa91e71314c52b1494d0ffff17",
+        0xd8e204 to "207000f8e20301aaa1835df846a7e797a1035ff8a2835df8e30300aa11000094e10300aaa1031ff836e81394e00316aa91e71314c52b1494d0ffff17e0000036",
+        0xd8e210 to "46a7e797a1035ff8a2835df8e30300aa11000094e10300aaa1031ff836e81394e00316aa91e71314c52b1494d0ffff17e000003609f05ff8297d4cd371e982d2",
+        0xd9072c to "a3031ef8e30302aaa1031ff8a2831ef8502740f9ff0110eba9070054610080d2d52e1494e20300aaa1035ff8a2831df841f000b8a3835ef8433001b8a5035ef8",
+        0xd907b0 to "a3835ef8a5035ef822000094e10300aaa1031ff8d0de1394a0031ff840b9eb97a3835df86113419121e045f9a0831ef8020880d2a72f1494a3835df861134191",
+        0xd9080c to "6413419184e845f932b8eb97b0835ef8f00100f9a1035ff864334091840847f919b3f097e00316aa11de131445221494c3ffff17fd79bfa9fd030faaef0102d1",
+        0xd90810 to "84e845f932b8eb97b0835ef8f00100f9a1035ff864334091840847f919b3f097e00316aa11de131445221494c3ffff17fd79bfa9fd030faaef0102d1b6831ff8",
+        0xe6ef1c to "22b000b841d3f397e20300aa60f76bf9a2031ff840b000b8c0c2009140f000b860eb4091004845f940f001b8a0835ff8403002b8601f71f9407002b860574091",
+        0xe6ef58 to "6057409100d445f940b002b860df409100a440f940f002b861df4091216842f91fbaf297a1035ef8013001f861f34091216846f901b001b8a1035ff801b000b8",
+        0xe6ef5c to "00d445f940b002b860df409100a440f940f002b861df4091216842f91fbaf297a1035ef8013001f861f34091216846f901b001b8a1035ff801b000b8ef031daa",
+    )
+
+    private fun target(pc: Int, word: Int) = pc + ((word shl 6) shr 4)
+
+    @Test
+    fun `calendar hooks pin their windows and call or branch into the payload`() {
+        // bl keeps the mapped return address that the replaced call had.
+        val calls = setOf(0xd8e200, 0xd9072c, 0xd9080c)
+        for ((pc, window) in calendarWindows) {
+            val edit = hook(pc)
+            assertContentEquals(hex(window), edit.pattern.bytes, edit.name)
+            if (pc == 0xe6ef1c) continue
+            assertEquals(4, edit.bytes.size, edit.name)
+            val word = edit.bytes.word(0)
+            assertEquals(if (pc in calls) 37 else 5, word ushr 26, edit.name)
+            assertTrue(target(pc, word) - payloadAt in payload.indices, edit.name)
+        }
+    }
+
+    @Test
+    fun `calendar day grid accepts a vertical drag`() {
+        // add x0, x27, #0x39000; ldr x0, [x0, #0x158]: AlwaysScrollableScrollPhysics.
+        assertContentEquals(hex("60e7409100ac40f9"), hook(0xe6ef1c).bytes)
+    }
+
+    @Test
+    fun `calendar pull waits for a sync of the visible span`() {
+        val targets = (payload.indices step 4).mapNotNull { offset ->
+            val word = payload.word(offset)
+            if (word ushr 26 == 5) target(payloadAt + offset, word) else null
+        }.toSet()
+        // warmup, warmupSpan, its Await, Data.synchronizeBlocking and stock synchronize,
+        // the options constructor, and both async return stubs.
+        for (helper in listOf(0xd8e138, 0xd8e244, 0xd8e20c, 0x87c86c, 0x9bd470, 0x87e8bc, 0x1288084)) {
+            assertTrue(helper in targets, "missing helper ${helper.toString(16)}")
+        }
+        for (continuation in listOf(0xd8e208, 0xd8e214, 0xd907b4, 0xd90814, 0xe6ef60)) {
+            assertTrue(continuation in targets, "missing continuation ${continuation.toString(16)}")
+        }
+    }
+
+    @Test
+    fun `calendar anchors reject one byte mutations without partial edits`() {
+        for (pc in calendarWindows.keys) {
+            val edit = hook(pc)
+            val anchor = edit.pattern.bytes
+            assertFailsWith<app.morphe.patcher.patch.PatchException> { edit.pattern.find(anchor + anchor, edit.name) }
+            val changed = anchor.copyOf()
+            changed[edit.offset] = changed[edit.offset].inc()
+            val build = EduVulcanBuild.refreshBuilds(emptyList()).first().copy(
+                originalSha256 = io.github.wunderwungiel.patches.shared.native.NativePatcher.sha256(changed),
+                edits = listOf(edit),
+            )
+            assertFailsWith<app.morphe.patcher.patch.PatchException> {
+                io.github.wunderwungiel.patches.shared.native.NativePatcher.apply(changed, listOf(build))
+            }
+        }
+    }
+
+    @Test
+    fun `calendar pull resets the reused closure context before snapshotting`() {
+        // stur w22, [x9, #0x17]; stur w22, [x9, #0x1b]
+        val reset = hex("367101b836b101b8")
         assertEquals(1, (0..payload.size - reset.size step 4).count {
             payload.copyOfRange(it, it + reset.size).contentEquals(reset)
         })

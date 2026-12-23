@@ -27,6 +27,13 @@ SECTIONS {
     .gradesTabsRet        0x0d76348 : { *(.gradesTabsRet) }
     .hwLandRet            0x0d76d64 : { *(.hwLandRet) }
     .hwLandEntry          0x0d76ed4 : { *(.hwLandEntry) }
+    .warmupSpan           0x0d8e200 : { *(.warmupSpan) }
+    .warmupGot            0x0d8e204 : { *(.warmupGot) }
+    .warmupDone           0x0d8e210 : { *(.warmupDone) }
+    .refreshContext       0x0d9072c : { *(.refreshContext) }
+    .refreshOptions       0x0d907b0 : { *(.refreshOptions) }
+    .refreshSync          0x0d9080c : { *(.refreshSync) }
+    .refreshDone          0x0d90810 : { *(.refreshDone) }
     .monthERet            0x0dc85c0 : { *(.monthERet) }
     .monthEWrap           0x0dc85d8 : { *(.monthEWrap) }
     .monthPRet            0x0dc85f8 : { *(.monthPRet) }
@@ -63,6 +70,9 @@ SECTIONS {
     .ntabRet          0x0e44b94 : { *(.ntabRet) }
     .callback             0x0e46448 : { *(.callback) }
     .invoke               0x0e464d0 : { *(.invoke) }
+    .calPhysics           0x0e6ef1c : { *(.calPhysics) }
+    .calEntry             0x0e6ef58 : { *(.calEntry) }
+    .calRet               0x0e6ef5c : { *(.calRet) }
     .weekreturn           0x0f5f5d0 : { *(.weekreturn) }
     .yearnodomain         0x0f5f618 : { *(.yearnodomain) }
     .yearreturn           0x0f5f624 : { *(.yearreturn) }
@@ -148,3 +158,16 @@ exPortAllocContinue = 0xd6f1c4;
 exPortNormal = 0xd6f074;
 exLandAllocContinue = 0xc293ac;
 exLandNormal = 0xc2924c;
+warmup = 0xd8e138;
+warmupSpan = 0xd8e244;
+warmupStore = 0xd8e208;
+warmupAwait = 0xd8e20c;
+warmupReturn = 0xd8e214;
+refresh = 0xd906f8;
+refreshOptionsContinue = 0xd907b4;
+refreshOptionsBuilt = 0xd907f8;
+newOptions = 0x87e8bc;
+refreshReturnNull = 0xd90814;
+returnAsync = 0x1288084;
+allocFlexible = 0xb1d7d4;
+calendarContinue = 0xe6ef60;

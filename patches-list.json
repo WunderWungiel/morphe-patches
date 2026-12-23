@@ -4,7 +4,7 @@
   "patches": [
     {
       "name": "Add pull-to-refresh",
-      "description": "Pull down to refresh Messages, Attendance (week, month and year), school announcements, Grades, Homework, Exams and praises/remarks.",
+      "description": "Pull down to refresh Messages, Attendance (week, month and year), school announcements, Grades, Homework, Exams, praises/remarks and Calendar.",
       "default": true,
       "category": null,
       "compatiblePackages": [

@@ -269,6 +269,7 @@ callback:
     marker 0x53, 0x148, lookupHomework
     marker 0x3e, 0x6d0, directPull
     marker 0x52, 0xdb8, lookupExams
+    marker 0x3d, 0x320, lookup
     marker 0x3b, 0xbe8, lookup
     marker 0x3b, 0xbf8, lookup
     marker 0x3e, 0x488, lookup
@@ -333,6 +334,7 @@ afterCallback:
     isContext x9
     b.ne snapshot
     ldur w10, [x9, #0xf]
+    marker 0x3d, 0x320, calendarAfter
     marker 0x3b, 0xbe8, gradesAfter
     marker 0x3b, 0xbf8, gradesAfter
     marker 0x3e, 0x488, gradesAfter
@@ -605,7 +607,11 @@ dispatchReload:
     cmp w9, w10
     b.ne 11f
     b examsReload
-11: b announcementsReload
+11: mov w10, #4486
+    cmp w9, w10
+    b.ne 12f
+    b calendarReload
+12: b announcementsReload
 partialReload:
     ldr x4, [x27, #0x348]
     b getData
@@ -773,6 +779,7 @@ classify:
     marker 0x53, 0x148, 2f
     marker 0x3e, 0x6d0, 2f
     marker 0x52, 0xdb8, 2f
+    marker 0x3d, 0x320, 2f
     marker 0x3b, 0xbe8, 2f
     marker 0x3b, 0xbf8, 2f
     marker 0x3e, 0x488, 2f
@@ -849,8 +856,10 @@ wrapper:
     stur w13, [x0, #0xf]
     stur w14, [x0, #0x13]
     cmp x16, #2
+    b.eq 5f
+    cmp x16, #10
     b.ne 4f
-    stur w22, [x0, #0x17]
+5:  stur w22, [x0, #0x17]
     stur w22, [x0, #0x1b]
     stur w22, [x0, #0x1f]
 4:  mov x9, #closureStage
@@ -882,6 +891,8 @@ wrapper:
     b.eq hwLandWrapDone
     cmp x16, #8
     b.eq exLandWrapDone
+    cmp x16, #10
+    b.eq calendarWrapDone
     b exPortWrapDone
 scaffoldWrap:
     str x0, [x11]
@@ -1592,3 +1603,193 @@ exLandWrapDone:
     str x9, [x10]
     returnTo exLandRet
     b allocScreen
+
+// Calendar (timetable). The day grid never scrolls, so make it accept drags
+// and wrap it before its Flexible parent is allocated.
+.section .calPhysics,"ax"
+    add x0, x27, #0x39000
+    ldr x0, [x0, #0x158]
+.section .calEntry,"ax"
+    b calendarEntry
+.section .calRet,"ax"
+calendarRet:
+    b calendarDispatch
+// A pull reloads through warmup, which now waits for a blocking sync of the
+// visible span. _refresh returns that sync's Future to its marked caller.
+.section .warmupSpan,"ax"
+    bl warmupEntry
+.section .warmupGot,"ax"
+warmupGot:
+    b warmupPhase
+.section .warmupDone,"ax"
+warmupAwaited:
+    b warmupResumed
+.section .refreshContext,"ax"
+    bl refreshMark
+.section .refreshOptions,"ax"
+    b refreshBlockingOptions
+.section .refreshSync,"ax"
+    bl refreshDispatchSync
+.section .refreshDone,"ax"
+    b refreshResult
+
+.section .payload,"ax"
+// Stage is the dead closure argument, the child is the grid at -0x10 and the
+// captured target is the builder's BuildContext.
+calendarEntry:
+    add x10, x29, #0x20
+    returnTo calendarRet
+    b makeContext5
+calendarDispatch:
+    ldr x9, [x29, #0x20]
+    cmp x9, #allocDoneStage
+    b.eq calendarFinal
+    add x10, x29, #0x20
+    sub x11, x29, #0x10
+    add x12, x29, #0x10
+    add x13, x27, #0x3d000
+    ldr x13, [x13, #0x320]
+    ldr x14, [x29, #0x18]
+    mov x16, #10
+    returnTo calendarRet
+    b wrapper
+calendarWrapDone:
+    str x0, [x11]
+    mov x9, #allocDoneStage
+    str x9, [x10]
+    add x1, x27, #0x37000
+    ldr x1, [x1, #0x4d0]
+    returnTo calendarRet
+    b allocFlexible
+calendarFinal:
+    ldur x1, [x29, #-0x20]
+    b calendarContinue
+
+// Look up TimetableCubit (kept at 0x17) and TimetableConfigCubit (0x1b),
+// then snapshot cubit, state, account and config cubit.
+calendarAfter:
+    ldur w12, [x9, #0x17]
+    cmp w12, w22
+    b.ne 1f
+    stur w0, [x9, #0x17]
+    ldur w1, [x9, #0x13]
+    add x1, x1, x28, lsl #32
+    add x11, x27, #0x3d000
+    ldr x11, [x11, #0x2e0]
+    stp x1, x11, [x15]
+    ldr x4, [x27, #0x1f8]
+    b invoke
+1:  ldur w12, [x9, #0x1b]
+    cmp w12, w22
+    b.ne 2f
+    stur w0, [x9, #0x1b]
+    mov x1, #5
+    mov x4, x22
+    b invoke
+2:  ldur w10, [x9, #0x17]
+    stur w10, [x0, #0xf]
+    add x11, x10, x28, lsl #32
+    ldur w10, [x11, #0x13]
+    stur w10, [x0, #0x13]
+    selectedAccount
+    stur w11, [x0, #0x17]
+    ldur w10, [x9, #0x1b]
+    stur w10, [x0, #0x1b]
+    // As for Grades, the next pull reuses this closure Context.
+    stur w22, [x9, #0x17]
+    stur w22, [x9, #0x1b]
+    stur x22, [x29, #-0x10]
+    mov x1, x0
+    mov x4, x0
+    b invoke
+
+calendarReload:
+    ldur x9, [x29, #-0x10]
+    ldur w10, [x9, #0x1b]
+    add x10, x10, x28, lsl #32
+    ldur w2, [x10, #0x13]
+    add x2, x2, x28, lsl #32
+    ldr x4, [x27, #0x348]
+    b warmup
+
+// warmup computed cubit, start and end. Only a pull, returning to reloaded,
+// keeps them in a Context at -0x10, the one slot mapped across its await.
+warmupEntry:
+    checkCaller reloaded
+    b.eq 1f
+    b warmupSpan
+1:  sub x15, x15, #24
+    stp x1, x2, [x15]
+    str x3, [x15, #16]
+    mov x1, #3
+    b newContext
+warmupPhase:
+    isContext x0
+    b.eq 1f
+    mov x1, x0
+    b warmupStore
+1:  ldp x1, x2, [x15]
+    ldr x3, [x15, #16]
+    add x15, x15, #24
+    stur w1, [x0, #0xf]
+    stur w2, [x0, #0x13]
+    stur w3, [x0, #0x17]
+    stur x0, [x29, #-0x10]
+    returnTo warmupAwaited
+    b refresh
+// x0 is the sync Future from _refresh, then null once it has completed.
+// warmupSpan then continues on the stock path, which overwrites -0x10.
+warmupResumed:
+    ldur x9, [x29, #-0x10]
+    isContext x9
+    b.eq 1f
+    mov x0, x22
+    b warmupReturn
+1:  cmp x0, x22
+    b.eq 2f
+    b warmupAwait
+2:  ldur w1, [x9, #0xf]
+    add x1, x1, x28, lsl #32
+    ldur w2, [x9, #0x13]
+    add x2, x2, x28, lsl #32
+    ldur w3, [x9, #0x17]
+    add x3, x3, x28, lsl #32
+    returnTo warmupGot
+    b warmupSpan
+
+// A fourth, unused context slot marks _refresh called by the pull.
+refreshMark:
+    checkCaller warmupAwaited
+    b.ne 1f
+    mov x1, #4
+1:  b newContext
+// Build forced options without callbacks, as they reload only on events.
+refreshBlockingOptions:
+    ldur x3, [x29, #-0x28]
+    ldur w9, [x3, #7]
+    cmp w9, #4
+    b.eq 1f
+    b refreshOptionsContinue
+1:  stur x0, [x29, #-0x18]
+    add x16, x22, #0x20
+    str x16, [x15]
+    mov x1, x0
+    add x4, x27, #0x3d000
+    ldr x4, [x4, #0xaf0]
+    returnTo refreshOptionsBuilt
+    b newOptions
+// Only the marked options are forced. Data.synchronize queues and returns
+// null; synchronizeBlocking returns a Future that completes with the sync.
+refreshDispatchSync:
+    ldr x16, [x15]
+    ldur w9, [x16, #0x17]
+    add x10, x22, #0x20
+    cmp w9, w10
+    b.ne 1f
+    b blocking
+1:  b enqueue
+refreshResult:
+    cmp x0, x22
+    b.ne 1f
+    b refreshReturnNull
+1:  b returnAsync

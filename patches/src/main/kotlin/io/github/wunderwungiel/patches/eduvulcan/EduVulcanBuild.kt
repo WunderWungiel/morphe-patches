@@ -23,13 +23,13 @@ internal object EduVulcanBuild {
     const val premiumSha256 = "b88c0dc720942a5fd024831bb2a700eb9b2a3fbb11267e1adc2adb6b326e24c1"
     const val messagesSha256 = "7e45e51bdf5b5767b928db4a2a8aa9e22197004faf5ca8fca04005de547be8ae"
     const val premiumMessagesSha256 = "6e108a734c0a783782488a840aca70ef504c4a1a86d5a8d1cbbb89f5ba77f26f"
-    const val refreshSha256 = "b6abb61f42fe033d0ca1999fd6d3d591e48e44bbc08f70b7acf2d4c9a5782d2c"
-    const val premiumRefreshSha256 = "32044b4a61ddcde8d433090a4cc0abd069a6b2c53f59fbbb0b9b1305af7f5884"
-    const val messagesRefreshSha256 = "58e5b9baccd7204c7d2df1e6314e72460d7dd7b3f066ab15fe4f9f8aa3c159f7"
-    const val allPatchesSha256 = "8a6a2da8f5069246dbf86edf3d405e86012e5360c64605cde6cf6553c3b79ca2"
+    const val refreshSha256 = "d45052fa4a195523bfe37ccc670903783d7254c34e1febac112c0da73d11ae9d"
+    const val premiumRefreshSha256 = "c6773e4ebde1828f3992fafe0c568ec1f13d3b05f79e346bd2c8cfab9646531f"
+    const val messagesRefreshSha256 = "e901fae2c8c7a36b9c619d1c414ac57586366c4de6900112d7cede01f7742882"
+    const val allPatchesSha256 = "9516d4751b9804fb11585fc6449a81e7925d7c1621b500fdd2c28b970f3f668c"
     private const val originalSize = 0xb3e3a0
     private const val messagesSize = 0xb3e3c4
-    private const val refreshSize = 0xb3fcac
+    private const val refreshSize = 0xb3ff48
 
     val dexSha256 = mapOf(
         "classes.dex" to "6c47630a8656be6f5e2a1b17fdc1f1fe3e28632bb3c7bf59759f3d9d00b3dd60",

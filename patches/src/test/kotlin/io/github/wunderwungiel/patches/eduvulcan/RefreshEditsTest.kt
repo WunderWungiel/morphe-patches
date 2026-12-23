@@ -133,12 +133,12 @@ class RefreshEditsTest {
     @Test
     fun `stale guards and completion error handler bytes are pinned`() {
         // Null result, stale state, null sentinel, closed controller bit and stale state compare all lead to abandon.
-        expectCode(0x8d8, "1f00166ba0020054aa835df84b3141b8ac035ef87f010c6b010200544bf140b84c4b40f97f010c6b800100547f01166b400100546b811c8b6c3141b8ec001037ca8200913f010a6be0f9ff543f01166b60000054eaa3e31743a3e317")
+        expectCode(0x908, "1f00166ba0020054aa835df84b3141b8ac035ef87f010c6b010200544bf140b84c4b40f97f010c6b800100547f01166b400100546b811c8b6c3141b8ec001037ca8200913f010a6be0f9ff543f01166b60000054dea3e31737a3e317")
         // The marked path attaches _ignore and continues with the original context.
         val returned = entry(0xb3fdb8, 8)
-        expectCode(returned, "a9835ff8290100b4bf831ff8e10300aa42000010e083e217")
-        expectCode(returned + 24, "6287409142cc46f9640741f990bdf717")
-        expectCode(returned + 40, "a3035ff8dc83e217")
+        expectCode(returned, "a9835ff8290100b4bf831ff8e10300aa42000010d083e217")
+        expectCode(returned + 24, "6287409142cc46f9640741f980bdf717")
+        expectCode(returned + 40, "a3035ff8cc83e217")
     }
 
     @Test
