@@ -14,10 +14,10 @@ RX `p_filesz`, `p_memsz` and `.text` `sh_size` share the size below in every pat
 | Premium | `0xb3e3a0` | `b88c0dc720942a5fd024831bb2a700eb9b2a3fbb11267e1adc2adb6b326e24c1` |
 | Web portal | `0xb3e3c4` | `7e45e51bdf5b5767b928db4a2a8aa9e22197004faf5ca8fca04005de547be8ae` |
 | Premium + web portal | `0xb3e3c4` | `6e108a734c0a783782488a840aca70ef504c4a1a86d5a8d1cbbb89f5ba77f26f` |
-| Refresh | `0xb3f8b0` | `402dbc69e1fd99b14cda9ebfb1e896c19936dd7056328fd14cad5f270a9fbb3d` |
-| Premium + refresh | `0xb3f8b0` | `b88b7c6e0a34d8eb58d27da3ced7db0870db2d4af1b0e0fa5327bf1228a9f315` |
-| Web portal + refresh | `0xb3f8b0` | `705bff7c7f98806a1f13e34ec5817a8a36df3ffdf1dd7b20d7b07e1d7ebda43f` |
-| All three | `0xb3f8b0` | `41ba6fb4c1912ba0c02ec1a71b5119a7d5faa5892dbd4d6cfba05508f2aab4cd` |
+| Refresh | `0xb3f98c` | `c3f2fef410bac446a9760d8593e39240835bc1bba7121aa6dc6e1b50f69a47fd` |
+| Premium + refresh | `0xb3f98c` | `abc39c95fda6c854cc530ba39c5f1587a15f08f04b158de320e23d421a1ac784` |
+| Web portal + refresh | `0xb3f98c` | `121294d87e5b43994dbca969badea8537980e33b7c2fd02cce831218cf6d203d` |
+| All three | `0xb3f98c` | `19d217dd1d03a42350dfad0f696b04bbcae06330ef6e944d78ebfdeb1df41b46` |
 
 ## Patches
 
@@ -95,7 +95,7 @@ The refresh hooks live in `RefreshEdits` (Messages and shared code) and `SchoolR
 | Lesson plan | `0xe50710`, `0xe5078c`, `0xe50838`, `0xe50854`, `0xe521a0`, `0xe521bc`, `0xe521e4`, `0xe52258`; landscape `0xb9e548`, `0xb9e54c` | Wrap both tabs, including empty and vacation views |
 | Account sync | `0xcf4d78`, `0xcf4e10` | Sync the pull’s account, validate the pull, then reload its screen |
 | Week and Year returns | `0xf5f5d0`, `0xf5f618`, `0xf5f624` | Return the reload’s Future to a pull |
-| Payload | `0x129e3c4–0x129f8b0` | 5,356 bytes, 1,872 left before the bound at `0x12a0000`. Keep the 36 bytes before it for the web portal selector |
+| Payload | `0x129e3c4–0x129f98c` | 5,576 bytes, 1,652 left before the bound at `0x12a0000`. Keep the 36 bytes before it for the web portal selector |
 
 If the payload space runs out, a throwaway build showed that program header 7 (`PT_GNU_PROPERTY`) can become a `PT_LOAD` at `0x12b0000`.
 
@@ -107,11 +107,26 @@ If the payload space runs out, a throwaway build showed that program header 7 (`
 Informacje is the `school_announcements` route. Ogłoszenia (`announcements`), Attendance statistics and kindergarten layouts are separate and unpatched.
 
 - **Drawing.** Every indicator goes around the vertical scrollable inside a tab, so sideways gestures stay with the app. One stage machine, `wrapper`, makes one allocation at a time and returns through a call site of the original function. Only slots in that site’s stack map survive an allocation, and a stale reference left in one breaks the collector. Where the frame no longer tracks the cubit or `BuildContext`, the hook takes it from a callback inside the finished body.
-- **Pulling.** The callback reuses Timeline’s closure. Our Context holds the cubit’s type argument and the pull target, which is the cubit itself or a `BuildContext` for the provider lookup. Each pull gets a fresh snapshot Context with the cubit, state and account, so nothing carries over to the next one.
-- **Syncing.** A pull runs `SchoolAnnouncementCubit.forceRefresh` (`0xcf4d30`), whose domain lookup every school cubit inherits. It awaits a forced sync of one account, then the local reload of the visible screen.
-- **Stale pulls.** The reload is skipped if the account, the state or the Grades period changed, or if the cubit closed. A state change caused by the sync itself is harmless, because the app’s own `onRefresh` handlers then reload the rows. A Grades tab without a period is skipped too, as its reload would only emit an empty state.
+- **Pulling.** The callback reuses Timeline’s closure. Our Context holds the cubit’s type argument and the pull target, which is the cubit itself or a `BuildContext` for the provider lookup. Each pull gets a fresh snapshot Context with the cubit and account, so nothing carries over to the next one. If garbage collections during a provider lookup move that Context to old space, the pull is dropped, because the stores have no write barrier.
+- **Syncing.** A pull runs `SchoolAnnouncementCubit.forceRefresh` (`0xcf4d30`), whose domain lookup every school cubit inherits. It awaits a forced sync of one account, then a sync of the visible range where the screen needs one, then the local reload.
+- **Stale pulls.** After every await the pull stops if the account changed, the cubit closed, or a Grades tab and `GradesCubit` disagree on the period. Other state changes do not matter, because the reloads read the current date or period themselves. A Grades tab without a period is skipped too, as its reload would only emit an empty state.
 
-**Sync ranges.** `HebeDataSync._getDataset` (`0x120c44c`) fetches Attendance and timetables only for Monday plus five days of the previous, current and next week, and Grades, Homework and Exams only for the current semester. Outside these ranges a pull shows cached rows: the Homework and Grades reloads still queue an ordinary sync, but the spinner does not wait for it, and the Attendance week reload requests nothing. Only Calendar and the lesson plan fetch the selected range first.
+### Range sync
+
+`HebeDataSync._getDataset` (`0x120c44c`) fetches Attendance and timetables only for Monday plus five days of the previous, current and next week, and Grades, Homework and Exams only for the current semester. The reloads of other ranges only queue a sync, and the Attendance week reload requests nothing.
+
+So a pull on one of these screens calls the same query as its reload, with the domain from `domain()` (`0x9701cc`) and the component at `0x2b` of the cubit, and passes the result to `synchronizeBlocking` (`0x87c86c`):
+
+| Screen | Class | Query |
+| --- | --- | --- |
+| Attendance week | 4547 | `0x9beb24` |
+| Homework | 4506 | `0xd78554` |
+| Exams | 4515 | `0xd6f4f4` |
+| Grades, current | 4509 | `0xd7487c` |
+| Grades, summary | 4508 | `0xd721d4` |
+| Grades, subject list | 4510 | `0xe1ccdc` |
+
+`forceRefresh` has only two awaits, so each step returns to the first one's resume point `0xcf4e10`, whose map keeps the snapshot. The phase is a Smi at `0x1f` of the snapshot. The options hook forces the sync for this return address. A pull on a loading week, or on a list without a subject or period, goes straight to the reload. Attendance month and year and the diagnostic Grades tab have no range sync.
 
 ### Calendar sync window
 
@@ -127,9 +142,7 @@ A Calendar pull therefore runs the account sync, then `warmup` (class 4486, with
 2. The Calendar's `_refresh` at `0xd906f8` for the selected day. It works on `PlanCubit` because both classes keep the same `TimetableComponent` at `0x2b`. `_refresh` recognises this caller by return address `0xcf4e10`.
 3. The local reload of the visible tab, chosen by the state's tab index at `0xb`. Switching tabs reloads the other one anyway.
 
-`forceRefresh` has only two awaits, so the second step returns to the first one's resume point `0xcf4e10`, whose map keeps the snapshot. The phase is a Smi at `0x1b` of the snapshot. Every return is validated again.
-
-The sync itself re-emits the plan state, so state identity cannot detect a change here. The snapshot keeps the `selectedDate` object instead. Each re-emission copies that reference, and choosing a day replaces it. `getLessonPlan` and `getSubstitutions` also compare the date before they emit.
+The second step is the last phase of the range sync above. The sync re-emits the plan state, so the pull does not compare states. `getLessonPlan` and `getSubstitutions` compare the date before they emit.
 
 In landscape only −8 and −0x18 are tracked at `0xb9e54c`, and −0x18 holds the title. The wrapper parks the title in the scroll view's `restorationId` (`0x4b`), which the app leaves null, and clears that field afterwards.
 
@@ -209,7 +222,7 @@ In Blutter after `app.LoadInfo()`, use `ReversePc::FindStackMap` at each relocat
 
 - **Automated.** Tests cover hook bytes, branch targets and payload hashes. With the original archive they also check the DEX hashes, all native patch orders, ELF sizes, unrelated bytes and rejection of modified inputs. Morphe Desktop 1.19.1 produced the expected hashes for all seven selections.
 - **Emulated.** An ARM64 emulator with a moving collector, driven by the app’s own stack maps, ran every wrapper and pull path at two image bases. It is not in the repository and does not run Flutter or the network. It missed one Calendar crash (`code_descriptors.cc: 825`), because its test filled a frame slot by hand that the app had just reused. Emulate the app’s own code up to a hook.
-- **On a Galaxy S25** (API 37, Polish, no subscription, two registers, 2026-12-23), with scripted drags, no crash:
+- **On a Galaxy S25** (API 37, Polish, no subscription, two registers, 2026-12-23), with scripted drags, no crash. This was the build before the range sync, which has only been emulated:
 
 | Screen | Checked |
 | --- | --- |

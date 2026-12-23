@@ -16,6 +16,13 @@
     ldur w\to, [\from, #\field]
     add x\to, x\to, x28, lsl #32
 .endm
+.macro integer to, from // register numbers; unbox a Smi, or the int at 7 of an object
+    sbfx x\to, x\from, #1, #31
+    tbz w\from, #0, .Lsmi\@
+    add x\from, x\from, x28, lsl #32
+    ldur x\to, [x\from, #7]
+.Lsmi\@:
+.endm
 .macro pool to, page, offset
     add \to, x27, #\page, lsl #12
     ldr \to, [\to, #\offset]
@@ -833,9 +840,13 @@ planLandStep:
 // through the call at invoke, whose map tracks -0x10 and the argument at SP.
 //
 // Except for Messages, -0x10 then holds a snapshot of the pull:
-//   0xf cubit, 0x13 its state (first the target), 0x17 selected account,
-//   0x1b GradesCubit or TimetableConfigCubit, 0x1f that cubit's period or config.
-// For the lesson plan 0x1b is the phase and 0x1f the selected date.
+//   0xf cubit, 0x13 pull target, 0x17 selected account,
+//   0x1b GradesCubit or TimetableConfigCubit, 0x1f phase of the range sync.
+.equ queryPhase, 2
+.equ awaitQueryPhase, 4
+.equ syncPhase, 6
+.equ awaitSyncPhase, 8
+.equ reloadPhase, 10
 .section .callback,"ax"
     b callback
 .section .invoke,"ax"
@@ -888,8 +899,8 @@ dispatchCallback:
     b reload
 4:  b schoolForceRefresh
 
-// Fresh snapshots need no write barrier, and nothing stored is younger than
-// the snapshot except across two collections within one provider lookup.
+// Stores into a young snapshot need no write barrier. Bit 3 of an address marks
+// new space. Drop the pull if collections during a lookup promoted the snapshot.
 afterCallback:
     mov x1, x0
     ldur x9, [x29, #-0x10]
@@ -903,6 +914,10 @@ afterCallback:
     cmp w17, #cubitEnd
     b.lo gotSecond
 awaitResult:
+    b awaitCallback
+dropPull:
+    mov x0, x22
+    mov x1, x0
     b awaitCallback
 
 pulled:
@@ -918,6 +933,7 @@ pulled:
     cmp w17, #cubitEnd
     b.hs lookup
 gotCubit:
+    tbz w9, #3, dropPull
     stur w1, [x9, #0xf]
     cubitId x1
     pool x11, 0x3d, 0x2e0   // TimetableConfigCubit
@@ -931,20 +947,10 @@ gotCubit:
     b.eq lookup
     b syncAccount
 gotSecond:
+    tbz w9, #3, dropPull
     stur w1, [x9, #0x1b]
-    load 11, x1, 0x13
-    ldur w11, [x11, #7]
-    stur w11, [x9, #0x1f]
-    mov x1, x10
 syncAccount: // forceRefresh with a snapshot for its receiver
-    ldur w11, [x1, #0x13]
-    stur w11, [x9, #0x13]
-    cmp w17, #plan
-    b.ne 1f
-    add x11, x11, x28, lsl #32
-    ldur w11, [x11, #7]
-    stur w11, [x9, #0x1f]
-1:  selectedAccount
+    selectedAccount
     stur w11, [x9, #0x17]
     stur x22, [x29, #-0x10]
     mov x1, x9
@@ -974,31 +980,10 @@ domainReceiver:
     load 1, x1, 0xf
 1:  b domainContinue
 
-// The account sync fetches only three weeks of timetables and the plan's own
-// reload merely queues a sync. So a lesson plan pull first awaits a blocking
-// sync of the selected day, twice returning to the first await's resume point,
-// where the map keeps the snapshot at -0x10. Each return is validated again.
-planPhase: // x0 = the sync's Future in the second phase
-    ldur w11, [x9, #0x1b]
-    cmp w11, w22
-    b.eq 1f
-    cmp w11, #2
-    b.ne callStock
-    mov w11, #4
-    stur w11, [x9, #0x1b]
-    mov x1, x0
-    returnTo resumed
-    b await
-1:  mov w11, #2
-    stur w11, [x9, #0x1b]
-    load 2, x1, 0x13
-    load 2, x2, 7
-    mov x3, x2
-    returnTo resumed
-    b refresh
-
-// The first await may outlive the screen, week, account or semester.
-validatePull:
+// The first await may outlive the screen or account. Reloads read the state's
+// current date themselves. A Grades tab changes its period only after loading,
+// so reloading before it agrees with GradesCubit would bring back the old one.
+validatePull: // x0 = result of the previous phase
     ldur x1, [x29, #-0x10]
     isContext x1, x10
     b.ne callStock
@@ -1008,19 +993,8 @@ validatePull:
     ldur w12, [x9, #0x17]
     cmp w11, w12
     b.ne stale
-    cubitId x1
-    ldur w11, [x1, #0x13]
-    ldur w12, [x9, #0x13]
-    cmp w17, #plan          // syncs replace its state, but keep the date object
-    b.ne 1f
-    add x11, x11, x28, lsl #32
-    ldur w11, [x11, #7]
-    ldur w12, [x9, #0x1f]
-1:  cmp w11, w12
-    b.ne stale
     checkOpen x1, stale
-    cmp w17, #plan
-    b.eq planPhase
+    cubitId x1
     mov x13, #0x13          // where each Grades state keeps its period
     cmp w17, #gradesSummary
     b.eq 1f
@@ -1029,7 +1003,7 @@ validatePull:
     b.eq 1f
     mov x13, #0x17
     cmp w17, #gradesDiagnostic
-    b.ne callStock
+    b.ne rangeSync
 1:  load 10, x9, 0x1b       // GradesCubit
     checkOpen x10, stale
     load 10, x10, 0x13
@@ -1038,23 +1012,99 @@ validatePull:
     b.eq stale
     add x11, x11, x28, lsl #32
     ldur x11, [x11, #7]     // selected period id
-    ldur w12, [x9, #0x1f]
-    cmp w12, w22
-    b.eq stale
-    add x12, x12, x28, lsl #32
-    ldur x12, [x12, #7]
-    cmp x11, x12
-    b.ne stale
     load 10, x1, 0x13
     ldr w12, [x10, x13]
     cmp w12, w22
     b.eq stale
-    sbfx x10, x12, #1, #31
-    tbz w12, #0, 2f
-    add x12, x12, x28, lsl #32
-    ldur x10, [x12, #7]     // a boxed id, or the id of a period
-2:  cmp x10, x11
+    integer 10, 12          // a boxed id, or the id of a period
+    cmp x10, x11
     b.ne stale
+
+// The account sync fetches only three weeks of timetables and attendance and
+// the current semester, and the reloads merely queue a sync. So a pull first
+// awaits a blocking sync of the visible range. Each phase returns to the first
+// await's resume point, where the map keeps the snapshot at -0x10, and is
+// validated again. x1 = cubit, x9 = snapshot, x11 = period id, w17 = class.
+rangeSync:
+    ldur w12, [x9, #0x1f]
+    cmp w12, w22
+    b.eq startRange
+    cmp w12, #reloadPhase
+    b.eq callStock
+    add w10, w12, #2
+    stur w10, [x9, #0x1f]
+    cmp w12, #queryPhase
+    b.eq queryRange
+    returnTo resumed
+    mov x1, x0
+    cmp w12, #syncPhase
+    b.ne 1f
+    ldr x4, [x27, #0x348]   // no optional arguments; the options hook adds force
+    b blocking
+1:  b await
+startRange:
+    cmp w17, #plan
+    b.eq startPlan
+    movz x10, #0x21d0, lsl #16 // homework, summary, partial, list, exams, week
+    movk x10, #0x2000, lsl #48
+    lsr x10, x10, x17
+    tbz w10, #0, callStock
+    ldur w11, [x1, #0x2b]   // late component
+    ldr x12, [x26, #0x90]
+    cmp w11, w12
+    b.eq callStock
+    mov w11, #queryPhase
+    stur w11, [x9, #0x1f]
+    returnTo resumed
+    b domain
+startPlan:
+    mov w11, #awaitSyncPhase
+    stur w11, [x9, #0x1f]
+    load 2, x1, 0x13
+    load 2, x2, 7           // selected date
+    mov x3, x2
+    returnTo resumed
+    b refresh
+queryRange: // x0 = domain. The same queries as in the reloads
+    mov x2, x0
+    load 4, x1, 0x13
+    returnTo resumed
+    cmp w17, #gradesList
+    b.eq 2f
+    mov x3, x11
+    cmp w17, #gradesSummary
+    b.eq 3f
+    cmp w17, #gradesPartial
+    b.eq 4f
+    classId x10, x4
+    cmp x10, #722           // still loading, no date
+    b.eq callStock
+    load 3, x4, 7           // selected date
+    add x4, x22, #0x20      // setRead: true, like the reload
+    str x4, [x15]
+    pool x4, 0x1a, 0x618
+    load 1, x1, 0x2b
+    cmp w17, #homework
+    b.eq 5f
+    cmp w17, #exams
+    b.eq 6f
+    b queryAttendances
+2:  ldur w10, [x4, #0x17]   // subject
+    cmp w10, w22
+    b.eq callStock
+    ldur w12, [x4, #0x1b]   // period
+    cmp w12, w22
+    b.eq callStock
+    integer 3, 10
+    integer 5, 12
+    load 1, x1, 0x2b
+    b queryGradesBySubject
+3:  load 1, x1, 0x2b
+    b queryGradesSummary
+4:  load 1, x1, 0x2b
+    b queryGrades
+5:  b queryHomework
+6:  b queryExams
 callStock:
     b callReload
 stale:
@@ -1228,10 +1278,12 @@ afterSync:
 
 options:
     checkCaller synced
-    b.ne 1f
-    add x9, x22, #0x20
+    b.eq 1f
+    checkCaller resumed
+    b.ne 2f
+1:  add x9, x22, #0x20
     stur w9, [x5, #0x17]
-1:  b withOptions
+2:  b withOptions
 
 rows:
     checkPhase 0x30

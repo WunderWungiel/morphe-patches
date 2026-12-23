@@ -290,20 +290,20 @@ internal object SchoolRefreshEdits {
             "Account sync domain receiver (0xcf4d78)",
             "403f40f9008855f9504b40f91f00106b81000054625b409142b446f904501694a1035ff8a0831ef8" +
                 "13edf197e10316aa420080d2a0031ef8f5a11694e20300aa",
-            "53a91614",
+            "4ca91614",
         ),
         refreshHook(
             "Account sync guarded reload (0xcf4e10)",
             "a1835ef8a2835df864f74091847c45f98359fa97e10300aaa1831ef8364d1694a1035ff808000094" +
                 "e10300aaa1031ff8314d1694e00316aa8c4c1614c0901694",
-            "4aa916149ea91694",
+            "2ea91614d0a91694",
         ),
         // These handlers drop their reload Future. Return it to a pull only.
         refreshHook(
             "Attendance week refresh return (0xf5f5d0)",
             "00010054d0c20091f00100f9a1835ff8e20300aa64034191844444f92de6f097e00316aaef031daa" +
                 "fd79c1a8c0035fd6d3e60c94f0ffff17fd79bfa9fd030faa",
-            "eaff0c14",
+            "1c000d14",
         ),
         refreshHook(
             "Attendance year refresh domain branch (0xf5f618)",
@@ -315,50 +315,50 @@ internal object SchoolRefreshEdits {
             "Attendance year refresh return (0xf5f624)",
             "8901005461c77df90cbde197703b7df91f00106b61000054a1835ff8c497f197e00316aaef031daa" +
                 "fd79c1a8c0035fd6bee60c94f4ffff17fd79bfa9fd030faa",
-            "d5ff0c14",
+            "07000d14",
         ),
         // Calendar reloads after a blocking sync of the visible span.
         refreshHook(
             "Calendar reload span (0xd8e200)",
             "a0035ef8207000f8e20301aaa1835df846a7e797a1035ff8a2835df8e30300aa11000094e10300aa" +
                 "a1031ff836e81394e00316aa91e71314c52b1494d0ffff17",
-            "59451494",
+            "90451494",
         ),
         refreshHook(
             "Calendar reload phase (0xd8e204)",
             "207000f8e20301aaa1835df846a7e797a1035ff8a2835df8e30300aa11000094e10300aaa1031ff8" +
                 "36e81394e00316aa91e71314c52b1494d0ffff17e0000036",
-            "63451414",
+            "9a451414",
         ),
         refreshHook(
             "Calendar reload completion (0xd8e210)",
             "46a7e797a1035ff8a2835df8e30300aa11000094e10300aaa1031ff836e81394e00316aa91e71314" +
                 "c52b1494d0ffff17e000003609f05ff8297d4cd371e982d2",
-            "70451414",
+            "a7451414",
         ),
         refreshHook(
             "Calendar sync marker (0xd9072c)",
             "a3031ef8e30302aaa1031ff8a2831ef8502740f9ff0110eba9070054610080d2d52e1494e20300aa" +
                 "a1035ff8a2831df841f000b8a3835ef8433001b8a5035ef8",
-            "3c3c1494",
+            "733c1494",
         ),
         refreshHook(
             "Calendar sync options (0xd907b0)",
             "a3835ef8a5035ef822000094e10300aaa1031ff8d0de1394a0031ff840b9eb97a3835df861134191" +
                 "21e045f9a0831ef8020880d2a72f1494a3835df861134191",
-            "273c1414",
+            "5e3c1414",
         ),
         refreshHook(
             "Calendar blocking sync (0xd9080c)",
             "6413419184e845f932b8eb97b0835ef8f00100f9a1035ff864334091840847f919b3f097e00316aa" +
                 "11de131445221494c3ffff17fd79bfa9fd030faaef0102d1",
-            "1e3c1494",
+            "553c1494",
         ),
         refreshHook(
             "Calendar sync result (0xd90810)",
             "84e845f932b8eb97b0835ef8f00100f9a1035ff864334091840847f919b3f097e00316aa11de1314" +
                 "45221494c3ffff17fd79bfa9fd030faaef0102d1b6831ff8",
-            "243c1414",
+            "5b3c1414",
         ),
         // Lesson plan: the landscape scroll view, then both portrait tabs with their empty results.
         refreshHook(

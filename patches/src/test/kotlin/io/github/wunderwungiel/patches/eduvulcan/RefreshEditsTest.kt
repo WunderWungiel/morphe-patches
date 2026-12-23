@@ -53,9 +53,9 @@ class RefreshEditsTest {
 
     @Test
     fun `payload and hooks match the linked code`() {
-        assertEquals("0c71e635d5fa9a46ae701c5ba428a74e6c57b5e6af49dc0ce71bc6281d36b309", NativePatcher.sha256(RefreshCode.payload))
+        assertEquals("240bb2e403ba8707e1971c89d0b857c473fe44e0cfa23bbc836bb8a744b3df96", NativePatcher.sha256(RefreshCode.payload))
         val hooks = RefreshCode.hooks.toSortedMap().values.map { it.bytes }.reduce(ByteArray::plus)
-        assertEquals("329649568c5af97d9c57c16c158ef7138af6af5e738ab2becf78bcce2f84f748", NativePatcher.sha256(hooks))
+        assertEquals("981d01f048fd7470784d9941ce2309cc297c1044f4f4846313c877e2811166e7", NativePatcher.sha256(hooks))
     }
 
     @Test
@@ -79,8 +79,9 @@ class RefreshEditsTest {
         )
         assertEquals(listOf(0x9bd470, 0x87c86c), branches(entry(0xb87c78), entry(0xb87c78, 1)))
         val options = entry(0x87c95c)
-        expectCode(options + 24, "a97001b8") // stur w9, [x5, #0x17]
-        assertEquals(0x87c964, branch(word(options + 28), options + 28))
+        // Forced for the Messages sync and for a pull's range sync, which returns to 0xcf4e10.
+        expectCode(options + 40, "c9820091a97001b8") // true; stur w9, [x5, #0x17]
+        assertEquals(0x87c964, branch(word(options + 48), options + 48))
     }
 
     @Test
@@ -114,7 +115,8 @@ class RefreshEditsTest {
     @Test
     fun `messages and school reloads check the controller sentinel, null and closed bit`() {
         // ldr x12, [x26, #0x90]; cmp w11, w12 after loading the controller from x1 or x10.
-        val checks = find("4c4b40f97f010c6b")
+        // The range sync checks its late component at x1+0x2b the same way.
+        val checks = find("4c4b40f97f010c6b").filter { code(it - 4, 4).toHexString() != "2bb042b8" }
         assertEquals(listOf("2bf040b8", "4bf140b8", "4bf140b8"), checks.map { code(it - 4, 4).toHexString() })
         for (check in checks) {
             expectCode(check + 12, "7f01166b")

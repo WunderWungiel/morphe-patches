@@ -145,7 +145,7 @@ class SchoolRefreshEditsTest {
     }
 
     @Test
-    fun `manual sync validates the captured account state and controller before reloading`() {
+    fun `manual sync validates the captured account and controllers before reloading`() {
         val dispatch = entry(0xcf4e10, 1)
         val stale = dispatch - 4
         assertEquals(0xcf4e24, branch(word(stale), stale))
@@ -158,8 +158,8 @@ class SchoolRefreshEditsTest {
                 else -> null
             }
         }
-        // Account, state and controller, then the Grades controller, periods and tab state.
-        assertEquals(listOf(1, 1, 0, 0, 2, 0, 0, 2, 0, 0, 1, 0, 1), guards)
+        // Account and controller, then the Grades controller, its period and the tab's period.
+        assertEquals(listOf(1, 0, 0, 2, 0, 0, 2, 0, 0, 1), guards)
         val reloads = branches(dispatch).filter { it !in addresses }.take(14)
         assertEquals(
             listOf(
@@ -185,10 +185,12 @@ class SchoolRefreshEditsTest {
         // Scroll view, Context, closure, indicator, Screen, Scaffold, Expanded and array barrier.
         // Then the Calendar's warmup span and its await, both sync kinds, options and async return.
         // The lesson plan reuses the Calendar's range sync and awaits it itself.
+        // The other school screens ask for their own dataset: domain lookup and six queries.
         val helpers = listOf(
             0xb63c04, 0x129c280, 0x129c660, 0xb8abc4, 0x91a694, 0x8c4c80, 0xb284e8, 0x129d674,
             0xd8e244, 0xd8e20c, 0x87c86c, 0x9bd470, 0x87e8bc, 0x1288084,
             0xd906f8, 0x12882e4,
+            0x9701cc, 0x9beb24, 0xd78554, 0xd6f4f4, 0xd7487c, 0xd721d4, 0xe1ccdc,
         )
         for (target in continuations + helpers) assertTrue(target in targets, "missing ${target.toString(16)}")
     }
@@ -251,11 +253,23 @@ class SchoolRefreshEditsTest {
     }
 
     @Test
-    fun `lesson plan pull compares the selected date because its state changes during a sync`() {
-        // Decompress both states' dates only for PlanCubit (class 4494, 8 after TimetableCubit).
-        // cmp w17, #8; b.ne over the next three; current date in w11, captured date in w12; cmp
-        val check = find("3f220071810000546b811c8b6b7140b82cf141b87f010c6b").single()
-        assertTrue(check in entry(0xcf4e10) until entry(0xcf4e10, 1))
+    fun `range sync runs only for the screens whose reload has a dataset query`() {
+        // movz x10, #0x21d0, lsl #16; movk x10, #0x2000, lsl #48; lsr x10, x10, x17; tbz w10, #0
+        val load = find("0a3aa4d20a00e4f24a25d19a").single()
+        assertTrue(load in entry(0xcf4e10) until entry(0xcf4e10, 1))
+        assertEquals(0x36, word(load + 12) ushr 24)
+        val mask = (((word(load) ushr 5) and 0xffff).toLong() shl 16) or (((word(load + 4) ushr 5) and 0xffff).toLong() shl 48)
+        // Homework, Grades summary, current and subject list, Exams and Attendance week, counted from TimetableCubit.
+        assertEquals(setOf(4506, 4508, 4509, 4510, 4515, 4547), (0..63).filter { mask ushr it and 1 == 1L }.map { it + 4486 }.toSet())
+    }
+
+    @Test
+    fun `a pull is dropped when its snapshot left new space`() {
+        // tbz w9, #3 guards both stores that follow a provider lookup.
+        val guards = addresses.filter { word(it) and 0xfff8001f.toInt() == 0x36180009 }
+        val dropped = guards.map { it + (((word(it) shl 13) shr 16) and -4) }
+        assertEquals(2, guards.size)
+        assertContentEquals(hex("e00316aae10300aa"), code(dropped.distinct().single(), 8)) // no Future to await
     }
 
     @Test
