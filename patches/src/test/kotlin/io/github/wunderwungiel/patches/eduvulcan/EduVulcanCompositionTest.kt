@@ -3,7 +3,6 @@ package io.github.wunderwungiel.patches.eduvulcan
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.SupportedAbi
 import io.github.wunderwungiel.patches.shared.native.NativePatcher
-import io.github.wunderwungiel.patches.shared.native.NativeReplacement
 import io.github.wunderwungiel.patches.shared.native.hex
 import kotlin.test.*
 
@@ -47,81 +46,77 @@ class EduVulcanCompositionTest {
     )
 
     private val refreshFixtures = mapOf(
-        0x87c95c to "cf882814",
-        0xb3fdb8 to "e07b1d1440003fd62a7c1d14",
-        0xb87a34 to "6a5c1c14",
-        0xb87b60 to "2d5c1c14",
-        0xb87c6c to "f25b1c14",
-        0xb87c78 to "f85b1c94fd5b1c14",
-        0xb87cc0 to "fe5b1c14",
-        0xbc6bc0 to "ee611b14",
-        0xbc6bc8 to "fa611b14",
-        0xc0fc48 to "ff3c1a140dd4f297053d1a14",
-        0xc106a8 to "823a1a1475d1f297883a1a14",
-        0xc113ec to "4c371a1424cef29752371a14",
-        0xc29248 to "94da1914",
-        0xc293a8 to "32da1914",
-        0xc37c24 to "3b9e1914",
-        0xc37c28 to "409e1914",
-        0xc37c3c to "6a9e1914",
-        0xcf4d78 to "e2a61614",
-        0xcf4e10 to "c4a616142da71694",
-        0xd673b8 to "31e01414",
-        0xd6f070 to "e9c21414",
-        0xd6f0d8 to "c1c21414",
-        0xd6f1c0 to "8dc21414",
-        0xd76348 to "b0a41414",
-        0xd76d64 to "87a31414",
-        0xd76ed4 to "25a31414",
-        0xdc85c0 to "465b1314",
-        0xdc85d8 to "4e5b1314",
-        0xdc85f8 to "4d5b1314",
-        0xdc8600 to "595b1314",
-        0xdcf658 to "cc3e1314",
-        0xdcf65c to "d43e1314",
-        0xdcf6b4 to "b93e1314",
-        0xdd0634 to "f13a1314",
-        0xdd0638 to "f93a1314",
-        0xdd0690 to "de3a1314",
-        0xdd1938 to "4c361314",
-        0xdd193c to "54361314",
-        0xdd1994 to "39361314",
-        0xdd6ea8 to "47211314",
-        0xdd6f08 to "3d211314",
-        0xdd7248 to "72201314",
-        0xdd7280 to "72201314",
-        0xdd7d60 to "cc1d1314",
-        0xdd7d64 to "cf1d1314",
-        0xdd7d80 to "de1d1314",
-        0xdd7dc4 to "a91d1314",
-        0xe19acc to "d7171214",
-        0xe1d8c0 to "21081214",
-        0xe1d8c4 to "24081214",
-        0xe3443c to "80ad1114",
-        0xe34484 to "77ad1114",
-        0xe34488 to "81ad1114",
-        0xe41b14 to "30721114",
-        0xe41ba4 to "0b721114",
-        0xe41c14 to "ec711114fa7111940b721114",
-        0xe41c40 to "e7711114",
-        0xe44864 to "d26b1114",
-        0xe44b58 to "946b1114",
-        0xe44b94 to "8b6b1114",
-        0xe46448 to "3d601114",
-        0xe464d0 to "6d6011947d601114",
-        0xf5f5d0 to "32fe0c14",
+        0x87c95c to "cc8a2814",
+        0xb3fdb8 to "687d1d1440003fd6787d1d14",
+        0xb87a34 to "675e1c14",
+        0xb87b60 to "2a5e1c14",
+        0xb87c6c to "ef5d1c14",
+        0xb87c78 to "f55d1c94fa5d1c14",
+        0xb87cc0 to "fb5d1c14",
+        0xbc6bc0 to "2f5f1b14",
+        0xbc6bc8 to "2a5f1b14",
+        0xc0fc48 to "5a3a1a140dd4f297643a1a14",
+        0xc106a8 to "dc371a1475d1f297e6371a14",
+        0xc113ec to "a5341a1424cef297af341a14",
+        0xc29248 to "f5d61914",
+        0xc293a8 to "89d61914",
+        0xc37c24 to "5c9b1914",
+        0xc37c28 to "609b1914",
+        0xc37c3c to "6b9b1914",
+        0xcf4d78 to "eba81614",
+        0xcf4e10 to "cda816141aa91694",
+        0xd673b8 to "66dd1414",
+        0xd6f070 to "47bf1414",
+        0xd6f1c0 to "dabe1414",
+        0xd76348 to "b1a11414",
+        0xd76d64 to "e19f1414",
+        0xd76ed4 to "759f1414",
+        0xd8e200 to "cb441494",
+        0xd8e204 to "d5441414",
+        0xd8e210 to "e2441414",
+        0xd8fee4 to "e03b1414",
+        0xd8fee8 to "e23b1414",
+        0xd90018 to "b23b1414",
+        0xd900b4 to "913b1414",
+        0xd9072c to "ae3b1494",
+        0xd907b0 to "943b1414",
+        0xd9080c to "8b3b1494",
+        0xd90810 to "913b1414",
+        0xdc85c0 to "8f581314",
+        0xdc85d8 to "86581314",
+        0xdc85f8 to "91581314",
+        0xdc8600 to "8c581314",
+        0xdcf65c to "2c3c1314",
+        0xdcf6b4 to "0d3c1314",
+        0xdd0638 to "4b381314",
+        0xdd0690 to "2c381314",
+        0xdd193c to "a0331314",
+        0xdd1994 to "81331314",
+        0xdd6ea8 to "851e1314",
+        0xdd6f08 to "6a1e1314",
+        0xdd7248 to "b01d1314",
+        0xdd7280 to "9c1d1314",
+        0xdd7d64 to "001b1314",
+        0xdd7d80 to "ff1a1314",
+        0xdd7dc4 to "de1a1314",
+        0xe19acc to "5a141214",
+        0xe1d8c0 to "be041214",
+        0xe1d8c4 to "bf041214",
+        0xe3443c to "03aa1114",
+        0xe34484 to "f5a91114",
+        0xe34488 to "faa91114",
+        0xe41b14 to "8b721114",
+        0xe41ba4 to "66721114",
+        0xe41c14 to "477211144028f69754721114",
+        0xe41c40 to "42721114",
+        0xe44864 to "7d681114",
+        0xe44b58 to "28681114",
+        0xe44b94 to "1f681114",
+        0xe46448 to "c8621114",
+        0xe464d0 to "bc621194cc621114",
+        0xf5f5d0 to "5cff0c14",
         0xf5f618 to "e1010054",
-        0xf5f624 to "1dfe0c14",
-        0xd8e200 to "04471494",
-        0xd8e204 to "0e471414",
-        0xd8e210 to "1b471414",
-        0xd9072c to "e73d1494",
-        0xd907b0 to "cd3d1414",
-        0xd9080c to "c43d1494",
-        0xd90810 to "ca3d1414",
-        0xe6ef1c to "60e7409100ac40f9",
-        0xe6ef58 to "69c31014",
-        0xe6ef5c to "6cc31014",
+        0xf5f624 to "47ff0c14",
     )
 
     private val digests = mapOf(
@@ -136,7 +131,7 @@ class EduVulcanCompositionTest {
     )
 
     private fun sizeFor(state: Set<Patch>) = when {
-        Patch.Refresh in state -> "48ffb30000000000"
+        Patch.Refresh in state -> "64f6b30000000000"
         Patch.Messages in state -> "c4e3b30000000000"
         else -> "a0e3b30000000000"
     }
@@ -184,9 +179,8 @@ class EduVulcanCompositionTest {
     fun `integration - every patch order matches the recorded bytes and rejects reapplication`() {
         val original = EduVulcanArchive.read(EduVulcanBuild.nativePath)
         assertEquals(EduVulcanBuild.nativeSha256, NativePatcher.sha256(original))
-        val edit = RefreshEdits.edits.single { it.offset == 68 }
-        val payload = (edit.replacement as NativeReplacement.Bytes).bytes
-        assertEquals("46e89271c97e06775efe66470e6b8b08ea9f57f7521adf536ae596086e7ba108", NativePatcher.sha256(payload))
+        val payload = RefreshCode.payload
+        assertEquals("866531af0bfcb49f73b6f0e363e209224264579c30440bf79bf7b004eb7d5697", NativePatcher.sha256(payload))
         val states = digests.keys.associateWith { fixtureState(original, it, payload) }
         assertEquals(digests, states.mapValues { NativePatcher.sha256(it.value) })
         assertContentEquals(ByteArray(36), states.getValue(setOf(Patch.Refresh)).copyOfRange(0x129e3a0, 0x129e3c4))

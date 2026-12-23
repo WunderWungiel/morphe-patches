@@ -14,10 +14,10 @@ RX `p_filesz`, `p_memsz` and `.text` `sh_size` share the size below in every pat
 | Premium | `0xb3e3a0` | `b88c0dc720942a5fd024831bb2a700eb9b2a3fbb11267e1adc2adb6b326e24c1` |
 | Web portal | `0xb3e3c4` | `7e45e51bdf5b5767b928db4a2a8aa9e22197004faf5ca8fca04005de547be8ae` |
 | Premium + web portal | `0xb3e3c4` | `6e108a734c0a783782488a840aca70ef504c4a1a86d5a8d1cbbb89f5ba77f26f` |
-| Refresh | `0xb3ff48` | `d45052fa4a195523bfe37ccc670903783d7254c34e1febac112c0da73d11ae9d` |
-| Premium + refresh | `0xb3ff48` | `c6773e4ebde1828f3992fafe0c568ec1f13d3b05f79e346bd2c8cfab9646531f` |
-| Web portal + refresh | `0xb3ff48` | `e901fae2c8c7a36b9c619d1c414ac57586366c4de6900112d7cede01f7742882` |
-| All three | `0xb3ff48` | `9516d4751b9804fb11585fc6449a81e7925d7c1621b500fdd2c28b970f3f668c` |
+| Refresh | `0xb3f664` | `8fa3d41b9656d4291ee368d5dff58a5978c2c4d15d2926d4d699011f42e89311` |
+| Premium + refresh | `0xb3f664` | `0abdf14053c3e8f390cb4eed6b0c373cb1f7c788986494e4833b4423029c1da8` |
+| Web portal + refresh | `0xb3f664` | `8f369ae8936cf4066f22cb3775b2df4fd6bb2f754b14afe63e2442e8909629af` |
+| All three | `0xb3f664` | `f171a26c8f2900442b6dfab112ffd35018c45fb359ea39bd88568eac4432db7b` |
 
 ## Patches
 
@@ -85,19 +85,19 @@ Addresses are for the original `libapp.so` above, where file offsets equal virtu
 | `Messages refresh rows` | `0xb87cc0` | After the local await drops stale, closed-cubit or null results before emitting; normal copy path resumes at `0xb87cc4` |
 | `Messages refresh empty` | `0xe41b14` | Routes the empty-list branch through the shared RefreshIndicator wrapper without losing the localized empty child |
 | `Messages refresh fallback` | `0xe41ba4` | Routes the fallback SizedBox through the same wrapper; scrollable physics set to `AlwaysScrollableScrollPhysics` |
-| `Messages refresh allocation` | `0xe41c14` | Frameless stages preserve builder/controller roots across `ListView`, `SingleChildScrollView`, context, closure and indicator allocation |
+| `Messages refresh allocation` | `0xe41c14` | Keep the original `ListView` allocation and use its return address for the shared wrapper |
 | `Messages refresh populated` | `0xe41c40` | Sets the populated list physics and keeps the original constructor and Expanded layout |
-| `Shared refresh callback` | `0xe46448` | Recognize our closure markers and preserve Timeline’s throttler for ordinary callbacks |
+| `Shared refresh callback` | `0xe46448` | Recognize our closures by the type argument in their Context and preserve Timeline’s throttler for ordinary callbacks |
 | `Shared refresh invoke` | `0xe464d0` | Dispatch lookup, Messages reload or a school pull through the mapped call site |
-| Pull-to-refresh payload | `0x129e3c4–0x129ff48` | 7,044 bytes, 184 left before the bound. Keep the preceding 36 bytes for the web portal selector |
+| Pull-to-refresh payload | `0x129e3c4–0x129f664` | 4,768 bytes, 2,460 left before the bound. Keep the preceding 36 bytes for the web portal selector |
 
 | `SchoolRefreshEdits` | Hook sites | Effect |
 | --- | --- | --- |
 | Week portrait | `0xc0fc48`, `0xc106a8`, `0xc113ec` | Wrap the vacation, loaded and loading scroll views inside the Scaffold. Keep the floating action button and horizontal date controls |
-| Week landscape | `0xdcf658`, `0xdd0634`, `0xdd1938` | Use each CustomScrollView allocator return and builder epilogue to wrap the existing vertical scrollable |
-| Month | `0xdc85c0`, `0xdc85f8`, `0xd673b8` | Give empty content a scroll view and the populated list always-scrollable physics |
-| Year portrait | `0xbc6bc0`, `0xdd7d60`, `0xdd7dc4` | Wrap the outer list widget. Make short Padding scrollable and set populated list physics |
-| Year landscape | `0xdd6ea8`, `0xdd7248` | Wrap either the short CustomScrollView or full SingleChildScrollView |
+| Week landscape | `0xdcf65c`, `0xdcf6b4`, `0xdd0638`, `0xdd0690`, `0xdd193c`, `0xdd1994` | Wrap the finished CustomScrollView at the builder epilogue, reusing its allocator’s return address |
+| Month | `0xdc85c0`, `0xdc85d8`, `0xdc85f8`, `0xdc8600`, `0xd673b8` | Give empty content a scroll view and the populated list always-scrollable physics |
+| Year portrait | `0xbc6bc0`, `0xbc6bc8`, `0xdd7d64`, `0xdd7d80`, `0xdd7dc4` | Wrap the outer list widget. Make short Padding scrollable and set populated list physics |
+| Year landscape | `0xdd6ea8`, `0xdd6f08`, `0xdd7248`, `0xdd7280` | Wrap either the short CustomScrollView or full SingleChildScrollView |
 | School announcements | `0xc37c24`, `0xc37c28`, `0xc37c3c` | Build the indicator before Screen and pass it as the body. Preserve the existing provider and cubit |
 | Account sync | `0xcf4d78`, `0xcf4e10` | Resolve the captured cubit's domain, then validate the pull before dispatching its local reload |
 | Grades tabs | `0xd76348` | Wrap each actual `TabBarView` child in a `RefreshIndicator`; keep unavailable diagnostic tabs absent and preserve the original closure context and `NestedScrollView` continuation |
@@ -106,10 +106,11 @@ Addresses are for the original `libapp.so` above, where file offsets equal virtu
 | Notes tabs | `0xe44864` | Wrap both `_NotesTabContent` children in `RefreshIndicator`; preserve the `DefaultTabController`, `Column` and category order |
 | Notes empty and populated tabs | `0xe44b58`, `0xe44b94` | Make an empty category a viewport-sized vertical scrollable and give the populated `ListView` always-scrollable physics |
 | Homework portrait empty and populated | `0xe3443c`, `0xe34484`, `0xe34488` | Wrap the empty branch in an `Expanded` viewport with a viewport-sized scrollable, and wrap the populated list with always-scrollable physics while preserving the date selector and callbacks |
-| Homework landscape | `0xd76ed4`, `0xd76d64` | Wrap the existing always-scrollable `CustomScrollView` before `Screen`; the trampoline preserves normal date-period reads |
-| Exams portrait | `0xd6f0d8`, `0xd6f070`, `0xd6f1c0` | Stash the cubit in the freed selected-date slot, make the outer `SingleChildScrollView` always-scrollable, and wrap it before `Screen` |
-| Exams landscape | `0xc29248`, `0xc293a8` | Capture the `BuildContext`, wrap the existing always-scrollable `CustomScrollView` before `Screen`; the trampoline preserves normal agenda construction |
-| Calendar grid | `0xe6ef1c`, `0xe6ef58`, `0xe6ef5c` | Make the day grid accept drags and wrap it before its `Flexible` parent |
+| Homework landscape | `0xd76d64`, `0xd76ed4` | Wrap the existing always-scrollable `CustomScrollView` before `Screen`. The cubit comes from a callback inside the body |
+| Exams portrait | `0xd6f070`, `0xd6f1c0` | Make the outer `SingleChildScrollView` always-scrollable and wrap it before `Screen`. The cubit comes from a callback inside the body |
+| Exams landscape | `0xc29248`, `0xc293a8` | Wrap the existing always-scrollable `CustomScrollView` before `Screen`. The `BuildContext` comes from a callback inside the body |
+| Calendar week switcher | `0xd8fee4`, `0xd8fee8` | Put the day-name strip in its own always-scrollable view. This is where a pull starts |
+| Calendar screen | `0xd90018`, `0xd900b4` | Wrap the screen’s `Column`. The `BuildContext` comes from the `onHorizontalDragEnd` callback inside it, because the app reuses the build Context’s frame slot at `0xd8ffb8` |
 | Calendar reload | `0xd8e200`, `0xd8e204`, `0xd8e210` | For a pull, `TimetableCubit.warmup` waits for `_refresh`, then for `warmupSpan` |
 | Calendar range sync | `0xd9072c`, `0xd907b0`, `0xd9080c`, `0xd90810` | For that call only, `_refresh` uses forced options without callbacks, runs `Data.synchronizeBlocking` and returns its Future |
 | Week and Year returns | `0xf5f5d0`, `0xf5f618`, `0xf5f624` | Return the Future only to the manual caller at `0xcf4e18`. Preserve the non-HebeCE null return |
@@ -121,21 +122,23 @@ Addresses are for the original `libapp.so` above, where file offsets equal virtu
 
 The Polish routes are Frekwencja (regular Attendance) and Informacje (`school_announcements`). Ogłoszenia (`announcements`), Statistics and kindergarten layouts are separate. Wrap only the vertical scrollable within a tab. Keep Flutter’s default gesture handling. SingleChildScrollView stores physics at `0x1f`, while ListView and CustomScrollView use `0x1b`.
 
-Messages uses true as its callback marker. Portrait Week uses false and reads its cubit through the captured BuildContext. Landscape Week and Informacje capture their cubits directly. Month and Year use provider lookup. Their four type-argument markers are in the object pool at `0x40820`, `0x3dad8`, `0x5ccb8` and `0x40830` respectively.
+Every indicator uses one stage machine, `wrapper` in `eduvulcan-refresh.S`. It performs one allocation at a time and returns through a call site of the original function. Only the slots in that site’s stack map survive an allocation, and a stale reference left in one breaks the collector. The Homework landscape and Exams frames no longer track the cubit or `BuildContext` where the wrapper starts, so those come from a callback captured inside the finished body.
 
-A school pull snapshots the cubit, state and selected account in a fresh Dart Context (class 30). It reuses `SchoolAnnouncementCubit.forceRefresh` at `0xcf4d30`. All four cubits inherit the same domain lookup. The method constructs a single-domain list and forced options, then awaits `DataSynchronizationComponent.synchronize` at `0xcf4e0c`. This can update other datasets in the selected account. Passing no domains would enumerate all synchronizable domains.
+The callback reuses Timeline’s closure, whose Context holds a widget first. Ours hold the cubit’s `TypeArguments` (class 48) and then the pull target. A target below class 4560 is the cubit itself. Otherwise it is a `BuildContext`, and the type argument selects the provider. The type arguments are in the object pool: Messages `0x3e248`, Week `0x40820`, Month `0x5ccb8`, Year `0x40830`, announcements `0x3dad8`, Grades `0x3bbe8`, `0x3bbf8`, `0x3e488` and `0x3c1e0`, Notes `0x40d18`, Homework `0x3e400`, Exams `0x3e6d0` and Calendar `0x3d320`.
+
+A school pull keeps the cubit, state and selected account in a fresh Dart Context (class 30), so nothing in the reused closure changes between pulls. It reuses `SchoolAnnouncementCubit.forceRefresh` at `0xcf4d30`. All four cubits inherit the same domain lookup. The method constructs a single-domain list and forced options, then awaits `DataSynchronizationComponent.synchronize` at `0xcf4e0c`. This can update other datasets in the selected account. Passing no domains would enumerate all synchronizable domains.
 
 Before the second await, discard the reload if the account or state changed or the controller is unavailable or closed. Dispatch by build-specific class ID to Year (4546), Week (4547), Month (4550), announcements (4492), Grades partial (4509), Grades summary (4508), Grades diagnostic (4512), Grades list (4510) or Notes (4498). The original announcements receiver bypasses the snapshot checks. Week keeps its stock `synchronize: false` event path. Its local `getAttendances` alone only queues WorkBus work. The original second await at `0xcf4e20` covers the local reload. The marked callback handles errors through the shared completion hook.
 
-Grades and Notes use the same account-scoped sync. Grades tabs keep their lookup stage in the indicator's closure Context, which outlives the pull, so the last stage resets it. Grades tabs first resolve the visible tab cubit, then `GradesCubit`, then snapshot the visible cubit, state, account, `GradesCubit` and selected `Period` in a five-slot Context. `validatePull` compares the visible state and also checks that the current `GradesCubit` period and the visible state period still match the snapshot period, rejecting a completion after a semester change. Grades reloads use the existing cubit paths (`getData`, `getSummaryGrades`, `getDiagnosticGrades`, `getGrades`) with their default period/subject state. Grades and Notes provider markers are the `TypeArguments` objects at `0x3bbe8`, `0x3bbf8`, `0x3e488`, `0x3c1e0` and `0x40d18`. Notes reload uses `getNotes` with the cubit's existing `markAsRead` value; category order and the tab controller are untouched. The diagnostic tab was absent on the baseline profile; its populated scrollable physics is hooked, while its empty and loading early returns remain non-scrollable and are an explicit coverage gap.
+Grades and Notes use the same account-scoped sync. The Grades tabs also look up `GradesCubit` (`0x3bbd8`) and add it and its selected `Period` to the snapshot. `validatePull` compares that period with the current one and with the visible tab’s, which rejects a completion after a semester change. Grades reloads use the existing cubit paths (`getData`, `getSummaryGrades`, `getDiagnosticGrades`, `getGrades`) with their default period/subject state. Notes reload uses `getNotes` with the cubit's existing `markAsRead` value; category order and the tab controller are untouched. The diagnostic tab was absent on the baseline profile; its populated scrollable physics is hooked, while its empty and loading early returns remain non-scrollable and are an explicit coverage gap.
 
-Homework and Exams use the same account-scoped sync and snapshot path. Homework markers are the cubit type and BlocBuilder tuple at `0x3e400` and `0x53148`; Exams markers are `0x3e6d0` and `0x52db8`. Class IDs 4506 and 4515 dispatch to `getWeekHomework` and `getWeekExams`; Homework omits the named date so the reload follows the snapshot state date, while Exams passes `state.selectedDate`. The snapshot account, state and controller checks reject a stale completion after switching weeks or accounts. The selected week comes from the existing state, so month and year boundaries use the app's own week bounds. Homework portrait wraps an empty page in an `Expanded` viewport around a viewport-sized scrollable and gives the populated list always-scrollable physics; Exams portrait gives its outer `SingleChildScrollView` always-scrollable physics; both landscape `CustomScrollView`s already have it. Device checks for switching weeks during sync, pending homework completion edits, week boundaries, repeated pulls and sideways swipes on short lists remain pending.
+Homework and Exams use the same account-scoped sync and snapshot path. Class IDs 4506 and 4515 dispatch to `getWeekHomework` and `getWeekExams`; Homework omits the named date so the reload follows the snapshot state date, while Exams passes `state.selectedDate`. The snapshot account, state and controller checks reject a stale completion after switching weeks or accounts. The selected week comes from the existing state, so month and year boundaries use the app's own week bounds. Homework portrait wraps an empty page in an `Expanded` viewport around a viewport-sized scrollable and gives the populated list always-scrollable physics; Exams portrait gives its outer `SingleChildScrollView` always-scrollable physics; both landscape `CustomScrollView`s already have it. Device checks for switching weeks during sync, pending homework completion edits, week boundaries, repeated pulls and sideways swipes on short lists remain pending.
 
 ### Calendar sync window
 
 The account-scoped sync is not enough for timetables. `HebeDataSync._getDataset` (`0x120c44c`) fetches Monday plus five days for weeks −7, 0 and +7 days only (the array at `0x120c504`). Changing the selected week calls `_refresh` for it (`0xd906cc`), which queues a sync without waiting.
 
-A Calendar pull therefore runs the account sync, then `warmup` (class 4486, with the `TimetableConfigCubit` state from the snapshot). `warmup` computes the visible span. Its hooks keep cubit, start and end in a Context at `-0x10`, wait for the blocking `_refresh`, then reload through `warmupSpan`. `_refresh` recognises the pull by return address `0xd8e210` and marks it with a fourth Context slot. Other callers keep the stock path. The provider markers are the `TypeArguments` at `0x3d320` (`TimetableCubit`) and `0x3d2e0` (`TimetableConfigCubit`).
+A Calendar pull therefore runs the account sync, then `warmup` (class 4486, with the config from `TimetableConfigCubit`’s state). The state itself is a smaller object: passing it makes `warmup` read a day count beyond its end. `warmup` computes the visible span. Its hooks keep cubit, start and end in a Context at `-0x10`, wait for the blocking `_refresh`, then reload through `warmupSpan`. `_refresh` recognises the pull by return address `0xd8e210` and marks it with a fourth Context slot. Other callers keep the stock path. `TimetableConfigCubit` is looked up with `0x3d2e0`.
 
 The lesson plan is not covered. `PlanCubit.getLessonPlanFuture` (`0xba08ac`) also only queues its sync, and its state is re-emitted during the account sync, so the state-identity guard used by the other screens would skip the reload.
 
@@ -172,7 +175,7 @@ In Blutter after `app.LoadInfo()`, use `ReversePc::FindStackMap` at each relocat
 | `c0fc50`, `c106b0`, `c113f4` | −0x10, −8 and −8 respectively tracked, −0x28 raw |
 | `dcf65c`, `dd0638`, `dd193c`, `dd7d64` | −8 tracked, −0x10 raw |
 | `c37c28` | −8 and −0x10 tracked, −0x18 raw |
-| `e34488` | 5 spill slots, −8 tracked; child, capture and stage in tagged argument slots |
+| `e34488` | −8 (child) tracked; callback and stage in tagged argument slots |
 | `d76d64` | 7 spill slots, −8, −0x10 and −0x18 tracked |
 | `d6f070` | 10 spill slots, −8, −0x10, −0x18, −0x20, −0x28 and −0x30 tracked |
 | `c29248` | 7 spill slots, −8, −0x18, −0x20 and −0x28 tracked |
@@ -183,7 +186,8 @@ In Blutter after `app.LoadInfo()`, use `ReversePc::FindStackMap` at each relocat
 | `d907b0` | −8, −0x10 and −0x28 tracked |
 | `d907f8` | −8, −0x10 and −0x18 tracked |
 | `d90810` | Only −8 tracked. The options object is read from the outgoing slot |
-| `e6ef04`, `e6ef5c` | Only −8, then only −0x10 tracked |
+| `d8fee8` | −8, −0x10, −0x20, −0x28 and −0x30 tracked |
+| `d90018` | −8 to −0x20 tracked, −0x30 raw |
 
 ## App behavior
 - **Success.** `EnvelopeResponseVerifierInterceptor` (`0xfec674`) accepts only status code 0. The app retries only GET requests.
@@ -211,8 +215,8 @@ In Blutter after `app.LoadInfo()`, use `ReversePc::FindStackMap` at each relocat
 ## Validation
 
 - **Automated checks** cover hook bytes and branch destinations. Archive tests verify the original DEX hashes, all native patch orders, ELF sizes, unrelated bytes and rejection of modified inputs. These tests do not execute Dart.
-- **School wrappers.** ARM64 emulation at two image bases covered the 13 wrapper paths with simulated allocators, moved roots, reload dispatch and stale account, state and controller checks. Grades tabs, Grades list, Notes tabs, Notes empty/populated content and diagnostic physics were also emulated with the same allocator model, including semester and state stale guards. Homework portrait empty/populated, Homework landscape, Exams portrait stash/wrap and Exams landscape normal/wrap paths were also emulated, including callback marker routing and `getWeekHomework`/`getWeekExams` reload dispatch. This does not exercise a live Dart collector or network.
-- **Calendar.** ARM64 emulation at two load addresses covered the indicator build, both provider lookups, two consecutive pulls, the date guard, `warmup` and `_refresh` with marked and unmarked callers, and moved arguments. It does not run Dart, the collector or the network. Nothing was checked on a device: the gesture matrix, a changed event in a distant week, offline behaviour and landscape remain open.
+- **Emulation.** ARM64 emulation at two image bases runs the original code around the wrapper hooks and the pull path of every screen. Each modelled allocation and provider lookup moves all objects, updates only what the app’s own stack map tracks and invalidates the rest. It covers all 28 builder branches, two consecutive pulls for each of the 16 pull types, every stale-pull check, `warmup` and `_refresh`. It does not run Flutter, the real collector or the network.
+- **Calendar on a device.** Builds up to 2026-12-23 crashed on every Calendar pull. The abort (`code_descriptors.cc: 825`, called from `0xe464d0`) came from a provider lookup on a `GestureDetector` field: the hook read a frame slot that the app had just reused. The emulator missed it because its test filled that slot by hand. The Calendar scenario now runs the app’s own code from the week switcher to the finished `Column`. Behind it, `warmup` also received the config cubit’s state instead of its config. The fixed payload was checked on a Galaxy S25 on 2026-12-23: repeated portrait pulls on Calendar (both tabs, a week in November), Exams, Homework and Attendance Week. On short pages a pull has to start on the content, because the blank area below it is outside the scroll view.
 - **Device coverage.** The earlier Week portrait prototype preserved the selected date and tab on straight and diagonal pulls on a Galaxy S25. Horizontal swipes still changed tabs and weeks. Repeat on the current payload. Month and Year were unavailable on that profile. All school layouts, Homework (including week switches during sync, pending completion edits, month/year boundaries and short-list swipes), Exams (including selected week/day, event badges and short-list swipes), Grades tabs (including semester change during a slow pull, tab swipes and subject expansion) and Notes (including an empty category, category selection and read behavior) still need live sync, offline retry, navigation during sync, repeated pulls and empty-to-populated checks on a device.
 - **Earlier checks** included Unicorn simulations at two image bases with moved references. Morphe Desktop 1.19.1 produced the expected native hashes for all seven selections. Only web portal builds included `webmsg/` and the Java helper.
 - **Galaxy S25** (API 37, Polish, no subscription) with the web portal and refresh, with and without Premium, showed the spinner settling in all folders on repeated pulls under 60 seconds apart. Overlapping swipes showed one spinner. Pagination, offline cache, reconnect, tab switches, backgrounding and memory pressure passed. Refresh alone preserved the locked screen.
