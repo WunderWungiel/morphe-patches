@@ -46,13 +46,13 @@ class EduVulcanCompositionTest {
     )
 
     private val refreshFixtures = mapOf(
-        0x87c95c to "cc8a2814",
-        0xb3fdb8 to "687d1d1440003fd6787d1d14",
-        0xb87a34 to "675e1c14",
-        0xb87b60 to "2a5e1c14",
-        0xb87c6c to "ef5d1c14",
-        0xb87c78 to "f55d1c94fa5d1c14",
-        0xb87cc0 to "fb5d1c14",
+        0x87c95c to "5a8b2814",
+        0xb3fdb8 to "f67d1d1440003fd6067e1d14",
+        0xb87a34 to "f55e1c14",
+        0xb87b60 to "b85e1c14",
+        0xb87c6c to "7d5e1c14",
+        0xb87c78 to "835e1c94885e1c14",
+        0xb87cc0 to "895e1c14",
         0xbc6bc0 to "2f5f1b14",
         0xbc6bc8 to "2a5f1b14",
         0xc0fc48 to "5a3a1a140dd4f297643a1a14",
@@ -63,25 +63,25 @@ class EduVulcanCompositionTest {
         0xc37c24 to "5c9b1914",
         0xc37c28 to "609b1914",
         0xc37c3c to "6b9b1914",
-        0xcf4d78 to "eba81614",
-        0xcf4e10 to "cda816141aa91694",
+        0xcf4d78 to "53a91614",
+        0xcf4e10 to "4aa916149ea91694",
         0xd673b8 to "66dd1414",
         0xd6f070 to "47bf1414",
         0xd6f1c0 to "dabe1414",
         0xd76348 to "b1a11414",
         0xd76d64 to "e19f1414",
         0xd76ed4 to "759f1414",
-        0xd8e200 to "cb441494",
-        0xd8e204 to "d5441414",
-        0xd8e210 to "e2441414",
+        0xd8e200 to "59451494",
+        0xd8e204 to "63451414",
+        0xd8e210 to "70451414",
         0xd8fee4 to "e03b1414",
         0xd8fee8 to "e23b1414",
         0xd90018 to "b23b1414",
         0xd900b4 to "913b1414",
-        0xd9072c to "ae3b1494",
-        0xd907b0 to "943b1414",
-        0xd9080c to "8b3b1494",
-        0xd90810 to "913b1414",
+        0xd9072c to "3c3c1494",
+        0xd907b0 to "273c1414",
+        0xd9080c to "1e3c1494",
+        0xd90810 to "243c1414",
         0xdc85c0 to "8f581314",
         0xdc85d8 to "86581314",
         0xdc85f8 to "91581314",
@@ -112,11 +112,21 @@ class EduVulcanCompositionTest {
         0xe44864 to "7d681114",
         0xe44b58 to "28681114",
         0xe44b94 to "1f681114",
-        0xe46448 to "c8621114",
-        0xe464d0 to "bc621194cc621114",
-        0xf5f5d0 to "5cff0c14",
+        0xe46448 to "2b631114",
+        0xe464d0 to "1f6311942f631114",
+        0xf5f5d0 to "eaff0c14",
         0xf5f618 to "e1010054",
-        0xf5f624 to "47ff0c14",
+        0xf5f624 to "d5ff0c14",
+        0xb9e548 to "b6021c14",
+        0xb9e54c to "d5021c14",
+        0xe50710 to "1a3a1114",
+        0xe5078c to "fb391114",
+        0xe50838 to "cc391114",
+        0xe50854 to "cb391114",
+        0xe521a0 to "89331114",
+        0xe521bc to "88331114",
+        0xe521e4 to "7c331114",
+        0xe52258 to "5f331114",
     )
 
     private val digests = mapOf(
@@ -131,7 +141,7 @@ class EduVulcanCompositionTest {
     )
 
     private fun sizeFor(state: Set<Patch>) = when {
-        Patch.Refresh in state -> "64f6b30000000000"
+        Patch.Refresh in state -> "b0f8b30000000000"
         Patch.Messages in state -> "c4e3b30000000000"
         else -> "a0e3b30000000000"
     }
@@ -180,7 +190,7 @@ class EduVulcanCompositionTest {
         val original = EduVulcanArchive.read(EduVulcanBuild.nativePath)
         assertEquals(EduVulcanBuild.nativeSha256, NativePatcher.sha256(original))
         val payload = RefreshCode.payload
-        assertEquals("866531af0bfcb49f73b6f0e363e209224264579c30440bf79bf7b004eb7d5697", NativePatcher.sha256(payload))
+        assertEquals("0c71e635d5fa9a46ae701c5ba428a74e6c57b5e6af49dc0ce71bc6281d36b309", NativePatcher.sha256(payload))
         val states = digests.keys.associateWith { fixtureState(original, it, payload) }
         assertEquals(digests, states.mapValues { NativePatcher.sha256(it.value) })
         assertContentEquals(ByteArray(36), states.getValue(setOf(Patch.Refresh)).copyOfRange(0x129e3a0, 0x129e3c4))

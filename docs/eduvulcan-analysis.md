@@ -14,10 +14,10 @@ RX `p_filesz`, `p_memsz` and `.text` `sh_size` share the size below in every pat
 | Premium | `0xb3e3a0` | `b88c0dc720942a5fd024831bb2a700eb9b2a3fbb11267e1adc2adb6b326e24c1` |
 | Web portal | `0xb3e3c4` | `7e45e51bdf5b5767b928db4a2a8aa9e22197004faf5ca8fca04005de547be8ae` |
 | Premium + web portal | `0xb3e3c4` | `6e108a734c0a783782488a840aca70ef504c4a1a86d5a8d1cbbb89f5ba77f26f` |
-| Refresh | `0xb3f664` | `8fa3d41b9656d4291ee368d5dff58a5978c2c4d15d2926d4d699011f42e89311` |
-| Premium + refresh | `0xb3f664` | `0abdf14053c3e8f390cb4eed6b0c373cb1f7c788986494e4833b4423029c1da8` |
-| Web portal + refresh | `0xb3f664` | `8f369ae8936cf4066f22cb3775b2df4fd6bb2f754b14afe63e2442e8909629af` |
-| All three | `0xb3f664` | `f171a26c8f2900442b6dfab112ffd35018c45fb359ea39bd88568eac4432db7b` |
+| Refresh | `0xb3f8b0` | `402dbc69e1fd99b14cda9ebfb1e896c19936dd7056328fd14cad5f270a9fbb3d` |
+| Premium + refresh | `0xb3f8b0` | `b88b7c6e0a34d8eb58d27da3ced7db0870db2d4af1b0e0fa5327bf1228a9f315` |
+| Web portal + refresh | `0xb3f8b0` | `705bff7c7f98806a1f13e34ec5817a8a36df3ffdf1dd7b20d7b07e1d7ebda43f` |
+| All three | `0xb3f8b0` | `41ba6fb4c1912ba0c02ec1a71b5119a7d5faa5892dbd4d6cfba05508f2aab4cd` |
 
 ## Patches
 
@@ -25,7 +25,7 @@ All three are independent and selected by default.
 
 - **Unlock premium** changes local entitlement checks and removes purchase prompts.
 - **Load messages from the web portal** requires a saved portal login to use Messages without a subscription.
-- **Add pull-to-refresh** uses Flutter’s `RefreshIndicator` to refresh Messages, the regular Attendance week/month/year layouts, School announcements, Grades, Homework, Exams, Praises/remarks and Calendar through the app’s existing synchronization paths.
+- **Add pull-to-refresh** uses Flutter’s `RefreshIndicator` to refresh Messages, the regular Attendance week/month/year layouts, School announcements, Grades, Homework, Exams, Praises/remarks, Calendar and the lesson plan through the app’s existing synchronization paths.
 
 ## Messages through the web portal
 - **Bridge.** Dart sends HTTP through Cronet classes in the app's DEX. `BridgeEdits` wraps the engine returned by `CronetEngine$Builder.build()`, so `MessagesEngine` answers Messages requests in Java and passes every other request on, also in background engines without an Activity.
@@ -89,7 +89,7 @@ Addresses are for the original `libapp.so` above, where file offsets equal virtu
 | `Messages refresh populated` | `0xe41c40` | Sets the populated list physics and keeps the original constructor and Expanded layout |
 | `Shared refresh callback` | `0xe46448` | Recognize our closures by the type argument in their Context and preserve Timeline’s throttler for ordinary callbacks |
 | `Shared refresh invoke` | `0xe464d0` | Dispatch lookup, Messages reload or a school pull through the mapped call site |
-| Pull-to-refresh payload | `0x129e3c4–0x129f664` | 4,768 bytes, 2,460 left before the bound. Keep the preceding 36 bytes for the web portal selector |
+| Pull-to-refresh payload | `0x129e3c4–0x129f8b0` | 5,356 bytes, 1,872 left before the bound. Keep the preceding 36 bytes for the web portal selector |
 
 | `SchoolRefreshEdits` | Hook sites | Effect |
 | --- | --- | --- |
@@ -113,6 +113,8 @@ Addresses are for the original `libapp.so` above, where file offsets equal virtu
 | Calendar screen | `0xd90018`, `0xd900b4` | Wrap the screen’s `Column`. The `BuildContext` comes from the `onHorizontalDragEnd` callback inside it, because the app reuses the build Context’s frame slot at `0xd8ffb8` |
 | Calendar reload | `0xd8e200`, `0xd8e204`, `0xd8e210` | For a pull, `TimetableCubit.warmup` waits for `_refresh`, then for `warmupSpan` |
 | Calendar range sync | `0xd9072c`, `0xd907b0`, `0xd9080c`, `0xd90810` | For that call only, `_refresh` uses forced options without callbacks, runs `Data.synchronizeBlocking` and returns its Future |
+| Lesson plan portrait | `0xe50710`, `0xe5078c`, `0xe50838`, `0xe50854`, `0xe521a0`, `0xe521bc`, `0xe521e4`, `0xe52258` | In both tabs wrap the populated list, the empty message and the vacation placeholder. Give the last two a scroll view and the list always-scrollable physics |
+| Lesson plan landscape | `0xb9e548`, `0xb9e54c` | Wrap the existing always-scrollable `CustomScrollView` before `Screen`. The `BuildContext` comes from the State that registered the tab controller’s first listener |
 | Week and Year returns | `0xf5f5d0`, `0xf5f618`, `0xf5f624` | Return the Future only to the manual caller at `0xcf4e18`. Preserve the non-HebeCE null return |
 
 - **Dart constants.** `x22` holds null, true is `x22+0x20` and false is `x22+0x30`.
@@ -124,7 +126,7 @@ The Polish routes are Frekwencja (regular Attendance) and Informacje (`school_an
 
 Every indicator uses one stage machine, `wrapper` in `eduvulcan-refresh.S`. It performs one allocation at a time and returns through a call site of the original function. Only the slots in that site’s stack map survive an allocation, and a stale reference left in one breaks the collector. The Homework landscape and Exams frames no longer track the cubit or `BuildContext` where the wrapper starts, so those come from a callback captured inside the finished body.
 
-The callback reuses Timeline’s closure, whose Context holds a widget first. Ours hold the cubit’s `TypeArguments` (class 48) and then the pull target. A target below class 4560 is the cubit itself. Otherwise it is a `BuildContext`, and the type argument selects the provider. The type arguments are in the object pool: Messages `0x3e248`, Week `0x40820`, Month `0x5ccb8`, Year `0x40830`, announcements `0x3dad8`, Grades `0x3bbe8`, `0x3bbf8`, `0x3e488` and `0x3c1e0`, Notes `0x40d18`, Homework `0x3e400`, Exams `0x3e6d0` and Calendar `0x3d320`.
+The callback reuses Timeline’s closure, whose Context holds a widget first. Ours hold the cubit’s `TypeArguments` (class 48) and then the pull target. A target below class 4560 is the cubit itself. Otherwise it is a `BuildContext`, and the type argument selects the provider. The type arguments are in the object pool: Messages `0x3e248`, Week `0x40820`, Month `0x5ccb8`, Year `0x40830`, announcements `0x3dad8`, Grades `0x3bbe8`, `0x3bbf8`, `0x3e488` and `0x3c1e0`, Notes `0x40d18`, Homework `0x3e400`, Exams `0x3e6d0`, Calendar `0x3d320` and lesson plan `0x3def8`.
 
 A school pull keeps the cubit, state and selected account in a fresh Dart Context (class 30), so nothing in the reused closure changes between pulls. It reuses `SchoolAnnouncementCubit.forceRefresh` at `0xcf4d30`. All four cubits inherit the same domain lookup. The method constructs a single-domain list and forced options, then awaits `DataSynchronizationComponent.synchronize` at `0xcf4e0c`. This can update other datasets in the selected account. Passing no domains would enumerate all synchronizable domains.
 
@@ -140,7 +142,19 @@ The account-scoped sync is not enough for timetables. `HebeDataSync._getDataset`
 
 A Calendar pull therefore runs the account sync, then `warmup` (class 4486, with the config from `TimetableConfigCubit`’s state). The state itself is a smaller object: passing it makes `warmup` read a day count beyond its end. `warmup` computes the visible span. Its hooks keep cubit, start and end in a Context at `-0x10`, wait for the blocking `_refresh`, then reload through `warmupSpan`. `_refresh` recognises the pull by return address `0xd8e210` and marks it with a fourth Context slot. Other callers keep the stock path. `TimetableConfigCubit` is looked up with `0x3d2e0`.
 
-The lesson plan is not covered. `PlanCubit.getLessonPlanFuture` (`0xba08ac`) also only queues its sync, and its state is re-emitted during the account sync, so the state-identity guard used by the other screens would skip the reload.
+### Lesson plan sync
+
+`PlanCubit` (class 4494) shows one selected day in both tabs and orientations. Its own reloads (`getLessonPlan` at `0xba0450`, `getSubstitutions` at `0xb9f548`) queue a sync and return the cached rows, and the account sync covers only the three weeks above. A lesson plan pull therefore has three awaits:
+
+1. The account sync, as on the other screens.
+2. The Calendar's `_refresh` at `0xd906f8` for the selected day. It works on `PlanCubit` because both classes keep the same `TimetableComponent` at `0x2b`. `_refresh` recognises this caller by return address `0xcf4e10`.
+3. The local reload of the visible tab, chosen by the state's tab index at `0xb`. Switching tabs reloads the other one anyway.
+
+`forceRefresh` has only two awaits, so the second step returns to the first one's resume point `0xcf4e10`, whose map keeps the snapshot. The phase is a Smi at `0x1b` of the snapshot. Every return is validated again.
+
+The sync itself re-emits the plan state, so state identity cannot detect a change here. The snapshot keeps the `selectedDate` object instead. Each re-emission copies that reference, and choosing a day replaces it. `getLessonPlan` and `getSubstitutions` also compare the date before they emit.
+
+In landscape only −8 and −0x18 are tracked at `0xb9e54c`, and −0x18 holds the title. The wrapper parks the title in the scroll view's `restorationId` (`0x4b`), which the app leaves null, and clears that field afterwards.
 
 ## Disassembly
 Blutter commit `fe935fd003462a8e124b99e0c5a5aef5a28de5fc` supports this snapshot. It reports one harmless analysis error near `0x8d3e98`. Search the generated assembly by address and inspect the object pool in `pp.txt`.
@@ -186,6 +200,8 @@ In Blutter after `app.LoadInfo()`, use `ReversePc::FindStackMap` at each relocat
 | `d907b0` | −8, −0x10 and −0x28 tracked |
 | `d907f8` | −8, −0x10 and −0x18 tracked |
 | `d90810` | Only −8 tracked. The options object is read from the outgoing slot |
+| `e50838`, `e521a0` | −8 and −0x10 tracked. The builder arguments at +0x10, +0x18 and +0x20 hold child, callback and stage |
+| `b9e54c` | −8 and −0x18 tracked, −0x10 raw |
 | `d8fee8` | −8, −0x10, −0x20, −0x28 and −0x30 tracked |
 | `d90018` | −8 to −0x20 tracked, −0x30 raw |
 
@@ -215,8 +231,9 @@ In Blutter after `app.LoadInfo()`, use `ReversePc::FindStackMap` at each relocat
 ## Validation
 
 - **Automated checks** cover hook bytes and branch destinations. Archive tests verify the original DEX hashes, all native patch orders, ELF sizes, unrelated bytes and rejection of modified inputs. These tests do not execute Dart.
-- **Emulation.** ARM64 emulation at two image bases runs the original code around the wrapper hooks and the pull path of every screen. Each modelled allocation and provider lookup moves all objects, updates only what the app’s own stack map tracks and invalidates the rest. It covers all 28 builder branches, two consecutive pulls for each of the 16 pull types, every stale-pull check, `warmup` and `_refresh`. It does not run Flutter, the real collector or the network.
+- **Emulation.** ARM64 emulation at two image bases runs the original code around the wrapper hooks and the pull path of every screen. Each modelled allocation and provider lookup moves all objects, updates only what the app’s own stack map tracks and invalidates the rest. It covers all 35 builder branches, two consecutive pulls for each of the 17 pull types, every stale-pull check, `warmup` and `_refresh`. It does not run Flutter, the real collector or the network.
 - **Calendar on a device.** Builds up to 2026-12-23 crashed on every Calendar pull. The abort (`code_descriptors.cc: 825`, called from `0xe464d0`) came from a provider lookup on a `GestureDetector` field: the hook read a frame slot that the app had just reused. The emulator missed it because its test filled that slot by hand. The Calendar scenario now runs the app’s own code from the week switcher to the finished `Column`. Behind it, `warmup` also received the config cubit’s state instead of its config. The fixed payload was checked on a Galaxy S25 on 2026-12-23: repeated portrait pulls on Calendar (both tabs, a week in November), Exams, Homework and Attendance Week. On short pages a pull has to start on the content, because the blank area below it is outside the scroll view.
+- **Lesson plan on a device.** The owner confirmed on 2026-12-23 that the patched build works on a Galaxy S25. Results for single conditions were not recorded: landscape, a week far from today, changing the day or tab during a pull, rotation and offline retry.
 - **Device coverage.** The earlier Week portrait prototype preserved the selected date and tab on straight and diagonal pulls on a Galaxy S25. Horizontal swipes still changed tabs and weeks. Repeat on the current payload. Month and Year were unavailable on that profile. All school layouts, Homework (including week switches during sync, pending completion edits, month/year boundaries and short-list swipes), Exams (including selected week/day, event badges and short-list swipes), Grades tabs (including semester change during a slow pull, tab swipes and subject expansion) and Notes (including an empty category, category selection and read behavior) still need live sync, offline retry, navigation during sync, repeated pulls and empty-to-populated checks on a device.
 - **Earlier checks** included Unicorn simulations at two image bases with moved references. Morphe Desktop 1.19.1 produced the expected native hashes for all seven selections. Only web portal builds included `webmsg/` and the Java helper.
 - **Galaxy S25** (API 37, Polish, no subscription) with the web portal and refresh, with and without Premium, showed the spinner settling in all folders on repeated pulls under 60 seconds apart. Overlapping swipes showed one spinner. Pagination, offline cache, reconnect, tab switches, backgrounding and memory pressure passed. Refresh alone preserved the locked screen.

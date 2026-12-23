@@ -13,6 +13,8 @@ import kotlin.test.*
 
 class SchoolRefreshEditsTest {
     private val originals = mapOf(
+        0xb9e548 to "53f0f597",
+        0xb9e54c to "a0031ff8",
         0xbc6bc0 to "a1835ff8",
         0xbc6bc8 to "ef031daa",
         0xc0fc48 to "22f002b80dd4f297a1035ff8",
@@ -68,6 +70,14 @@ class SchoolRefreshEditsTest {
         0xe44864 to "410080d2",
         0xe44b58 to "e00301aa",
         0xe44b94 to "a0835ff8",
+        0xe50710 to "ef031daa",
+        0xe5078c to "ef031daa",
+        0xe50838 to "e10300aa",
+        0xe50854 to "a0835ff8",
+        0xe521a0 to "e10300aa",
+        0xe521bc to "a0835ff8",
+        0xe521e4 to "ef031daa",
+        0xe52258 to "ef031daa",
         0xf5f5d0 to "e00316aa",
         0xf5f618 to "61000054",
         0xf5f624 to "e00316aa",
@@ -107,6 +117,7 @@ class SchoolRefreshEditsTest {
             0xd76348, 0xe1d8c4, 0xe41c1c, 0xe44864, 0xe44b94,
             0xe34488, 0xd76d64, 0xd6f070, 0xc29248,
             0xd8e204, 0xd8e210, 0xd907f8, 0xd8fee8, 0xd90018,
+            0xb9e54c, 0xe50838, 0xe521a0, 0xcf4e10,
         )
         for (base in listOf(0x100000000L, 0x7f830ea000L)) {
             val targets = mutableSetOf<Int>()
@@ -149,11 +160,12 @@ class SchoolRefreshEditsTest {
         }
         // Account, state and controller, then the Grades controller, periods and tab state.
         assertEquals(listOf(1, 1, 0, 0, 2, 0, 0, 2, 0, 0, 1, 0, 1), guards)
-        val reloads = branches(dispatch).filter { it !in addresses }.take(12)
+        val reloads = branches(dispatch).filter { it !in addresses }.take(14)
         assertEquals(
             listOf(
                 0xf5f5e8, 0xf5f584, 0xdc74b8, 0xd7291c, 0xd71ca0, 0xd70348, 0xe1c7e0,
                 0xb88b44, 0xd78350, 0xcf4e34, 0xd6f358, 0xd8e138,
+                0xb9f548, 0xba0450,
             ),
             reloads,
         )
@@ -168,12 +180,15 @@ class SchoolRefreshEditsTest {
             0xd7634c, 0xe44868, 0xe1d8c8, 0xe19ad0,
             0xe3448c, 0xd76ed8, 0xd76d68, 0xd6f074, 0xd6f1c4, 0xc293ac, 0xc2924c,
             0xd8e208, 0xd8e214, 0xd907b4, 0xd90814, 0xd8feec, 0xd9001c,
+            0xb9e550, 0xe5083c, 0xe521a4,
         )
         // Scroll view, Context, closure, indicator, Screen, Scaffold, Expanded and array barrier.
         // Then the Calendar's warmup span and its await, both sync kinds, options and async return.
+        // The lesson plan reuses the Calendar's range sync and awaits it itself.
         val helpers = listOf(
             0xb63c04, 0x129c280, 0x129c660, 0xb8abc4, 0x91a694, 0x8c4c80, 0xb284e8, 0x129d674,
             0xd8e244, 0xd8e20c, 0x87c86c, 0x9bd470, 0x87e8bc, 0x1288084,
+            0xd906f8, 0x12882e4,
         )
         for (target in continuations + helpers) assertTrue(target in targets, "missing ${target.toString(16)}")
     }
@@ -206,6 +221,41 @@ class SchoolRefreshEditsTest {
         val capture = "a0831ff809b040b829811c8b29f140b829811c8b29b141b829811c8b29b140b829811c8b" +
             "29b14bb829811c8b29f141b829811c8b293141b829811c8ba9031ff8"
         assertEquals(listOf(entry(0xd900b4)), find(capture))
+    }
+
+    @Test
+    fun `lesson plan lists wrap both empty results and the populated list`() {
+        for ((empties, list) in listOf(listOf(0xe50710, 0xe5078c) to 0xe50854, listOf(0xe521e4, 0xe52258) to 0xe521bc)) {
+            val empty = entry(empties[0])
+            assertEquals(empty, entry(empties[1]))
+            assertContentEquals(hex("490080d2"), code(empty, 4)) // scroll view first
+            // The list with always-scrollable physics, wrapped without another scroll view.
+            assertContentEquals(hex("a0835ff869e74091295941b909b001b8c90080d2"), code(entry(list), 20))
+            // Stage and child in the builder's arguments. Both tracked locals are dead by now.
+            assertContentEquals(hex("a91300f9a00b00f9b65b3fa9"), code(entry(list) + 20, 12))
+        }
+    }
+
+    @Test
+    fun `landscape lesson plan finds its State through the tab controller and keeps the title`() {
+        // The title waits in the scroll view's unused restorationId while -0x18 holds the callback.
+        // Slivers, data, header, Column, children, data, Container, TabBar, controller, listeners,
+        // the State's own listener, State, element.
+        val fields = listOf(0x57, 0xf, 0xf, 0xb, 0xb, 0xf, 0xf, 0xb, 0xf, 0xf, 0xf, 0x1f, 0xf)
+        val start = entry(0xb9e548)
+        assertContentEquals(hex("a0835ff8a9835ef809b004b8"), code(start, 12))
+        val loads = fields.indices.map { word(start + 12 + it * 8) }
+        assertEquals(fields, loads.map { (it ushr 12) and 0x1ff })
+        assertTrue(loads.all { (it and 0xffe00c00.toInt()) == 0xb8400000.toInt() })
+        assertContentEquals(hex("a9831ef8"), code(start + 12 + fields.size * 8, 4))
+    }
+
+    @Test
+    fun `lesson plan pull compares the selected date because its state changes during a sync`() {
+        // Decompress both states' dates only for PlanCubit (class 4494, 8 after TimetableCubit).
+        // cmp w17, #8; b.ne over the next three; current date in w11, captured date in w12; cmp
+        val check = find("3f220071810000546b811c8b6b7140b82cf141b87f010c6b").single()
+        assertTrue(check in entry(0xcf4e10) until entry(0xcf4e10, 1))
     }
 
     @Test

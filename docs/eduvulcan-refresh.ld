@@ -8,6 +8,8 @@ SECTIONS {
     .resume               0x0b87c6c : { *(.resume) }
     .sync                 0x0b87c78 : { *(.sync) }
     .rows                 0x0b87cc0 : { *(.rows) }
+    .planLandCall         0x0b9e548 : { *(.planLandCall) }
+    .planLandRet          0x0b9e54c : { *(.planLandRet) }
     .yearPortOuterRet     0x0bc6bc0 : { *(.yearPortOuterRet) }
     .yearPortOuterWrap    0x0bc6bc8 : { *(.yearPortOuterWrap) }
     .week1                0x0c0fc48 : { *(.week1) }
@@ -69,6 +71,14 @@ SECTIONS {
     .notesTabRet          0x0e44b94 : { *(.notesTabRet) }
     .callback             0x0e46448 : { *(.callback) }
     .invoke               0x0e464d0 : { *(.invoke) }
+    .planLessonsVacation  0x0e50710 : { *(.planLessonsVacation) }
+    .planLessonsNone      0x0e5078c : { *(.planLessonsNone) }
+    .planLessonsRet       0x0e50838 : { *(.planLessonsRet) }
+    .planLessonsPop       0x0e50854 : { *(.planLessonsPop) }
+    .planChangesRet       0x0e521a0 : { *(.planChangesRet) }
+    .planChangesPop       0x0e521bc : { *(.planChangesPop) }
+    .planChangesVacation  0x0e521e4 : { *(.planChangesVacation) }
+    .planChangesNone      0x0e52258 : { *(.planChangesNone) }
     .weekreturn           0x0f5f5d0 : { *(.weekreturn) }
     .yearnodomain         0x0f5f618 : { *(.yearnodomain) }
     .yearreturn           0x0f5f624 : { *(.yearreturn) }
@@ -100,6 +110,9 @@ readRows = 0xb87c98;
 copyState = 0xb87cc4;
 getNotes = 0xb88b44;
 newIndicator = 0xb8abc4;
+planLandContinue = 0xb9e550;
+getSubstitutions = 0xb9f548;
+getLessonPlan = 0xba0450;
 yearPortOuterContinue = 0xbc6bc4;
 newList = 0xbcbd18;
 week1Body = 0xc0fc54;
@@ -155,11 +168,14 @@ expandList = 0xe41c48;
 notesTabsContinue = 0xe44868;
 timeline = 0xe4644c;
 awaitCallback = 0xe464d8;
+planLessonsContinue = 0xe5083c;
+planChangesContinue = 0xe521a4;
 weekOnRefresh = 0xf5f584;
 yearOnRefresh = 0xf5f5e8;
 yearNoDomainEpilogue = 0xf5f654;
 catchError = 0x108e48c;
 returnAsync = 0x1288084;
+await = 0x12882e4;
 newContext = 0x129c280;
 newClosure = 0x129c660;
 arrayWriteBarrier = 0x129d674;

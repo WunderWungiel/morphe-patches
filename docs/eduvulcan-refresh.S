@@ -39,6 +39,7 @@
 // Cubit class ids relative to TimetableCubit. Cubits end at 4559.
 .equ timetable, 0
 .equ announcements, 6
+.equ plan, 8
 .equ notes, 12
 .equ homework, 20
 .equ gradesSummary, 22
@@ -748,6 +749,81 @@ screenWrap:
 screenStep:
     step columnReturn, -0x30, -8, -0x10, 0x3d, 0x320, finishReturn
 
+// Lesson plan, portrait. BlocBuilder's arguments again hold stage, target and
+// child. The map also tracks -8 and -0x10, which are dead by then.
+.macro planList name
+.section .\name\()Vacation,"ax"
+    b \name\()Empty
+.section .\name\()None,"ax"
+    b \name\()Empty
+.section .\name\()Ret,"ax"
+\name\()Return:
+    b \name\()Step
+.section .\name\()Pop,"ax"
+    b \name\()Populated
+.section .payload,"ax"
+\name\()Step:
+    ldur x9, [x29, #0x20]
+    tbz w9, #0, 2f
+    mov x1, x0
+    b \name\()Continue
+\name\()Empty:
+    mov x9, #scrollStage
+    b 1f
+\name\()Populated:
+    ldur x0, [x29, #-8]
+    alwaysScrollable x0, 0x1b
+    mov x9, #wrapStage
+1:  str x9, [x29, #0x20]
+    str x0, [x29, #0x10]
+    stp x22, x22, [x29, #-0x10]
+2:  step \name\()Return, 0x20, 0x10, 0x18, 0x3d, 0xef8, finishReturn
+.endm
+planList planLessons
+planList planChanges
+
+// Lesson plan, landscape: wrap the CustomScrollView before Screen. Only -8 and
+// -0x18 (title) are tracked, so the title waits in the view's restorationId,
+// which the app leaves null. The State registered the tab controller's first
+// listener, and that is the only way from the body to a BuildContext.
+.section .planLandCall,"ax"
+    b planLandWrap
+.section .planLandRet,"ax"
+planLandReturn:
+    b planLandStep
+.section .payload,"ax"
+planLandWrap:
+    ldur x0, [x29, #-8]
+    ldur x9, [x29, #-0x18]
+    stur w9, [x0, #0x4b]
+    load 9, x0, 0x57        // slivers
+    load 9, x9, 0xf
+    load 9, x9, 0xf         // SliverStickyHeader
+    load 9, x9, 0xb         // Column
+    load 9, x9, 0xb         // children
+    load 9, x9, 0xf
+    load 9, x9, 0xf         // Container
+    load 9, x9, 0xb         // TabBar
+    load 9, x9, 0xf         // TabController
+    load 9, x9, 0xf         // its listeners
+    load 9, x9, 0xf         // _handleTabSelection
+    load 9, x9, 0x1f        // State
+    load 9, x9, 0xf         // BuildContext
+    stur x9, [x29, #-0x18]
+    begin -0x10, wrapStage
+planLandStep:
+    ldur x9, [x29, #-0x10]
+    cmp x9, #wrappedStage
+    b.ne 1f
+    stur x0, [x29, #-0x10]
+    ldur x9, [x29, #-8]
+    load 9, x9, 0xb
+    load 10, x9, 0x4b
+    stur x10, [x29, #-0x18]
+    stur w22, [x9, #0x4b]
+    b planLandContinue
+1:  step planLandReturn, -0x10, -8, -0x18, 0x3d, 0xef8, screenNext
+
 // Pulling
 //
 // Our callbacks reuse Timeline's onRefresh closure. Its Context holds a widget
@@ -758,6 +834,7 @@ screenStep:
 // Except for Messages, -0x10 then holds a snapshot of the pull:
 //   0xf cubit, 0x13 its state (first the target), 0x17 selected account,
 //   0x1b GradesCubit or TimetableConfigCubit, 0x1f that cubit's period or config.
+// For the lesson plan 0x1b is the phase and 0x1f the selected date.
 .section .callback,"ax"
     b callback
 .section .invoke,"ax"
@@ -861,7 +938,12 @@ gotSecond:
 syncAccount: // forceRefresh with a snapshot for its receiver
     ldur w11, [x1, #0x13]
     stur w11, [x9, #0x13]
-    selectedAccount
+    cmp w17, #plan
+    b.ne 1f
+    add x11, x11, x28, lsl #32
+    ldur w11, [x11, #7]
+    stur w11, [x9, #0x1f]
+1:  selectedAccount
     stur w11, [x9, #0x17]
     stur x22, [x29, #-0x10]
     mov x1, x9
@@ -878,6 +960,7 @@ reloadMessages:
 .section .domain,"ax"
     b domainReceiver
 .section .accountReload,"ax"
+resumed:
     b validatePull
 callReload:
     bl dispatchReload
@@ -890,6 +973,29 @@ domainReceiver:
     load 1, x1, 0xf
 1:  b domainContinue
 
+// The account sync fetches only three weeks of timetables and the plan's own
+// reload merely queues a sync. So a lesson plan pull first awaits a blocking
+// sync of the selected day, twice returning to the first await's resume point,
+// where the map keeps the snapshot at -0x10. Each return is validated again.
+planPhase: // x0 = the sync's Future in the second phase
+    ldur w11, [x9, #0x1b]
+    cmp w11, w22
+    b.eq 1f
+    cmp w11, #2
+    b.ne callStock
+    mov w11, #4
+    stur w11, [x9, #0x1b]
+    mov x1, x0
+    returnTo resumed
+    b await
+1:  mov w11, #2
+    stur w11, [x9, #0x1b]
+    load 2, x1, 0x13
+    load 2, x2, 7
+    mov x3, x2
+    returnTo resumed
+    b refresh
+
 // The first await may outlive the screen, week, account or semester.
 validatePull:
     ldur x1, [x29, #-0x10]
@@ -901,12 +1007,19 @@ validatePull:
     ldur w12, [x9, #0x17]
     cmp w11, w12
     b.ne stale
+    cubitId x1
     ldur w11, [x1, #0x13]
     ldur w12, [x9, #0x13]
-    cmp w11, w12
+    cmp w17, #plan          // syncs replace its state, but keep the date object
+    b.ne 1f
+    add x11, x11, x28, lsl #32
+    ldur w11, [x11, #7]
+    ldur w12, [x9, #0x1f]
+1:  cmp w11, w12
     b.ne stale
     checkOpen x1, stale
-    cubitId x1
+    cmp w17, #plan
+    b.eq planPhase
     mov x13, #0x13          // where each Grades state keeps its period
     cmp w17, #gradesSummary
     b.eq 1f
@@ -967,6 +1080,8 @@ dispatchReload:
     cbz w17, calendarReload
     cmp w17, #exams
     b.eq examsReload
+    cmp w17, #plan
+    b.eq planReload
     b announcementsReload
 examsReload:
     load 2, x1, 0x13
@@ -978,6 +1093,13 @@ calendarReload:
     load 2, x2, 0x13        // its state, which holds only the config
     load 2, x2, 7
     b warmup
+planReload: // only the visible tab, as switching tabs reloads the other one
+    load 2, x1, 0x13
+    ldur x11, [x2, #0xb]    // selected tab
+    load 2, x2, 7           // selected date
+    cbz x11, 1f
+    b getSubstitutions
+1:  b getLessonPlan
 
 // The second await of a pull needs the reload's Future. Stock event handlers
 // still return null, and Week keeps synchronize: false.
@@ -1206,9 +1328,11 @@ warmupResumed:
 // A fourth, unused context slot marks _refresh called by the pull.
 refreshMark:
     checkCaller warmupAwaited
-    b.ne 1f
-    mov x1, #4
-1:  b newContext
+    b.eq 1f
+    checkCaller resumed
+    b.ne 2f
+1:  mov x1, #4
+2:  b newContext
 // Build forced options without callbacks, as they reload only on events.
 refreshBlockingOptions:
     ldur x3, [x29, #-0x28]
