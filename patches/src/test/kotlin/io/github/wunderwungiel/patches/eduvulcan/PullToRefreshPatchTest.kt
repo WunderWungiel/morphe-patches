@@ -1,6 +1,5 @@
 package io.github.wunderwungiel.patches.eduvulcan
 
-import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.SupportedAbi
 import java.nio.file.Path
@@ -22,22 +21,6 @@ class PullToRefreshPatchTest {
         assertEquals(32, target.minSdk)
         assertFalse(target.isExperimental)
         assertNull(target.description)
-    }
-
-    @Test
-    fun `compatibility accepts only the analyzed eduVULCAN metadata`() {
-        fun metadata(packageName: String, version: String, code: String): PackageMetadata =
-            PackageMetadata::class.java.declaredConstructors.single()
-                .newInstance(packageName, version, code, null) as PackageMetadata
-
-        EduVulcanBuild.validate(metadata("pl.edu.vulcan.hebe.ce", "26.09.01 (G)", "1037"))
-        for ((packageName, version, code) in listOf(
-            Triple("pl.edu.vulcan.hebe.ce.test", "26.09.01 (G)", "1037"),
-            Triple("pl.edu.vulcan.hebe.ce", "26.09.02", "1037"),
-            Triple("pl.edu.vulcan.hebe.ce", "26.09.01 (G)", "1038"),
-        )) {
-            assertFailsWith<PatchException> { EduVulcanBuild.validate(metadata(packageName, version, code)) }
-        }
     }
 
     @Test

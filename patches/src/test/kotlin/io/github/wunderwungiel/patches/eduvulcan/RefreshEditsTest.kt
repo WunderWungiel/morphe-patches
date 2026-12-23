@@ -37,7 +37,8 @@ class RefreshEditsTest {
 
     @Test
     fun `payload only tail-calls and keeps the original list allocation`() {
-        assertTrue(payload.size in 4..(0x12a0000 - PAYLOAD))
+        // The payload must end inside the zero padding of the executable segment.
+        assertTrue(payload.size % 4 == 0 && payload.size in 4..(0x12a0000 - PAYLOAD))
         assertContentEquals(ByteArray(payload.size), RefreshCode.payloadEdit.before)
         for (pc in addresses) {
             assertNotEquals(37, word(pc) ushr 26, "BL in padding")
@@ -48,6 +49,13 @@ class RefreshEditsTest {
         val builder = entry(0xe41c14)
         expectCode(builder, "a0831ef8b6831df8")
         assertEquals(0xe41c18, branch(word(builder + 8), builder + 8))
+    }
+
+    @Test
+    fun `payload and hooks match the linked code`() {
+        assertEquals("0c71e635d5fa9a46ae701c5ba428a74e6c57b5e6af49dc0ce71bc6281d36b309", NativePatcher.sha256(RefreshCode.payload))
+        val hooks = RefreshCode.hooks.toSortedMap().values.map { it.bytes }.reduce(ByteArray::plus)
+        assertEquals("329649568c5af97d9c57c16c158ef7138af6af5e738ab2becf78bcce2f84f748", NativePatcher.sha256(hooks))
     }
 
     @Test
@@ -113,17 +121,6 @@ class RefreshEditsTest {
             expectCode(check + 20, "6b811c8b6c3141b8")
             assertEquals(0x3710000c, word(check + 28) and 0xfff8001f.toInt()) // tbnz w12, #2
         }
-    }
-
-    @Test
-    fun `payload validation rejects empty unaligned and overflowing code`() {
-        val limit = 0x12a0000 - PAYLOAD
-        assertEquals(0x1c3c, limit)
-        assertFailsWith<IllegalArgumentException> { RefreshEdits.checkedPayload(ByteArray(0)) }
-        assertFailsWith<IllegalArgumentException> { RefreshEdits.checkedPayload(ByteArray(3)) }
-        assertFailsWith<IllegalArgumentException> { RefreshEdits.checkedPayload(ByteArray(limit + 4)) }
-        val max = ByteArray(limit)
-        assertContentEquals(max, RefreshEdits.checkedPayload(max))
     }
 
     @Test

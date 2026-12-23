@@ -16,12 +16,7 @@ internal fun refreshHook(name: String, anchor: String, after: String): NativeEdi
 
 /** Linked from docs/eduvulcan-refresh.S and .ld for build 1037, registered by [pullToRefreshPatch]. */
 internal object RefreshEdits {
-    internal fun checkedPayload(bytes: ByteArray): ByteArray {
-        require(bytes.isNotEmpty() && bytes.size % 4 == 0 && bytes.size <= 0x12a0000 - 0x129e3c4)
-        return bytes
-    }
-
-    private val payload = checkedPayload(hex(
+    private val payload = hex(
         "490140f931090091510100f93f1100f108030054400000540a16e317630140f961f76bf901b000b8" +
         "c1c2009101f000b861e7409121ac40f901f001b8033002b8611f71f9017002b86157409121d445f9" +
         "01b002b861df409121a440f901f002b8600100f9090180d2490100f9260000143f2100f148010054" +
@@ -156,7 +151,7 @@ internal object RefreshEdits {
         "3f010aeb41000054810080d28ef2ff17a3835df8697040b83f11007140000054d6c3eb17a0831ef8" +
         "d0820091f00100f9e10300aa64f74091847845f99ed7ffb0dee31f910f7cd717f00140f9097241b8" +
         "ca8200913f010a6b41000054f573d717f576dc171f0016eb41000054dbc3eb17f6a1ff17",
-    ))
+    )
 
     private val messagesEdits = listOf(
         refreshHook(

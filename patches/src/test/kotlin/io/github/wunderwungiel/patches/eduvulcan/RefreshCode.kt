@@ -11,7 +11,10 @@ internal object RefreshCode {
     val payload = payloadEdit.bytes
     val addresses = PAYLOAD until PAYLOAD + payload.size step 4
 
-    fun hook(pc: Int): NativeEdit = RefreshEdits.edits.single { it.name.endsWith("(0x${pc.toString(16)})") }
+    /** Every hook by the address at the end of its name. */
+    val hooks = (RefreshEdits.edits - payloadEdit).associateBy { it.name.substringAfterLast("(0x").dropLast(1).toInt(16) }
+
+    fun hook(pc: Int): NativeEdit = hooks.getValue(pc)
 
     fun word(pc: Int): Int = payload.word(pc - PAYLOAD)
 

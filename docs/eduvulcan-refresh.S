@@ -425,6 +425,7 @@ schoolChild:
 // original code still needs:
 //   0xf the widget that the hook interrupted, 0x13 the children list,
 //   0x17 the pull target, 0x1b the root slot's own content.
+// Sections whose names start with .note need @progbits to be linked as code.
 .section .gradesTabsRet,"ax"
 gradesTabsReturn:
     b gradesTabsStep
