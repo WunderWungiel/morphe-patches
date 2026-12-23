@@ -135,10 +135,10 @@ Trace TimetableCubit warmup at `0xd8e138` through the per-date cache streams. Pl
 
 ## Task 7 — Integration, regression and release
 
-- [ ] Extend composition and archive checks for all selections and patch orders, exact hashes, ELF sizes, non-overlap, unchanged unrelated bytes and rejection of altered inputs. Inspect the final linked payload and branch targets independently.
-- [ ] On each supported screen check a controlled server change, two completed pulls less than 60 seconds apart, overlapping pulls, offline and timeout recovery, app backgrounding, student switching and disposal. Record observed sync counts separately from visual results. Label untested conditions explicitly.
-- [ ] Verify Messages pagination, folder selection, cached rows and locked state. Check both backends where available. Confirm Dashboard and Timeline retain their original indicators and behavior.
-- [ ] Update the description and PullToRefreshPatchTest to list only verified coverage. Update the analysis with the final matrix, remaining limitations, addresses, sizes and hashes. Regenerate the catalog through the normal workflow.
+- [x] Extend composition and archive checks for all selections and patch orders, exact hashes, ELF sizes, non-overlap, unchanged unrelated bytes and rejection of altered inputs. Inspect the final linked payload and branch targets independently.
+- [ ] (Partly done, see [Validation](../../eduvulcan-analysis.md#validation).) On each supported screen check a controlled server change, two completed pulls less than 60 seconds apart, overlapping pulls, offline and timeout recovery, app backgrounding, student switching and disposal. Record observed sync counts separately from visual results. Label untested conditions explicitly.
+- [ ] (Folders and stock indicators done on this payload.) Verify Messages pagination, folder selection, cached rows and locked state. Check both backends where available. Confirm Dashboard and Timeline retain their original indicators and behavior.
+- [x] Update the description and PullToRefreshPatchTest to list only verified coverage. Update the analysis with the final matrix, remaining limitations, addresses, sizes and hashes. Regenerate the catalog through the normal workflow.
 
 ```bash
 test -f "$EDUVULCAN_TEST_ARCHIVE" && \
@@ -147,7 +147,7 @@ git diff --check
 git status --short
 ```
 
-- [ ] Confirm the archive suite executed, the bundle exists under `patches/build/libs/` and the catalog retains one default-enabled patch. Review the diff for accidental binaries, generated diagnostics and personal data.
+- [x] Confirm the archive suite executed, the bundle exists under `patches/build/libs/` and the catalog retains one default-enabled patch. Review the diff for accidental binaries, generated diagnostics and personal data.
 - [ ] Use `feat(eduvulcan): extend pull-to-refresh to school screens` for the integrated feature. Follow the [normal release workflow](../../releases.md).
 
 Completion requires a recorded outcome for every target. List any remaining coverage gaps explicitly and keep unsupported layouts unchanged.
