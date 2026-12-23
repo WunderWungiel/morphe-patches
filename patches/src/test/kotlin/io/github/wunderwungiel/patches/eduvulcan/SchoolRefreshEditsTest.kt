@@ -313,4 +313,14 @@ class SchoolRefreshEditsTest {
             assertTrue(helper in targets, "missing helper ${helper.toString(16)}")
         }
     }
+
+    @Test
+    fun `grades pull resets the reused closure context before snapshotting`() {
+        // stur w22, [x9, #0x17] then ldur w10, [x9, #0x1b]. The Context survives
+        // the pull, so a later pull must start again at the first provider lookup.
+        val reset = hex("367101b82ab141b8")
+        assertEquals(1, (0..payload.size - reset.size step 4).count {
+            payload.copyOfRange(it, it + reset.size).contentEquals(reset)
+        })
+    }
 }

@@ -14,10 +14,10 @@ RX `p_filesz`, `p_memsz` and `.text` `sh_size` share the size below in every pat
 | Premium | `0xb3e3a0` | `b88c0dc720942a5fd024831bb2a700eb9b2a3fbb11267e1adc2adb6b326e24c1` |
 | Web portal | `0xb3e3c4` | `7e45e51bdf5b5767b928db4a2a8aa9e22197004faf5ca8fca04005de547be8ae` |
 | Premium + web portal | `0xb3e3c4` | `6e108a734c0a783782488a840aca70ef504c4a1a86d5a8d1cbbb89f5ba77f26f` |
-| Refresh | `0xb3fca8` | `177a6016a65911c79aa2378f9919d3b4beb635a89e9f801e11bbfc1800094ae8` |
-| Premium + refresh | `0xb3fca8` | `09d1c0dd324e9b85c8187ace9f47eda27a10be967f54078640c1981a92d5714a` |
-| Web portal + refresh | `0xb3fca8` | `b0907451df3228f6b18a050896da8f4477cea4e9fa91232bfd79d589ea48ee8f` |
-| All three | `0xb3fca8` | `0429a3e5c165f46c6e9db6b1395864284949e916d9369c31cbde535b6dd1e040` |
+| Refresh | `0xb3fcac` | `b6abb61f42fe033d0ca1999fd6d3d591e48e44bbc08f70b7acf2d4c9a5782d2c` |
+| Premium + refresh | `0xb3fcac` | `32044b4a61ddcde8d433090a4cc0abd069a6b2c53f59fbbb0b9b1305af7f5884` |
+| Web portal + refresh | `0xb3fcac` | `58e5b9baccd7204c7d2df1e6314e72460d7dd7b3f066ab15fe4f9f8aa3c159f7` |
+| All three | `0xb3fcac` | `8a6a2da8f5069246dbf86edf3d405e86012e5360c64605cde6cf6553c3b79ca2` |
 
 ## Patches
 
@@ -89,7 +89,7 @@ Addresses are for the original `libapp.so` above, where file offsets equal virtu
 | `Messages refresh populated` | `0xe41c40` | Sets the populated list physics and keeps the original constructor and Expanded layout |
 | `Shared refresh callback` | `0xe46448` | Recognize our closure markers and preserve Timeline’s throttler for ordinary callbacks |
 | `Shared refresh invoke` | `0xe464d0` | Dispatch lookup, Messages reload or a school pull through the mapped call site |
-| Pull-to-refresh payload | `0x129e3c4–0x129fca8` | 6,372 bytes. Keep the preceding 36 bytes for the web portal selector |
+| Pull-to-refresh payload | `0x129e3c4–0x129fcac` | 6,376 bytes. Keep the preceding 36 bytes for the web portal selector |
 
 | `SchoolRefreshEdits` | Hook sites | Effect |
 | --- | --- | --- |
@@ -124,7 +124,7 @@ A school pull snapshots the cubit, state and selected account in a fresh Dart Co
 
 Before the second await, discard the reload if the account or state changed or the controller is unavailable or closed. Dispatch by build-specific class ID to Year (4546), Week (4547), Month (4550), announcements (4492), Grades partial (4509), Grades summary (4508), Grades diagnostic (4512), Grades list (4510) or Notes (4498). The original announcements receiver bypasses the snapshot checks. Week keeps its stock `synchronize: false` event path. Its local `getAttendances` alone only queues WorkBus work. The original second await at `0xcf4e20` covers the local reload. The marked callback handles errors through the shared completion hook.
 
-Grades and Notes use the same account-scoped sync. Grades tabs first resolve the visible tab cubit, then `GradesCubit`, then snapshot the visible cubit, state, account, `GradesCubit` and selected `Period` in a five-slot Context. `validatePull` compares the visible state and also checks that the current `GradesCubit` period and the visible state period still match the snapshot period, rejecting a completion after a semester change. Grades reloads use the existing cubit paths (`getData`, `getSummaryGrades`, `getDiagnosticGrades`, `getGrades`) with their default period/subject state. Grades and Notes provider markers are the `TypeArguments` objects at `0x3bbe8`, `0x3bbf8`, `0x3e488`, `0x3c1e0` and `0x40d18`. Notes reload uses `getNotes` with the cubit's existing `markAsRead` value; category order and the tab controller are untouched. The diagnostic tab was absent on the baseline profile; its populated scrollable physics is hooked, while its empty and loading early returns remain non-scrollable and are an explicit coverage gap.
+Grades and Notes use the same account-scoped sync. Grades tabs keep their lookup stage in the indicator's closure Context, which outlives the pull, so the last stage resets it. Grades tabs first resolve the visible tab cubit, then `GradesCubit`, then snapshot the visible cubit, state, account, `GradesCubit` and selected `Period` in a five-slot Context. `validatePull` compares the visible state and also checks that the current `GradesCubit` period and the visible state period still match the snapshot period, rejecting a completion after a semester change. Grades reloads use the existing cubit paths (`getData`, `getSummaryGrades`, `getDiagnosticGrades`, `getGrades`) with their default period/subject state. Grades and Notes provider markers are the `TypeArguments` objects at `0x3bbe8`, `0x3bbf8`, `0x3e488`, `0x3c1e0` and `0x40d18`. Notes reload uses `getNotes` with the cubit's existing `markAsRead` value; category order and the tab controller are untouched. The diagnostic tab was absent on the baseline profile; its populated scrollable physics is hooked, while its empty and loading early returns remain non-scrollable and are an explicit coverage gap.
 
 Homework and Exams use the same account-scoped sync and snapshot path. Homework markers are the cubit type and BlocBuilder tuple at `0x3e400` and `0x53148`; Exams markers are `0x3e6d0` and `0x52db8`. Class IDs 4506 and 4515 dispatch to `getWeekHomework` and `getWeekExams`; Homework omits the named date so the reload follows the snapshot state date, while Exams passes `state.selectedDate`. The snapshot account, state and controller checks reject a stale completion after switching weeks or accounts. The selected week comes from the existing state, so month and year boundaries use the app's own week bounds. Homework portrait wraps an empty page in an `Expanded` viewport around a viewport-sized scrollable and gives the populated list always-scrollable physics; Exams portrait gives its outer `SingleChildScrollView` always-scrollable physics; both landscape `CustomScrollView`s already have it. Device checks for switching weeks during sync, pending homework completion edits, week boundaries, repeated pulls and sideways swipes on short lists remain pending.
 

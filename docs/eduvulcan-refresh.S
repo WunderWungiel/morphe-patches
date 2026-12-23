@@ -420,6 +420,8 @@ gradesGotCubit:
     b invoke
 
 gradesGotSnapshot:
+    // The closure Context outlives the pull. Restart at the first lookup.
+    stur w22, [x9, #0x17]
     ldur w10, [x9, #0x1b]
     stur w10, [x0, #0xf]
     add x11, x10, x28, lsl #32
