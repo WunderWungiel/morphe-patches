@@ -10,7 +10,7 @@ import android.os.Process;
  * Ends One UI's closing animation by setting the system's animator scale to 0 for a moment.
  *
  * <p>An app started during that animation stays hidden until it ends. This needs WRITE_SECURE_SETTINGS, which
- * only adb can grant; without it nothing happens. The normal scale is saved first, so that it can be restored
+ * only adb or Shizuku can grant, see {@link TouchSetup}; without it nothing happens. The normal scale is saved first, so that it can be restored
  * after a crash.
  */
 final class ClosingAnimation {

@@ -66,6 +66,7 @@ public final class TouchOverlay extends View implements Runnable {
     public static void onServiceConnected(AccessibilityService connected) {
         service = connected;
         ClosingAnimation.restore(connected);
+        TouchSetup.onServiceConnected(connected);
     }
 
     /** Called at the start of {@code LockScreenService.onUnbind}. */
@@ -80,6 +81,7 @@ public final class TouchOverlay extends View implements Runnable {
 
     /** Called at the start of {@code HomeActivity.onWindowFocusChanged}. */
     public static void onHomeFocusChanged(Activity home, boolean hasFocus) {
+        TouchSetup.onHomeFocusChanged(home, hasFocus);
         if (!hasFocus) {
             return;
         }
@@ -98,6 +100,10 @@ public final class TouchOverlay extends View implements Runnable {
         if (current != null && current.home == home) {
             current.remove();
         }
+    }
+
+    static boolean isConnected() {
+        return service != null;
     }
 
     /** Returns false when the overlay cannot be used, so that the caller can fall back. */

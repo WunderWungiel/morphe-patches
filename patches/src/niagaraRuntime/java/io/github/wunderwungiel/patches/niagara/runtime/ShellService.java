@@ -16,15 +16,17 @@ import java.util.concurrent.TimeUnit;
 import dalvik.system.PathClassLoader;
 
 /**
- * Hands One UI Home a list of status bar chips. Shizuku runs this as the shell user, in a process of its own.
+ * Does what only the shell user may do. Shizuku runs this in a process of its own; see {@link ShizukuAccess}.
  *
- * <p>SystemUI normally supplies the list through One UI's gesture service, which only accepts callers with
+ * <p>{@link #SEND_CHIPS} hands One UI Home a list of status bar chips. SystemUI normally supplies the list through One UI's gesture service, which only accepts callers with
  * STATUS_BAR_SERVICE. The shell user has it. The service leaves everything alone that a call does not mention,
  * so only the source of the chip list changes. One UI keeps the list in memory until it restarts.
  */
-public final class ChipListService extends Binder {
-    static final String DESCRIPTOR = "io.github.wunderwungiel.patches.niagara.ChipList";
-    static final int SEND = IBinder.FIRST_CALL_TRANSACTION;
+public final class ShellService extends Binder {
+    static final String DESCRIPTOR = "io.github.wunderwungiel.patches.niagara.Shell";
+    static final int SEND_CHIPS = IBinder.FIRST_CALL_TRANSACTION;
+    /** Grants the package WRITE_SECURE_SETTINGS for good, as adb can. */
+    static final int GRANT_SETTINGS = SEND_CHIPS + 1;
     /** Shizuku sends this to stop the service. */
     private static final int DESTROY = 16777115;
     private static final long REPLY_TIMEOUT_MS = 3000;
@@ -33,7 +35,7 @@ public final class ChipListService extends Binder {
     private static final String LISTENER = "com.android.systemui.shared.launcher.IOnGoingChipListener";
     private static final String CHIP = "com.android.systemui.shared.launcher.OnGoingChipInfo";
 
-    public ChipListService() {
+    public ShellService() {
     }
 
     @Override
@@ -41,24 +43,42 @@ public final class ChipListService extends Binder {
         if (code == DESTROY) {
             System.exit(0);
         }
-        if (code != SEND) {
+        if (code != SEND_CHIPS && code != GRANT_SETTINGS) {
             return super.onTransact(code, data, reply, flags);
         }
         data.enforceInterface(DESCRIPTOR);
         try {
-            String oneUiApk = data.readString();
-            String[] names = new String[data.readInt()];
-            Rect[] positions = new Rect[names.length];
-            for (int i = 0; i < names.length; i++) {
-                names[i] = data.readString();
-                positions[i] = Rect.CREATOR.createFromParcel(data);
+            if (code == SEND_CHIPS) {
+                readAndSend(data);
+            } else {
+                grantSettings(data.readString());
             }
-            send(oneUiApk, names, positions);
             reply.writeNoException();
         } catch (Exception error) {
             reply.writeException(new IllegalStateException(error.toString()));
         }
         return true;
+    }
+
+    private static void grantSettings(String packageName) throws Exception {
+        Process grant = new ProcessBuilder("pm", "grant", packageName, "android.permission.WRITE_SECURE_SETTINGS")
+                .redirectErrorStream(true).start();
+        grant.getOutputStream().close();
+        int result = grant.waitFor();
+        if (result != 0) {
+            throw new IllegalStateException("pm grant ended with " + result);
+        }
+    }
+
+    private static void readAndSend(Parcel data) throws Exception {
+        String oneUiApk = data.readString();
+        String[] names = new String[data.readInt()];
+        Rect[] positions = new Rect[names.length];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = data.readString();
+            positions[i] = Rect.CREATOR.createFromParcel(data);
+        }
+        send(oneUiApk, names, positions);
     }
 
     private static void send(String oneUiApk, String[] names, Rect[] positions) throws Exception {

@@ -12,7 +12,7 @@ val fixTouchDelayPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(NiagaraBuild.compatibility)
-    dependsOn(resourcePatch {
+    dependsOn(shizukuClient, resourcePatch {
         execute {
             NiagaraBuild.validate(packageMetadata)
             val dex = get("classes.dex")

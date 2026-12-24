@@ -1,7 +1,6 @@
 package io.github.wunderwungiel.patches.niagara
 
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 
 @Suppress("unused")
 val closeToIconPatch = bytecodePatch(
@@ -10,10 +9,7 @@ val closeToIconPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(NiagaraBuild.compatibility)
-    dependsOn(originalDexCheck, resourcePatch {
-        dependsOn(originalDexCheck)
-        execute { document("AndroidManifest.xml").use { CloseToIconEdits.addShizuku(it) } }
-    })
+    dependsOn(originalDexCheck, shizukuClient)
     extendWith("extensions/niagara/runtime.rve")
 
     execute {

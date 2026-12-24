@@ -246,10 +246,10 @@ class NiagaraPatchTest {
     @Test
     fun `declares the shizuku client once`() {
         val doc = manifest(TouchLockoutEdits.homeActivityName)
-        CloseToIconEdits.addShizuku(doc)
+        ShizukuClient.declare(doc)
         val permission = doc.documentElement.firstChild as Element
         assertEquals("uses-permission", permission.nodeName)
-        assertEquals(CloseToIconEdits.shizukuPermission, permission.getAttributeNS(androidNs, "name"))
+        assertEquals(ShizukuClient.permission, permission.getAttributeNS(androidNs, "name"))
         val provider = doc.getElementsByTagName("provider").item(0) as Element
         assertEquals("application", provider.parentNode.nodeName)
         assertEquals("rikka.shizuku.ShizukuProvider", provider.getAttributeNS(androidNs, "name"))
@@ -257,7 +257,7 @@ class NiagaraPatchTest {
         assertEquals("true", provider.getAttributeNS(androidNs, "exported"))
         assertEquals("android.permission.INTERACT_ACROSS_USERS_FULL", provider.getAttributeNS(androidNs, "permission"))
         assertEquals(1, activities(doc).size)
-        assertFailsWith<PatchException> { CloseToIconEdits.addShizuku(doc) }
+        assertFailsWith<PatchException> { ShizukuClient.declare(doc) }
         assertEquals(1, doc.getElementsByTagName("provider").length)
     }
 

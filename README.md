@@ -50,18 +50,18 @@ The Desktop/Manager bundle is written to `patches/build/libs/morphe-patches-<ver
 
 **Fix One UI touch delay** works without setup, but these two steps make it faster:
 
-- **Accessibility service:** turn on Niagara under **Settings > Accessibility**. Touches then work almost at once after swiping home. This needs Android 11. If the service shows as crashed after an app update, turn it off and on again.
-- **Animation permission:** with the service on, this lets apps open without waiting for One UI's closing animation. Grant it once from a computer. It survives updates but not an uninstall.
+- **Accessibility service:** turn on Niagara under **Settings > Accessibility**. Touches then work almost at once after swiping home. This needs Android 11.
+- **Animation permission:** with the service on, this lets apps open without waiting for One UI's closing animation. Niagara gets it from [Shizuku](https://shizuku.rikka.app) if that is running: allow the request, which appears once. Without Shizuku, grant it from a computer. Either way, once is enough. It survives updates but not an uninstall.
 
 ```sh
 adb shell pm grant bitpit.launcher android.permission.WRITE_SECURE_SETTINGS
 ```
 
-With the permission, the patch briefly sets the system-wide animator scale to 0 on a tap and then restores it.
+With the permission, the patch briefly sets the system-wide animator scale to 0 on a tap and then restores it. It also restarts the accessibility service if it shows as crashed, for example after an app update, and turns it on again if Android turned it off. If you turn it off yourself, it therefore comes back once. Turn it off again within 24 hours and it stays off.
 
 ## Niagara close-to-icon setup
 
-**Close apps into their icon** needs One UI's swipe gestures and [Shizuku](https://shizuku.rikka.app). Start Shizuku, go to the home screen and allow the request, which appears once. To change the answer later, use the Shizuku app. Without Shizuku, for example after a reboot, One UI's normal animation plays.
+**Close apps into their icon** needs One UI's swipe gestures and [Shizuku](https://shizuku.rikka.app); adb cannot replace it here. Start Shizuku, go to the home screen and allow the request, which appears once. To change the answer later, use the Shizuku app. Without Shizuku, for example after a reboot, One UI's normal animation plays.
 
 - After rearranging the home screen, the first swipe home still uses the old positions.
 - Apps with a live chip in the status bar no longer close into the chip.
