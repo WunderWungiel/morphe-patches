@@ -11,7 +11,7 @@ val fixTouchDelayPatch = bytecodePatch(
     description = "Shortens the time Samsung phones ignore touches after swiping home. Works best with Niagara's accessibility service on.",
     default = false,
 ) {
-    compatibleWith(NiagaraBuild.experimentalCompatibility)
+    compatibleWith(NiagaraBuild.compatibility)
     dependsOn(resourcePatch {
         execute {
             NiagaraBuild.validate(packageMetadata)

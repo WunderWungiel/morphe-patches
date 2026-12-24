@@ -10,7 +10,7 @@ import app.morphe.patcher.patch.bytecodePatch
 val openMeteoPatch = bytecodePatch(
     name = "Open-Meteo weather",
     description = "Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. Sends the forecast location to Open-Meteo.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(NiagaraBuild.compatibility)
     dependsOn(originalDexCheck)

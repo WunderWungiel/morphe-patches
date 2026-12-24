@@ -165,10 +165,10 @@ class WeatherEditsTest {
     }
 
     @Test
-    fun `both patches are optional and restricted to the analyzed build`() {
+    fun `both patches are selected by default and restricted to the analyzed build`() {
         for ((patch, name) in listOf(openMeteoPatch to "Open-Meteo weather", openBreezyWeatherPatch to "Open Breezy Weather")) {
             assertEquals(name, patch.name)
-            assertFalse(patch.default)
+            assertTrue(patch.default)
             assertEquals(NiagaraBuild.compatibility, patch.compatibility!!.single())
         }
     }

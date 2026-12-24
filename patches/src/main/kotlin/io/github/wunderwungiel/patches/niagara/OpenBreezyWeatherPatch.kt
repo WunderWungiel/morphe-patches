@@ -10,7 +10,7 @@ import app.morphe.patcher.patch.bytecodePatch
 val openBreezyWeatherPatch = bytecodePatch(
     name = "Open Breezy Weather",
     description = "Long-pressing the hourly weather forecast opens Breezy Weather, if installed, instead of OpenWeather.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(NiagaraBuild.compatibility)
     dependsOn(originalDexCheck)
