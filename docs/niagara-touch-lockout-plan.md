@@ -76,6 +76,7 @@ An app launched before the closing animation ends stays hidden until then. Shell
 Tried with a throwaway app, since removed:
 
 - **No gain:** Home or Back key, no animation, a custom animation, `FLAG_ACTIVITY_TASK_ON_HOME`, the Home intent first, a translucent helper, a freeform helper and `makeLaunchIntoPip`.
+- **Works, now in the patch:** setting `animator_duration_scale` to 0 during the animation. One UI Home's spring reads the scale on every frame, so the animation ended 22–28 ms later (5 of 5). Restoring the scale before launching the app keeps its opening animation. Launching first is about 0.05 s faster but shows no opening animation. See the [analysis](niagara-analysis.md#patches).
 - **Works, but rejected:** launching the app and then an invisible helper that enters picture-in-picture makes Shell cancel the animation. The app was visible at about 0.21 s. The system then draws a card with the helper's icon over the app for about 0.5 s. A source rectangle or closing the helper early did not hide it.
 
 ## Open checks

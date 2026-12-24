@@ -13,6 +13,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.WindowManager;
 
 /**
@@ -21,6 +22,9 @@ import android.view.WindowManager;
  * <p>Accessibility overlays sit above the input consumer that One UI puts over the home app. This one is shown
  * when the swipe home reaches Niagara and removed once Niagara has window focus. It needs Niagara's accessibility
  * service to be on. All methods run on the main thread.
+ *
+ * <p>A tap may start an app, which One UI would keep hidden until its animation ends. The overlay therefore holds
+ * back the end of a tap until {@link ClosingAnimation} has ended the animation and Niagara has focus.
  */
 public final class TouchOverlay extends View implements Runnable {
     /** Removes the overlay if focus never arrives; it normally does after about 800 ms. */
@@ -31,6 +35,10 @@ public final class TouchOverlay extends View implements Runnable {
     private static final int API_30 = 30;
     /** Height left free at the top: heads-up notifications sit there, below this window. */
     private static final int TOP_GAP_DP = 200;
+    /** Passes a held tap on if focus does not arrive; it normally does after about 50 ms. */
+    private static final long TAP_TIMEOUT_MS = 150;
+    /** Longer presses are not held back, because the delay could turn them into a long press. */
+    private static final long MAX_TAP_MS = 300;
 
     private static AccessibilityService service;
     private static TouchOverlay current;
@@ -38,6 +46,11 @@ public final class TouchOverlay extends View implements Runnable {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Activity home;
     private final WindowManager windows;
+    private final Runnable tapTimeout = this::finishTap;
+    private MotionEvent heldUp;
+    private boolean tapping;
+    private float downX;
+    private float downY;
     private boolean fingerDown;
     private boolean removeWhenLifted;
 
@@ -50,6 +63,7 @@ public final class TouchOverlay extends View implements Runnable {
     /** Called at the start of {@code LockScreenService.onServiceConnected}. */
     public static void onServiceConnected(AccessibilityService connected) {
         service = connected;
+        ClosingAnimation.restore(connected);
     }
 
     /** Called at the start of {@code LockScreenService.onUnbind}. */
@@ -65,7 +79,12 @@ public final class TouchOverlay extends View implements Runnable {
     /** Called at the start of {@code HomeActivity.onWindowFocusChanged}. */
     public static void onHomeFocusChanged(Activity home, boolean hasFocus) {
         if (hasFocus && current != null && current.home == home) {
+            current.finishTap();
             current.run();
+        }
+        if (hasFocus) {
+            // Covers a fresh start after a crash, when neither the service nor a Home intent arrives.
+            ClosingAnimation.restore(home);
         }
     }
 
@@ -132,12 +151,50 @@ public final class TouchOverlay extends View implements Runnable {
             run();
             return true;
         }
+        finishTap();
+        trackTap(event, action);
+        if (action == MotionEvent.ACTION_UP && tapping && ClosingAnimation.end(home)) {
+            heldUp = MotionEvent.obtain(event);
+            handler.postDelayed(tapTimeout, TAP_TIMEOUT_MS);
+            return true;
+        }
         fingerDown = action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL;
         forward(event);
         if (!fingerDown && removeWhenLifted) {
             remove();
         }
         return true;
+    }
+
+    /** Keeps {@link #tapping} true while the gesture is a short press of one finger that stays in place. */
+    private void trackTap(MotionEvent event, int action) {
+        if (action == MotionEvent.ACTION_DOWN) {
+            tapping = true;
+            downX = event.getX();
+            downY = event.getY();
+            return;
+        }
+        int slop = ViewConfiguration.get(home).getScaledTouchSlop();
+        tapping &= event.getPointerCount() == 1
+                && Math.abs(event.getX() - downX) <= slop && Math.abs(event.getY() - downY) <= slop
+                && event.getEventTime() - event.getDownTime() <= MAX_TAP_MS;
+    }
+
+    /** Restores the animations and passes on the held end of a tap, if there is one. */
+    private void finishTap() {
+        if (heldUp == null) {
+            return;
+        }
+        MotionEvent up = heldUp;
+        heldUp = null;
+        handler.removeCallbacks(tapTimeout);
+        ClosingAnimation.restore(home);
+        fingerDown = false;
+        forward(up);
+        up.recycle();
+        if (removeWhenLifted) {
+            remove();
+        }
     }
 
     private void forward(MotionEvent event) {
@@ -171,6 +228,13 @@ public final class TouchOverlay extends View implements Runnable {
         }
         current = null;
         handler.removeCallbacks(this);
+        handler.removeCallbacks(tapTimeout);
+        if (heldUp != null) {
+            // The finger still counts as down, so Niagara gets a cancel below.
+            heldUp.recycle();
+            heldUp = null;
+            ClosingAnimation.restore(home);
+        }
         try {
             if (fingerDown) {
                 fingerDown = false;

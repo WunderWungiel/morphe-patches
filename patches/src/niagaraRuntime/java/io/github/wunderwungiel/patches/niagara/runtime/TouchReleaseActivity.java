@@ -26,6 +26,8 @@ public final class TouchReleaseActivity extends Activity implements Runnable {
 
     /** Called at the start of {@code HomeActivity.onNewIntent}. */
     public static void onHomeIntent(Activity home, Intent intent) {
+        // Only has something to do if Niagara died while the animations were off.
+        ClosingAnimation.restore(home);
         try {
             // With window focus Niagara is already in front, so this is not a return to the home screen.
             if (!"samsung".equalsIgnoreCase(Build.MANUFACTURER) || intent == null

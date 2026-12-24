@@ -74,6 +74,19 @@ class NiagaraPatchTest {
     }
 
     @Test
+    fun `declares the settings permission once and keeps the rest of the manifest`() {
+        val doc = manifest(TouchLockoutEdits.homeActivityName)
+        TouchLockoutEdits.addSettingsPermission(doc)
+        val permission = doc.documentElement.firstChild as Element
+        assertEquals("uses-permission", permission.nodeName)
+        assertEquals("android.permission.WRITE_SECURE_SETTINGS", permission.getAttributeNS(androidNs, "name"))
+        assertEquals(1, permission.attributes.length)
+        assertEquals(1, activities(doc).size)
+        assertFailsWith<PatchException> { TouchLockoutEdits.addSettingsPermission(doc) }
+        assertEquals(1, doc.getElementsByTagName("uses-permission").length)
+    }
+
+    @Test
     fun `hooks pass the original arguments first and nothing else changes`() {
         val types = types()
         val before = types.values.associate { it.type to bodies(it) }

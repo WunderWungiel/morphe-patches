@@ -29,6 +29,7 @@ internal object TouchLockoutEdits {
         Hook(SERVICE_TYPE, "onServiceConnected", emptyList(), "V", ACCESSIBILITY_TYPE, OVERLAY_TYPE, "onServiceConnected"),
         Hook(SERVICE_TYPE, "onUnbind", listOf(INTENT_TYPE), "Z", ACCESSIBILITY_TYPE, OVERLAY_TYPE, "onServiceUnbind"),
     )
+    const val settingsPermission = "android.permission.WRITE_SECURE_SETTINGS"
     private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 
     /** Declares the invisible activity. It only works in a task of its own, hence the separate affinity. */
@@ -50,6 +51,18 @@ internal object TouchLockoutEdits {
             "theme" to "@android:style/Theme.Translucent.NoTitleBar",
         ).forEach { (name, value) -> element.setAttributeNS(ANDROID_NS, "android:$name", value) }
         activities.single { it.getAttributeNS(ANDROID_NS, "name") == homeActivityName }.parentNode.appendChild(element)
+    }
+
+    /** Declares the permission that ending the closing animation needs. Android only lets adb grant it. */
+    fun addSettingsPermission(manifest: Document) {
+        val nodes = manifest.getElementsByTagName("uses-permission")
+        val names = (0 until nodes.length).map { (nodes.item(it) as Element).getAttributeNS(ANDROID_NS, "name") }
+        if (settingsPermission in names) {
+            throw PatchException("Unexpected Niagara manifest; the input is not the analyzed original.")
+        }
+        val element = manifest.createElement("uses-permission")
+        element.setAttributeNS(ANDROID_NS, "android:name", settingsPermission)
+        manifest.documentElement.insertBefore(element, manifest.documentElement.firstChild)
     }
 
     /** Starts each hooked method with a static helper call that receives `this` and the original arguments. */

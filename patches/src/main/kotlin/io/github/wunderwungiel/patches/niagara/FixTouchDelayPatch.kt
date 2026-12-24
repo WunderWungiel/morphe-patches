@@ -19,7 +19,10 @@ val fixTouchDelayPatch = bytecodePatch(
             if (!dex.isFile || NativePatcher.sha256(dex.readBytes()) != NiagaraBuild.dexSha256) {
                 throw PatchException("Niagara Launcher requires the original analyzed classes.dex.")
             }
-            document("AndroidManifest.xml").use { TouchLockoutEdits.addActivity(it) }
+            document("AndroidManifest.xml").use {
+                TouchLockoutEdits.addActivity(it)
+                TouchLockoutEdits.addSettingsPermission(it)
+            }
         }
     })
     extendWith("extensions/niagara/runtime.rve")
