@@ -80,4 +80,4 @@ Keep app archives and signed outputs outside the repository. Private signing mat
 
 ## License
 
-Licensed under the [GNU General Public License v3.0](LICENSE). [NOTICE](NOTICE) retains the upstream Morphe project notice. This repository is for personal use only.
+Licensed under the [GNU General Public License v3.0](LICENSE). [NOTICE](NOTICE) retains the upstream Morphe project notice. I maintain these patches for my own use.

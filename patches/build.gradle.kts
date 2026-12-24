@@ -187,13 +187,13 @@ tasks.jar {
     isReproducibleFileOrder = true
     manifest.attributes(
         "Name" to "Wunder's patches",
-        "Description" to "Personal-use Morphe patches; personal use only",
+        "Description" to "Personal-use Morphe patches",
         "Version" to project.version,
         "Patcher-Version" to "2.0.1",
         "Source" to providers.environmentVariable("GITHUB_REPOSITORY")
             .map { "https://github.com/$it" }.getOrElse("local"),
         "Author" to "Wunder Wungiel",
-        "License" to "Personal use only; see LICENSE",
+        "License" to "GPL-3.0; see LICENSE",
     )
 }
 
