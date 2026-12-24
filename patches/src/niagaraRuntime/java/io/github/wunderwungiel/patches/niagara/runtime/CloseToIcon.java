@@ -9,11 +9,14 @@ import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Build;
+import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
+import android.os.Parcel;
+import android.os.RemoteException;
 import android.util.Log;
 
 import java.lang.ref.WeakReference;
@@ -47,7 +50,10 @@ public final class CloseToIcon {
     /** Belongs to the One UI Home process, so a different one means that it restarted and lost the list. */
     private static IBinder oneUi;
     private static IBinder sentTo;
+    /** Null if One UI does not have the list. */
     private static Map<String, Rect> sent;
+    /** The source of the list that One UI has or is about to get. */
+    private static ChipSource source;
 
     private CloseToIcon() {
     }
@@ -152,9 +158,13 @@ public final class CloseToIcon {
 
     private static void send(Context context, Map<String, Rect> icons, String oneUiApk) {
         IBinder target = oneUi;
+        ChipSource chips = new ChipSource();
+        source = chips;
+        sent = null;
         sending = true;
         ShizukuAccess.call(context, ShellService.SEND_CHIPS, data -> {
             data.writeString(oneUiApk);
+            data.writeStrongBinder(chips);
             data.writeInt(icons.size());
             for (Map.Entry<String, Rect> icon : icons.entrySet()) {
                 data.writeString(icon.getKey());
@@ -163,7 +173,7 @@ public final class CloseToIcon {
         }, (success, reached) -> {
             sending = false;
             if (success) {
-                sent = icons;
+                sent = source == chips ? icons : null;
                 sentTo = target;
                 failures = 0;
                 Log.i(TAG, "Sent " + icons.size() + " icon positions");
@@ -171,5 +181,52 @@ public final class CloseToIcon {
                 failures++;
             }
         });
+    }
+
+    /**
+     * Stands in for SystemUI as One UI's source of chips. One UI says goodbye to it when SystemUI connects again,
+     * for example after a crash, and then uses SystemUI's list. The next return home sends the positions again.
+     */
+    private static final class ChipSource extends Binder {
+        private int farewell;
+        private IBinder service;
+
+        @Override
+        protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
+            if (code == ShellService.ATTACH) {
+                data.enforceInterface(ShellService.DESCRIPTOR);
+                synchronized (this) {
+                    farewell = data.readInt();
+                    service = data.readStrongBinder();
+                }
+                reply.writeNoException();
+                return true;
+            }
+            IBinder target;
+            synchronized (this) {
+                if (service == null || code < FIRST_CALL_TRANSACTION || code > LAST_CALL_TRANSACTION) {
+                    return super.onTransact(code, data, reply, flags);
+                }
+                target = code == farewell ? null : service;
+            }
+            if (target == null) {
+                HANDLER.post(() -> {
+                    // A newer list also ends the previous source.
+                    if (source == this) {
+                        source = null;
+                        sent = null;
+                        Log.i(TAG, "One UI dropped the icon positions");
+                    }
+                });
+                return true;
+            }
+            Parcel copy = Parcel.obtain();
+            try {
+                copy.appendFrom(data, 0, data.dataSize());
+                return target.transact(code, copy, reply, flags);
+            } finally {
+                copy.recycle();
+            }
+        }
     }
 }

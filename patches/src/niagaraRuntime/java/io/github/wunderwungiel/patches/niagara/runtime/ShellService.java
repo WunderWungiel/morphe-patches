@@ -21,13 +21,15 @@ import dalvik.system.PathClassLoader;
  * <p>{@link #SEND_CHIPS} hands One UI Home a list of status bar chips. SystemUI normally supplies the list through
  * One UI's gesture service, which only accepts callers with STATUS_BAR_SERVICE. The shell user has it. The service
  * leaves everything alone that a call does not mention, so only the source of the chip list changes. One UI keeps
- * the list in memory until it restarts.
+ * the list in memory until it restarts or SystemUI connects again.
  */
 public final class ShellService extends Binder {
     static final String DESCRIPTOR = "io.github.wunderwungiel.patches.niagara.Shell";
     static final int SEND_CHIPS = IBinder.FIRST_CALL_TRANSACTION;
     /** Grants the package WRITE_SECURE_SETTINGS for good, as adb can. */
     static final int GRANT_SETTINGS = SEND_CHIPS + 1;
+    /** Sent to the caller's chip source: the code of One UI's farewell and the binder that gets the other calls. */
+    static final int ATTACH = IBinder.LAST_CALL_TRANSACTION;
     /** Shizuku sends this to stop the service. */
     private static final int DESTROY = 16777115;
     private static final long REPLY_TIMEOUT_MS = 3000;
@@ -73,20 +75,22 @@ public final class ShellService extends Binder {
 
     private static void readAndSend(Parcel data) throws Exception {
         String oneUiApk = data.readString();
+        IBinder source = data.readStrongBinder();
         String[] names = new String[data.readInt()];
         Rect[] positions = new Rect[names.length];
         for (int i = 0; i < names.length; i++) {
             names[i] = data.readString();
             positions[i] = Rect.CREATOR.createFromParcel(data);
         }
-        send(oneUiApk, names, positions);
+        send(oneUiApk, source, names, positions);
     }
 
-    private static void send(String oneUiApk, String[] names, Rect[] positions) throws Exception {
+    private static void send(String oneUiApk, IBinder source, String[] names, Rect[] positions) throws Exception {
         // One UI's own classes tell the transaction codes, so an update that changes them cannot misdirect a call.
         ClassLoader oneUi = new PathClassLoader(oneUiApk, ClassLoader.getSystemClassLoader().getParent());
         int initialize = code(oneUi, GESTURES, "onInitialize");
         int register = code(oneUi, CHIPS, "registerOnGoingChipListener");
+        int unregister = code(oneUi, CHIPS, "unregisterOnGoingChipListener");
         int update = code(oneUi, LISTENER, "onOngoingChipInfoChanged");
         Class<?> chip = Class.forName(CHIP, false, oneUi);
         chip.getField("mPackageName");
@@ -106,9 +110,19 @@ public final class ShellService extends Binder {
                 return super.onTransact(code, data, reply, flags);
             }
         };
+        // One UI keeps the source for longer than this process lives, so the source belongs to the caller.
+        Parcel attach = Parcel.obtain();
+        Parcel attached = Parcel.obtain();
+        attach.writeInterfaceToken(DESCRIPTOR);
+        attach.writeInt(unregister);
+        attach.writeStrongBinder(chips);
+        source.transact(ATTACH, attach, attached, 0);
+        attached.readException();
+        attach.recycle();
+        attached.recycle();
         Bundle bundle = new Bundle();
         // Newer than the API this is compiled against.
-        Bundle.class.getMethod("putBinder", String.class, IBinder.class).invoke(bundle, CHIPS, chips);
+        Bundle.class.getMethod("putBinder", String.class, IBinder.class).invoke(bundle, CHIPS, source);
         Parcel call = Parcel.obtain();
         call.writeInterfaceToken(GESTURES);
         call.writeInt(1);
