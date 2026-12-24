@@ -157,6 +157,12 @@ public final class CloseToIcon {
                     }
                 }
             }
+            // The user already opened the alphabet or the search page. The last positions still apply, because
+            // Niagara goes back to the top of its list later; the next return home checks them again.
+            if (icons.isEmpty() || finder.isScrolled()) {
+                Log.i(TAG, "Kept the last positions: " + (icons.isEmpty() ? "no icons" : "list is scrolled"));
+                return;
+            }
             if (!icons.equals(sent) || oneUi != sentTo) {
                 send(activity, icons, oneUiApk);
             }

@@ -10,6 +10,7 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.Messenger;
 import android.view.View;
+import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.widget.ImageView;
 
@@ -36,6 +37,7 @@ final class IconFinder {
     private Field closing;
     private Constructor<?> closingApp;
     private Constructor<?> appKey;
+    private boolean scrolled;
 
     IconFinder(Activity home) throws ReflectiveOperationException {
         ClassLoader loader = home.getClass().getClassLoader();
@@ -80,6 +82,23 @@ final class IconFinder {
         }
     }
 
+    /**
+     * True if an icon found so far is in a list that is not at its top, such as when the user opened the
+     * alphabet. Niagara goes back to the top on the way home, so those positions are not where apps close.
+     */
+    boolean isScrolled() {
+        return scrolled;
+    }
+
+    private static boolean isScrolled(View icon) {
+        for (ViewParent parent = icon.getParent(); parent instanceof View; parent = parent.getParent()) {
+            if (((View) parent).canScrollVertically(-1)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Returns the position on the screen, or null if the icon is not visible. */
     Rect find(ComponentName app) throws ReflectiveOperationException {
         for (Field field : positions) {
@@ -93,6 +112,7 @@ final class IconFinder {
             // The search hides the icon it finds, because Niagara normally draws a copy of it.
             ImageView found = (ImageView) icon.get(view);
             if (found != null) {
+                scrolled |= isScrolled(found);
                 found.setVisibility(View.VISIBLE);
                 icon.set(view, null);
             }
