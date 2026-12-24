@@ -35,18 +35,31 @@ public final class OpenMeteo {
         }
     }
 
-    private static String request(float latitude, float longitude) throws IOException {
+    private static String request(float latitude, float longitude) throws IOException, InterruptedException {
         // Two decimals are about 1 km, which is finer than most weather models.
         String url = String.format(Locale.ROOT, "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
             + "&current=temperature_2m,apparent_temperature,weather_code,is_day"
             + "&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,is_day"
             + "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,weather_code"
             + "&timeformat=unixtime&timezone=auto&forecast_days=7", latitude, longitude);
+        String body = read(url);
+        if (body == null) {
+            Thread.sleep(1_000);
+            body = read(url);
+        }
+        if (body == null) throw new IOException("Server error");
+        return body;
+    }
+
+    /** Returns null on a server error, which is worth a second try. */
+    private static String read(String url) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         try {
             connection.setConnectTimeout(5_000);
             connection.setReadTimeout(10_000);
-            if (connection.getResponseCode() != 200) throw new IOException("Unexpected response");
+            int status = connection.getResponseCode();
+            if (status >= 500) return null;
+            if (status != 200) throw new IOException("Unexpected response");
             try (InputStream in = connection.getInputStream()) {
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 byte[] buffer = new byte[8192];
