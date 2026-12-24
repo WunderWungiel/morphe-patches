@@ -46,6 +46,19 @@ The Desktop/Manager bundle is written to `patches/build/libs/morphe-patches-<ver
 - **Use:** the password is sent only to `https://eduvulcan.pl`, when the session has expired. Automatic logins stop after a rejected password, after three unexplained failures, or when the portal asks for 2FA, consent or a password change.
 - **Removal:** long-press the app icon, choose **Logowanie Wiadomości**, then **Usuń i wyłącz**. Logging out, removing the account or clearing the app's data also deletes it.
 
+## Niagara touch delay setup
+
+**Fix One UI touch delay** works without setup, but these two steps make it faster:
+
+- **Accessibility service:** turn on Niagara under **Settings > Accessibility**. Touches then work almost at once after swiping home. This needs Android 11. If the service shows as crashed after an app update, turn it off and on again.
+- **Animation permission:** with the service on, this lets apps open without waiting for One UI's closing animation. Grant it once from a computer. It survives updates but not an uninstall.
+
+```sh
+adb shell pm grant bitpit.launcher android.permission.WRITE_SECURE_SETTINGS
+```
+
+With the permission, the patch briefly sets the system-wide animator scale to 0 on a tap and then restores it.
+
 ## Development
 
 Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `stepsapp/`, `flame/`, `safeintercom/`, `eduvulcan/`, `fruitninja/` and `niagara/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/stepsappRuntime/java/`, `patches/src/safeintercomRuntime/java/`, `patches/src/eduvulcanRuntime/java/` and `patches/src/niagaraRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
