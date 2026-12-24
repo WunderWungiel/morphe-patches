@@ -11,6 +11,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.Surface;
 import android.view.View;
 import android.view.WindowManager;
 
@@ -28,6 +29,8 @@ public final class TouchOverlay extends View implements Runnable {
     private static final int TYPE_ACCESSIBILITY_OVERLAY = 2032;
     private static final int SYSTEM_BARS = 7;
     private static final int API_30 = 30;
+    /** Height left free at the top: heads-up notifications sit there, below this window. */
+    private static final int TOP_GAP_DP = 200;
 
     private static AccessibilityService service;
     private static TouchOverlay current;
@@ -75,7 +78,7 @@ public final class TouchOverlay extends View implements Runnable {
 
     /** Returns false when the overlay cannot be used, so that the caller can fall back. */
     static boolean show(Activity home) {
-        if (service == null || Build.VERSION.SDK_INT < API_30) {
+        if (service == null || Build.VERSION.SDK_INT < API_30 || isRotated()) {
             return false;
         }
         if (current != null) {
@@ -83,7 +86,7 @@ public final class TouchOverlay extends View implements Runnable {
         }
         try {
             TouchOverlay overlay = new TouchOverlay(service, home);
-            overlay.windows.addView(overlay, layout());
+            overlay.windows.addView(overlay, layout(home));
             current = overlay;
             overlay.handler.postDelayed(overlay, TIMEOUT_MS);
             return true;
@@ -92,14 +95,26 @@ public final class TouchOverlay extends View implements Runnable {
         }
     }
 
-    private static WindowManager.LayoutParams layout() throws ReflectiveOperationException {
+    /** One UI hides the overlay until it has rotated the display back, so it is no use after a landscape app. */
+    private static boolean isRotated() {
+        // The service's view of the display: HomeActivity may already be told the rotation it will get.
+        WindowManager windows = (WindowManager) service.getSystemService(Context.WINDOW_SERVICE);
+        return windows.getDefaultDisplay().getRotation() != Surface.ROTATION_0;
+    }
+
+    private static WindowManager.LayoutParams layout(Activity home) throws ReflectiveOperationException {
+        int gap = Math.round(TOP_GAP_DP * home.getResources().getDisplayMetrics().density);
+        int height = home.getWindow().getDecorView().getHeight() - gap;
+        if (height <= 0) {
+            throw new IllegalStateException("Niagara has no usable height");
+        }
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT, height,
                 TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                         | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
                 PixelFormat.TRANSLUCENT);
-        params.gravity = Gravity.TOP | Gravity.LEFT;
+        params.gravity = Gravity.BOTTOM | Gravity.LEFT;
         params.setTitle("NiagaraTouchOverlay");
         // Leave the status bar and the gesture bar to the system, even while they are hidden.
         Class<?> type = WindowManager.LayoutParams.class;
@@ -112,7 +127,8 @@ public final class TouchOverlay extends View implements Runnable {
     public boolean onTouchEvent(MotionEvent event) {
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_OUTSIDE) {
-            // A touch on the status bar or gesture bar. This window would also cover the notification shade.
+            // A touch on the status bar, a heads-up notification or the gesture bar. This window would also
+            // cover the notification shade.
             run();
             return true;
         }
@@ -163,6 +179,15 @@ public final class TouchOverlay extends View implements Runnable {
                 home.getWindow().getDecorView().dispatchTouchEvent(cancel);
                 cancel.recycle();
             }
+        } catch (Throwable ignored) {
+            // Removing the window matters more: left behind, it would swallow touches in every app.
+        } finally {
+            removeWindow();
+        }
+    }
+
+    private void removeWindow() {
+        try {
             windows.removeViewImmediate(this);
         } catch (Throwable ignored) {
             // The system already removed the window along with the service.

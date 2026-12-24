@@ -49,7 +49,7 @@ Not tested: either candidate inside Niagara, quick app switching, rotation, the 
 
 Injected touches on the patched 1.16.37, animations at 1x. See the [analysis](niagara-analysis.md) for how the patch works.
 
-- **Taps:** all lost when sent up to 0.22 s after release, apart from two of the five sent at 0.220–0.225 s. All taps sent at 0.32 s or later arrived, and Firefox started about 25–30 ms after the tap.
+- **Taps:** all lost when sent up to 0.22 s after release, apart from two of the five sent at 0.220–0.225 s. All taps sent at 0.32 s or later arrived, and Niagara requested Firefox about 25–30 ms after the tap.
 - **Why the early ones are lost:** up to about 0.09 s the blocker takes them. From about 0.12 to 0.22 s the event log shows no app window receiving them at all, not even Niagara's.
 - **Also worked** (one run each): a scroll begun 0.25 s after release reached Niagara, Recents opened, a quick switch went to the previous app, the Home key gave focus in about 0.09 s, and a tap 0.6 s after leaving a landscape app arrived. The helper did not start when Home was pressed on the home screen. No crashes.
 - **Not checked:** the lock screen, long press, the alphabet bar, the looks inside Niagara, and real fingers.
@@ -58,13 +58,25 @@ Injected touches on the patched 1.16.37, animations at 1x. See the [analysis](ni
 
 Injected touches on the patched 1.16.37 with the accessibility service on, animations at 1x. Times are from swipe release.
 
-- **Taps:** one tap that landed at 31 ms was lost to the blocker. All 23 that landed between 66 and 738 ms reached Niagara through the overlay, and Firefox started 6–14 ms later.
+- **Taps:** one tap that landed at 31 ms was lost to the blocker. All 23 that landed between 66 and 738 ms reached Niagara through the overlay, and Niagara requested Firefox 6–14 ms later. Firefox did not become visible until the closing animation ended, see [below](#app-launches-during-the-closing-animation-2026-12-24).
 - **Gestures begun at about 0.1 s:** scrolling and the alphabet bar worked (one run each), and a drag that lasted past the focus change finished intact. Long press opened the app menu in 4 of 5 runs. The one miss came right after the scroll trial, was not explained and did not recur.
 - **Navigation** (one run each): Recents, quick switch, the Home key followed by a tap, and a second swipe home all worked. No crashes and no leftover overlay.
 - **Notification shade:** the overlay sits above it, so at first taps on the shade would have gone to Niagara for up to 1.5 s. `FLAG_WATCH_OUTSIDE_TOUCH` now removes the overlay when the status bar is touched. Retested once, and the tap reached the shade.
-- **Leaving a landscape app:** no improvement. Taps up to 0.58 s were lost. One UI hides the overlay until it rotates the display back at about 0.74 s.
+- **Leaving a landscape app:** no improvement. Taps up to 0.58 s were lost. One UI hides the overlay until it rotates the display back at about 0.74 s. The invisible activity makes it rotate at about 0.05 s: taps at 0.37, 0.52 and 0.67 s arrived and one at 0.22 s was lost. The patch now uses it in this case. Retested with the service on: taps at 0.38, 0.53 and 0.68 s arrived.
+- **Heads-up notifications:** the overlay took both taps on a notification at 0.28 s. With the fallback both opened it. The overlay now leaves the top 200 dp free; an incoming-call banner reached 145 dp. Retested: three of three taps opened the notification. A tap in that strip with no notification is lost.
+- **Long-press menu:** it is part of the `HomeActivity` window, so forwarded touches reach it.
+- **Swiping home on the home screen:** Niagara kept focus and neither option started (one run).
 - **Fallback:** with the service disconnected, option B ran with its earlier timing.
 - **Reinstalling** with the service already on reconnected it. Turning the service on within a second of an install left it marked as crashed until it was turned off and on again.
+
+## App launches during the closing animation (2026-12-24)
+
+An app launched before the closing animation ends stays hidden until then. Shell merges the launch into the running recents transition and hides the new task, and One UI Home ignores it. In 17 logged launches requested 89–758 ms after the Home intent, the app gained focus at 788–802 ms every time. Launches after the animation took 48–76 ms.
+
+Tried with a throwaway app, since removed:
+
+- **No gain:** Home or Back key, no animation, a custom animation, `FLAG_ACTIVITY_TASK_ON_HOME`, the Home intent first, a translucent helper, a freeform helper and `makeLaunchIntoPip`.
+- **Works, but rejected:** launching the app and then an invisible helper that enters picture-in-picture makes Shell cancel the animation. The app was visible at about 0.21 s. The system then draws a card with the helper's icon over the app for about 0.5 s. A source rectangle or closing the helper early did not hide it.
 
 ## Open checks
 
