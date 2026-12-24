@@ -35,8 +35,11 @@ class ForecastConverterTest {
         )).apply(edit)
     }
 
-    private fun convert(source: JSONObject) =
-        JSONObject(ForecastConverter.convert(source.toString(), 55.67f, 12.56f, "pl", now))
+    private fun convert(source: JSONObject, language: String = "pl", phoneLanguage: String = "pl-PL") =
+        JSONObject(ForecastConverter.convert(source.toString(), 55.67f, 12.56f, language, phoneLanguage, now))
+
+    private val codes =
+        listOf(0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99)
 
     private fun JSONObject.list(name: String) = getJSONArray(name).map { it as JSONObject }
     private fun JSONObject.condition() = getJSONArray("weather").getJSONObject(0)
@@ -56,7 +59,7 @@ class ForecastConverterTest {
         assertEquals(now, current.getLong("dt"))
         assertEquals(4.3, current.getDouble("temp"))
         assertEquals(1.1, current.getDouble("feels_like"))
-        assertEquals(mapOf("id" to 500, "description" to "light rain", "icon" to "10d"), current.condition().toMap())
+        assertEquals(mapOf("id" to 500, "description" to "Lekkie opady deszczu", "icon" to "10d"), current.condition().toMap())
     }
 
     @Test
@@ -122,17 +125,72 @@ class ForecastConverterTest {
             source { getJSONObject("current").put("weather_code", 12345) },
         )
         broken.forEach { assertFailsWith<JSONException> { convert(it) } }
-        assertFailsWith<JSONException> { ForecastConverter.convert("<html>", 0f, 0f, "en", now) }
+        assertFailsWith<JSONException> { ForecastConverter.convert("<html>", 0f, 0f, "en", "en", now) }
     }
 
     @Test
     fun `knows every weather code Open-Meteo documents`() {
-        val codes = listOf(0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99)
         for (code in codes) {
             val condition = convert(source { getJSONObject("current").put("weather_code", code) })
                 .getJSONObject("forecast").getJSONObject("current").condition()
             assertTrue(condition.getInt("id") in 200..804, "code $code")
+            assertTrue(condition.getString("description").isNotBlank(), "code $code")
             assertTrue(Regex("(01|02|03|04|09|10|11|13|50)d").matches(condition.getString("icon")), "code $code")
         }
     }
+
+    @Test
+    fun `writes condition texts in Niagara's language`() {
+        val expected = mapOf(
+            "pl" to "Bezchmurnie", "pl-PL" to "Bezchmurnie", "de_AT" to "Klarer Himmel",
+            "en-GB" to "Clear sky", "xx" to "Clear sky", "" to "Clear sky", null to "Clear sky",
+        )
+        for ((language, text) in expected) assertEquals(text, ConditionTexts(language).get(0), "language $language")
+    }
+
+    @Test
+    fun `prefers the phone's language and keeps Niagara's in the answer`() {
+        // Niagara asks for English on a Czech phone and for pt on a Brazilian one.
+        val expected = mapOf(
+            ("en" to "cs-CZ") to "cs", ("pt" to "pt-BR") to "pt-BR", ("de" to "xx-XX") to "de", ("de" to "en-US") to "en",
+        )
+        for ((languages, match) in expected) {
+            val result = convert(source(), languages.first, languages.second)
+            assertEquals(languages.first, result.getString("lang"))
+            val current = result.getJSONObject("forecast").getJSONObject("current").condition()
+            assertEquals(ConditionTexts(match).get(61), current.getString("description"), "$languages")
+        }
+    }
+
+    @Test
+    fun `matches regional variants and old language codes`() {
+        val same = listOf(
+            "pt-AO" to "pt", "pt_br" to "pt-BR", "zh-Hans-CN" to "zh", "zh-Hant-TW" to "zh-TW", "zh-Hant" to "zh-TW",
+            "zh-Hant-HK" to "zh-HK", "iw-IL" to "he", "in" to "id", "no" to "nb", "nn-NO" to "nb", "sl-SI" to "sl",
+        )
+        for ((language, match) in same) {
+            assertEquals(texts(match), texts(language), language)
+            assertNotEquals(texts("en"), texts(language), language)
+        }
+        assertNotEquals(texts("zh"), texts("zh-TW"))
+        assertNotEquals(texts("pt"), texts("pt-BR"))
+    }
+
+    @Test
+    fun `has a text for every code in every language`() {
+        val translations = ConditionTexts::class.java.getDeclaredField("TRANSLATIONS").apply { isAccessible = true }
+            .get(null) as Array<*>
+        assertEquals(55, translations.size)
+        for (translation in translations) {
+            val fields = (translation as String).split("|")
+            assertEquals(codes.size + 1, fields.size, fields[0])
+            assertTrue(texts(fields[0]).none { it.isNullOrBlank() }, fields[0])
+        }
+        // Icelandic is only partly translated.
+        assertTrue(texts("is").toSet().intersect(texts("en").toSet()).isNotEmpty())
+        assertNotEquals(texts("en"), texts("is"))
+        assertNull(ConditionTexts("pl").get(12345))
+    }
+
+    private fun texts(language: String) = codes.map { ConditionTexts(language).get(it) }
 }

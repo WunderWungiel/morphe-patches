@@ -27,7 +27,8 @@ public final class OpenMeteo {
         if (Looper.myLooper() == Looper.getMainLooper()) return null;
         try {
             String body = request(latitude, longitude);
-            return ForecastConverter.convert(body, latitude, longitude, language, System.currentTimeMillis() / 1000);
+            return ForecastConverter.convert(body, latitude, longitude, language, Locale.getDefault().toLanguageTag(),
+                System.currentTimeMillis() / 1000);
         } catch (Exception e) {
             // The message could contain the location.
             Log.w(TAG, "No Open-Meteo forecast: " + e.getClass().getSimpleName());
