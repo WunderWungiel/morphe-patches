@@ -48,7 +48,7 @@ The Desktop/Manager bundle is written to `patches/build/libs/morphe-patches-<ver
 
 ## Development
 
-Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `stepsapp/`, `flame/`, `safeintercom/`, `eduvulcan/` and `fruitninja/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/stepsappRuntime/java/`, `patches/src/safeintercomRuntime/java/` and `patches/src/eduvulcanRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
+Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `stepsapp/`, `flame/`, `safeintercom/`, `eduvulcan/`, `fruitninja/` and `niagara/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/stepsappRuntime/java/`, `patches/src/safeintercomRuntime/java/`, `patches/src/eduvulcanRuntime/java/` and `patches/src/niagaraRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
 
 - [Release automation and sources](docs/releases.md)
 - [Adding support for another app build](docs/updating-app-support.md)
@@ -57,6 +57,7 @@ Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/
 - [SAFE Intercom analysis and validation](docs/safe-intercom-analysis.md)
 - [eduVULCAN analysis and validation](docs/eduvulcan-analysis.md)
 - [Fruit Ninja Classic analysis and validation](docs/fruitninja-analysis.md)
+- [Niagara Launcher analysis and validation](docs/niagara-analysis.md)
 
 Keep app archives and signed outputs outside the repository. Private signing material belongs in ignored `.local/signing/`; preserve both the keystore and its password.
 

@@ -78,6 +78,11 @@ tasks.test {
         systemProperty("fruitninja.test.archive", fruitNinjaFixture.get())
         inputs.file(fruitNinjaFixture).withPropertyName("authorizedFruitNinjaArchive")
     }
+    val niagaraFixture = providers.environmentVariable("NIAGARA_TEST_ARCHIVE")
+    if (niagaraFixture.isPresent) {
+        systemProperty("niagara.test.archive", niagaraFixture.get())
+        inputs.file(niagaraFixture).withPropertyName("authorizedNiagaraArchive")
+    }
     testLogging { events("passed", "skipped", "failed") }
 }
 
@@ -125,6 +130,7 @@ val safeIntercomRuntimeDex = registerRuntimePipeline("SafeIntercom", 29, android
 tasks.named<JavaCompile>("compileSafeIntercomRuntime") {
     dependsOn(":setupTools")
 }
+val niagaraRuntimeDex = registerRuntimePipeline("Niagara", 26, androidApi)
 val eduVulcanRuntimeDex = registerRuntimePipeline("EduVulcan", 32, androidApi + eduVulcanRuntimeLibraries + cronetApiJar)
 tasks.named<Jar>("eduVulcanRuntimeJar") {
     from(provider { eduVulcanRuntimeLibraries.map { zipTree(it) } }) {
@@ -149,6 +155,12 @@ tasks.processResources {
     from(safeIntercomRuntimeDex) {
         include("classes.dex")
         into("extensions/safeintercom")
+        rename("classes.dex", "runtime.rve")
+    }
+    dependsOn("dexNiagaraRuntime")
+    from(niagaraRuntimeDex) {
+        include("classes.dex")
+        into("extensions/niagara")
         rename("classes.dex", "runtime.rve")
     }
     dependsOn("dexEduVulcanRuntime")

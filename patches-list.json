@@ -61,6 +61,35 @@
       "options": []
     },
     {
+      "name": "Fix One UI touch delay",
+      "description": "Shortens the time Samsung phones ignore touches after swiping home.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "bitpit.launcher",
+          "name": "Niagara Launcher",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.16.37",
+              "versionCodes": {
+                "ARM64_V8A": 1643
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix high refresh rate speed",
       "description": "Keeps game speed correct on high-refresh-rate displays.",
       "default": true,
