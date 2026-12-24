@@ -201,13 +201,13 @@ class NiagaraPatchTest {
     }
 
     @Test
-    fun `patch is restricted to the analyzed build`() {
+    fun `one ui touch delay patch is experimental and not selected by default`() {
         assertEquals("Fix One UI touch delay", fixTouchDelayPatch.name)
-        assertTrue(fixTouchDelayPatch.default)
+        assertFalse(fixTouchDelayPatch.default)
         val compatibility = fixTouchDelayPatch.compatibility!!.single()
         assertEquals("bitpit.launcher", compatibility.packageName)
         val target = compatibility.targets.single()
-        assertFalse(target.isExperimental)
+        assertTrue(target.isExperimental)
         assertEquals("1.16.37", target.version)
         assertEquals(mapOf(SupportedAbi.ARM64_V8A to 1643), target.versionCodes)
         assertEquals(26, target.minSdk)

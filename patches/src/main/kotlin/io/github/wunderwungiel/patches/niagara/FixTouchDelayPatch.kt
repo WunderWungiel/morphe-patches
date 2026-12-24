@@ -9,9 +9,9 @@ import io.github.wunderwungiel.patches.shared.native.NativePatcher
 val fixTouchDelayPatch = bytecodePatch(
     name = "Fix One UI touch delay",
     description = "Shortens the time Samsung phones ignore touches after swiping home. Works best with Niagara's accessibility service on.",
-    default = true,
+    default = false,
 ) {
-    compatibleWith(NiagaraBuild.compatibility)
+    compatibleWith(NiagaraBuild.experimentalCompatibility)
     dependsOn(resourcePatch {
         execute {
             NiagaraBuild.validate(packageMetadata)

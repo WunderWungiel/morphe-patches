@@ -9,7 +9,7 @@
 One UI Home (`com.sec.android.app.launcher`, log tag `HoneySpace`) covers the home app with a full-screen `recents_animation_input_consumer` until its closing animation ends, about 0.8 s after a swipe home is released. Swipe speed and length do not matter, and Niagara's own animation is not the cause. An app started in that time stays hidden just as long, because Shell merges the launch into the running recents transition.
 
 ## Patches
-- **Fix One UI touch delay** — shortens the time Samsung phones ignore touches after swiping home. Selected by default: yes.
+- **Fix One UI touch delay** — shortens the time Samsung phones ignore touches after swiping home. Experimental and not selected by default.
 - **Unlock premium** — unlocks Niagara Pro and skips the 7-day trial prompt. Selected by default: yes.
 
 `Unlock premium` forces the first two parameters of the R8-renamed account flags class `Lb/orMU53BLykeD;` `(Z,Z,Z)` constructor to true. The three-boolean state is built by the JWT account parser; the first flag is the Pro switch, the second is the account access switch and the third is the trial/no-claim value. The JWT parse, stored data and billing stay untouched. The class and method names are R8-renamed, so after an update check the JWT parser's constructor call and the three-boolean class shape again.

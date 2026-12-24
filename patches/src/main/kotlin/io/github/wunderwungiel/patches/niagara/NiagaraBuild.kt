@@ -12,14 +12,17 @@ internal object NiagaraBuild {
     const val versionCode = 1643
     const val dexSha256 = "1a3d683a58da355b0aa40ba757a74383e90431d960a11d8c3bfe980f894cb231"
 
-    val compatibility = Compatibility(
+    val compatibility = compatibility(isExperimental = false)
+    val experimentalCompatibility = compatibility(isExperimental = true)
+
+    private fun compatibility(isExperimental: Boolean) = Compatibility(
         packageName = packageName,
         name = "Niagara Launcher",
         targets = listOf(AppTarget(
             version = version,
             versionCodes = mapOf(SupportedAbi.ARM64_V8A to versionCode),
             minSdk = 26,
-            isExperimental = false,
+            isExperimental = isExperimental,
         )),
     )
 
