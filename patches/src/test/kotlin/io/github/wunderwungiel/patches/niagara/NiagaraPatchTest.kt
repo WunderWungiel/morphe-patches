@@ -186,18 +186,18 @@ class NiagaraPatchTest {
         val compatibility = unlockPremiumPatch.compatibility!!.single()
         assertEquals("bitpit.launcher", compatibility.packageName)
         val target = compatibility.targets.single()
-        assertEquals("1.16.37", target.version)
-        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 1643), target.versionCodes)
+        assertEquals("1.16.42", target.version)
+        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 1649), target.versionCodes)
         assertEquals(26, target.minSdk)
         assertFalse(target.isExperimental)
     }
 
     @Test
-    fun `validate accepts only 1_16_37 build 1643`() {
-        NiagaraBuild.validate("bitpit.launcher", "1.16.37", "1643")
-        assertFailsWith<PatchException> { NiagaraBuild.validate("bitpit.launcher.beta", "1.16.37", "1643") }
-        assertFailsWith<PatchException> { NiagaraBuild.validate("bitpit.launcher", "1.16.38", "1643") }
-        assertFailsWith<PatchException> { NiagaraBuild.validate("bitpit.launcher", "1.16.37", "1644") }
+    fun `validate accepts only 1_16_42 build 1649`() {
+        NiagaraBuild.validate("bitpit.launcher", "1.16.42", "1649")
+        assertFailsWith<PatchException> { NiagaraBuild.validate("bitpit.launcher.beta", "1.16.42", "1649") }
+        assertFailsWith<PatchException> { NiagaraBuild.validate("bitpit.launcher", "1.16.43", "1649") }
+        assertFailsWith<PatchException> { NiagaraBuild.validate("bitpit.launcher", "1.16.42", "1650") }
     }
 
     @Test
@@ -208,8 +208,8 @@ class NiagaraPatchTest {
         assertEquals("bitpit.launcher", compatibility.packageName)
         val target = compatibility.targets.single()
         assertFalse(target.isExperimental)
-        assertEquals("1.16.37", target.version)
-        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 1643), target.versionCodes)
+        assertEquals("1.16.42", target.version)
+        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 1649), target.versionCodes)
         assertEquals(26, target.minSdk)
     }
 

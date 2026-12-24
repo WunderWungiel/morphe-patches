@@ -21,24 +21,24 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReferenc
  * (GPL-3.0, commit df4d1e3); rewritten for this build on 2026-12-24.
  */
 internal object WeatherEdits {
-    const val fetchType = "Lb/CWWN6frHEOdIZDQmLGvckqeI2U4;"
-    const val fetchMethod = "L9Z5UBTfh8XASMAYBb"
-    const val longPressType = "Lb/Z29GGbIEgH7Yhn;"
-    const val longPressMethod = "P9p5AxJ3FxZQKGi0qHrmyhh"
+    const val fetchType = "Lb/jD9qVSs1uucUE;"
+    const val fetchMethod = "uxhJ6TNa6c4KQ9xhUCe17RKz1"
+    const val longPressType = "Lb/SmPjtIjkHuQiteNzWBoM6mNn0;"
+    const val longPressMethod = "xxo7fdHwZGQBRDlijsW7L"
     private const val OBJECT = "Ljava/lang/Object;"
     private const val STRING = "Ljava/lang/String;"
-    private const val REPOSITORY = "Lb/XlPTITgbwjnDuHSiOmHz;"
-    private const val LOCATION = "Lb/cbbAruamq61bU3V5fNozPYOCM4;"
+    private const val REPOSITORY = "Lb/tS1qkw0OuK2a1d28oI2UtvmN3p;"
+    private const val LOCATION = "Lb/Tfw6fU8yal6UGcPFRB6t5Tzp6;"
     private const val RUNTIME = "Lio/github/wunderwungiel/patches/niagara/runtime"
     private const val NO_DATA = "Lbitpit/launcher/weather/NoWeatherDataException;"
     private const val UNREACHABLE = "Lbitpit/launcher/util/exception/ServerUnreachableException;"
     private val noDataConstructor =
         ImmutableMethodReference(NO_DATA, "<init>", listOf("I", "Ljava/lang/Exception;", STRING), "V")
-    private val stepField = ImmutableFieldReference(fetchType, "boeTf5efvYWxGpxrqPEU08pF", "I")
-    private val locationField = ImmutableFieldReference(fetchType, "Oi8EEimW6PCnY9wobOiEmnRL", OBJECT)
-    private val languageField = ImmutableFieldReference(fetchType, "y7v4Ys7AhaKe", OBJECT)
-    private val latitudeField = ImmutableFieldReference(LOCATION, "QkO0iYBXnHfGs", "F")
-    private val longitudeField = ImmutableFieldReference(LOCATION, "C07CQRD69zoXzbLCDIVboCy", "F")
+    private val stepField = ImmutableFieldReference(fetchType, "dkdbTbt9U8xbSTk50qPUy1xGvyKGf", "I")
+    private val locationField = ImmutableFieldReference(fetchType, "T5DN9Zm5y1", OBJECT)
+    private val languageField = ImmutableFieldReference(fetchType, "cROccwP0R1xCFKGsMLuBSj27N", OBJECT)
+    private val latitudeField = ImmutableFieldReference(LOCATION, "xqsc6kXFsNFyKs", "F")
+    private val longitudeField = ImmutableFieldReference(LOCATION, "JFtEWnAKkwVEAaAtxUyf1j9oonJM", "F")
 
     /**
      * On the fetch coroutine's first step, asks Open-Meteo before Niagara checks for an account. An answer
@@ -63,12 +63,12 @@ internal object WeatherEdits {
             code[noAccount - 1].isAt(Opcode.NEW_INSTANCE, 0, NO_DATA) &&
             code[noAccount].isAt(Opcode.CONST_STRING, 1) &&
             code[noAccount + 1].let { it.isAt(Opcode.CONST_4, 2) && (it as NarrowLiteralInstruction).narrowLiteral == 6 } &&
-            code[noAccount + 2].let { it.reference() == noDataConstructor.toString() && it.registers() == listOf(0, 2, 5, 1) } &&
+            code[noAccount + 2].let { it.reference() == noDataConstructor.toString() && it.registers() == listOf(0, 2, 10, 1) } &&
             code[noAccount + 3].isAt(Opcode.THROW, 0) &&
             code[start + 1].let { it.isAt(Opcode.IGET, 2, stepField.toString()) && (it as TwoRegisterInstruction).registerB == 7 } &&
             code[clock - 1].isAt(Opcode.CHECK_CAST, 1, STRING) &&
             code[clock].reference() == "Ljava/lang/System;->currentTimeMillis()J" &&
-            code[store].registers() == listOf(0, 1, 3, 4) &&
+            code[store].registers() == listOf(0, 1, 4, 5) &&
             listOf(latitudeField, longitudeField).all { field -> code.subList(start, clock).any { it.reference() == field.toString() } } &&
             code.none { it.reference().startsWith(RUNTIME) }
         if (!expected) throw failure("weather request")
@@ -77,26 +77,26 @@ internal object WeatherEdits {
         // the other edit, so it goes first. The numbers mark the arguments to leave out.
         body.replaceInstruction(noAccount, BuilderInstruction21c(Opcode.NEW_INSTANCE, 1, ImmutableTypeReference(UNREACHABLE)))
         body.replaceInstruction(noAccount + 1, BuilderInstruction11n(Opcode.CONST_4, 2, 5))
-        body.replaceInstruction(noAccount + 2, BuilderInstruction35c(Opcode.INVOKE_DIRECT, 4, 0, 2, 1, 5, 0, noDataConstructor))
+        body.replaceInstruction(noAccount + 2, BuilderInstruction35c(Opcode.INVOKE_DIRECT, 4, 0, 2, 1, 10, 0, noDataConstructor))
         body.insert(noAccount + 1, listOf(
             BuilderInstruction11n(Opcode.CONST_4, 2, 3),
-            BuilderInstruction35c(Opcode.INVOKE_DIRECT, 4, 1, 2, 5, 5, 0,
+            BuilderInstruction35c(Opcode.INVOKE_DIRECT, 4, 1, 2, 10, 10, 0,
                 ImmutableMethodReference(UNREACHABLE, "<init>", listOf("I", STRING, "Ljava/lang/Throwable;"), "V")),
         ))
 
         val original = body.newLabelForIndex(start)
         val useBody = body.newLabelForIndex(clock)
-        // v8 to v11 are first written later in this case.
+        // v12 to v15 are first written later in this case.
         body.insert(start, listOf(
-            BuilderInstruction22c(Opcode.IGET, 8, 7, stepField),
-            BuilderInstruction21t(Opcode.IF_NEZ, 8, original),
-            BuilderInstruction22c(Opcode.IGET_OBJECT, 8, 7, locationField),
-            BuilderInstruction21c(Opcode.CHECK_CAST, 8, ImmutableTypeReference(LOCATION)),
-            BuilderInstruction22c(Opcode.IGET, 9, 8, latitudeField),
-            BuilderInstruction22c(Opcode.IGET, 10, 8, longitudeField),
-            BuilderInstruction22c(Opcode.IGET_OBJECT, 11, 7, languageField),
-            BuilderInstruction21c(Opcode.CHECK_CAST, 11, ImmutableTypeReference(STRING)),
-            BuilderInstruction35c(Opcode.INVOKE_STATIC, 3, 9, 10, 11, 0, 0,
+            BuilderInstruction22c(Opcode.IGET, 12, 7, stepField),
+            BuilderInstruction21t(Opcode.IF_NEZ, 12, original),
+            BuilderInstruction22c(Opcode.IGET_OBJECT, 12, 7, locationField),
+            BuilderInstruction21c(Opcode.CHECK_CAST, 12, ImmutableTypeReference(LOCATION)),
+            BuilderInstruction22c(Opcode.IGET, 13, 12, latitudeField),
+            BuilderInstruction22c(Opcode.IGET, 14, 12, longitudeField),
+            BuilderInstruction22c(Opcode.IGET_OBJECT, 15, 7, languageField),
+            BuilderInstruction21c(Opcode.CHECK_CAST, 15, ImmutableTypeReference(STRING)),
+            BuilderInstruction35c(Opcode.INVOKE_STATIC, 3, 13, 14, 15, 0, 0,
                 ImmutableMethodReference("$RUNTIME/OpenMeteo;", "forecast", listOf("F", "F", STRING), STRING)),
             BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
             BuilderInstruction21t(Opcode.IF_EQZ, 1, original),
@@ -111,16 +111,16 @@ internal object WeatherEdits {
         val body = body(lookup, longPressType, longPressMethod, listOf(OBJECT, OBJECT))
         val code = body.instructions.toList()
         val name = code.indexOfFirst { it.reference() == "uk.co.openweather.MainActivity" }
-        // new Intent(MAIN).setClassName(...).addCategory(LAUNCHER) in v4, then the context into v0.
+        // new Intent(MAIN).setClassName(...).addCategory(LAUNCHER) in v5, then the context into v0.
         val start = name + 8
         val expected = name > 0 && start < code.size &&
-            code[name + 4].let { it.reference().startsWith("Landroid/content/Intent;->setClassName(") && it.registers() == listOf(4, 1, 3) } &&
+            code[name + 4].let { it.reference().startsWith("Landroid/content/Intent;->setClassName(") && it.registers() == listOf(5, 2, 3) } &&
             code[name + 7].isAt(Opcode.IGET_OBJECT, 0) && code[name + 7].reference().endsWith(":Landroid/content/Context;") &&
-            code[start].let { it.opcode == Opcode.INVOKE_STATIC && it.registers() == listOf(4, 0, 2) } &&
+            code[start].let { it.opcode == Opcode.INVOKE_STATIC && it.registers() == listOf(5, 0, 1) } &&
             code.none { it.reference().startsWith(RUNTIME) }
         if (!expected) throw failure("weather long press")
         body.insert(start, listOf(
-            BuilderInstruction35c(Opcode.INVOKE_STATIC, 2, 4, 0, 0, 0, 0, ImmutableMethodReference(
+            BuilderInstruction35c(Opcode.INVOKE_STATIC, 2, 5, 0, 0, 0, 0, ImmutableMethodReference(
                 "$RUNTIME/WeatherApp;", "preferBreezy",
                 listOf("Landroid/content/Intent;", "Landroid/content/Context;"), "V",
             )),

@@ -15,7 +15,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
  * Pro while leaving the JWT parse, stored data and billing untouched.
  */
 internal object PremiumEdits {
-    const val flagsType = "Lb/orMU53BLykeD;"
+    const val flagsType = "Lb/As6mB6CxoT;"
 
     fun apply(lookup: (String) -> MutableClass) {
         val flags = lookup(flagsType)

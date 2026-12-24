@@ -8,9 +8,9 @@ import app.morphe.patcher.patch.SupportedAbi
 
 internal object NiagaraBuild {
     const val packageName = "bitpit.launcher"
-    const val version = "1.16.37"
-    const val versionCode = 1643
-    const val dexSha256 = "1a3d683a58da355b0aa40ba757a74383e90431d960a11d8c3bfe980f894cb231"
+    const val version = "1.16.42"
+    const val versionCode = 1649
+    const val dexSha256 = "28e4dae1966329b8f856a3865256e8c185e97c9c1468bb97c529ccc5af4b1071"
 
     val compatibility = Compatibility(
         packageName = packageName,

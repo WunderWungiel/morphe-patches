@@ -26,8 +26,8 @@ class WeatherEditsTest {
     private val any = "Ljava/lang/Object;"
     private val string = "Ljava/lang/String;"
     private val intent = "Landroid/content/Intent;"
-    private val repository = "Lb/XlPTITgbwjnDuHSiOmHz;"
-    private val location = "Lb/cbbAruamq61bU3V5fNozPYOCM4;"
+    private val repository = "Lb/tS1qkw0OuK2a1d28oI2UtvmN3p;"
+    private val location = "Lb/Tfw6fU8yal6UGcPFRB6t5Tzp6;"
     private val noData = "Lbitpit/launcher/weather/NoWeatherDataException;"
     private val unreachable = "Lbitpit/launcher/util/exception/ServerUnreachableException;"
     private val runtime = "Lio/github/wunderwungiel/patches/niagara/runtime"
@@ -40,33 +40,33 @@ class WeatherEditsTest {
     private fun fetchCode(): List<ImmutableInstruction> = listOf(
         ImmutableInstruction21c(Opcode.CHECK_CAST, 0, ImmutableTypeReference(repository)),
         ImmutableInstruction21c(Opcode.SGET_OBJECT, 1, field("Lb/State;", "a", any)),
-        ImmutableInstruction22c(Opcode.IGET, 2, 7, field(WeatherEdits.fetchType, "boeTf5efvYWxGpxrqPEU08pF", "I")),
-        ImmutableInstruction22c(Opcode.IGET, 10, 3, field(location, "QkO0iYBXnHfGs", "F")),
-        ImmutableInstruction22c(Opcode.IGET, 3, 3, field(location, "C07CQRD69zoXzbLCDIVboCy", "F")),
+        ImmutableInstruction22c(Opcode.IGET, 2, 7, field(WeatherEdits.fetchType, "dkdbTbt9U8xbSTk50qPUy1xGvyKGf", "I")),
+        ImmutableInstruction22c(Opcode.IGET, 12, 3, field(location, "xqsc6kXFsNFyKs", "F")),
+        ImmutableInstruction22c(Opcode.IGET, 13, 3, field(location, "JFtEWnAKkwVEAaAtxUyf1j9oonJM", "F")),
         ImmutableInstruction21c(Opcode.CHECK_CAST, 1, ImmutableTypeReference(string)),
         ImmutableInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, call("Ljava/lang/System;", "currentTimeMillis", emptyList(), "J")),
-        ImmutableInstruction11x(Opcode.MOVE_RESULT_WIDE, 3),
-        ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 4, 0, 1, 3, 4, 0, call(repository, "store", listOf(string, "J"), "Lb/Result;")),
+        ImmutableInstruction11x(Opcode.MOVE_RESULT_WIDE, 4),
+        ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 4, 0, 1, 4, 5, 0, call(repository, "store", listOf(string, "J"), "Lb/Result;")),
         ImmutableInstruction21c(Opcode.NEW_INSTANCE, 0, ImmutableTypeReference(noData)),
         ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference("st missing")),
         ImmutableInstruction11n(Opcode.CONST_4, 2, 6),
-        ImmutableInstruction35c(Opcode.INVOKE_DIRECT, 4, 0, 2, 5, 1, 0,
+        ImmutableInstruction35c(Opcode.INVOKE_DIRECT, 4, 0, 2, 10, 1, 0,
             call(noData, "<init>", listOf("I", "Ljava/lang/Exception;", string), "V")),
         ImmutableInstruction11x(Opcode.THROW, 0),
         ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
     )
 
     private fun longPressCode(): List<ImmutableInstruction> = listOf(
-        ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference("uk.co.openweather")),
+        ImmutableInstruction21c(Opcode.CONST_STRING, 2, ImmutableStringReference("uk.co.openweather")),
         ImmutableInstruction21c(Opcode.CONST_STRING, 3, ImmutableStringReference("uk.co.openweather.MainActivity")),
-        ImmutableInstruction21c(Opcode.NEW_INSTANCE, 4, ImmutableTypeReference(intent)),
+        ImmutableInstruction21c(Opcode.NEW_INSTANCE, 5, ImmutableTypeReference(intent)),
         ImmutableInstruction21c(Opcode.CONST_STRING, 6, ImmutableStringReference("android.intent.action.MAIN")),
-        ImmutableInstruction35c(Opcode.INVOKE_DIRECT, 2, 4, 6, 0, 0, 0, call(intent, "<init>", listOf(string), "V")),
-        ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 3, 4, 1, 3, 0, 0, call(intent, "setClassName", listOf(string, string), intent)),
-        ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference("android.intent.category.LAUNCHER")),
-        ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 4, 1, 0, 0, 0, call(intent, "addCategory", listOf(string), intent)),
+        ImmutableInstruction35c(Opcode.INVOKE_DIRECT, 2, 5, 6, 0, 0, 0, call(intent, "<init>", listOf(string), "V")),
+        ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 3, 5, 2, 3, 0, 0, call(intent, "setClassName", listOf(string, string), intent)),
+        ImmutableInstruction21c(Opcode.CONST_STRING, 2, ImmutableStringReference("android.intent.category.LAUNCHER")),
+        ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 5, 2, 0, 0, 0, call(intent, "addCategory", listOf(string), intent)),
         ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, 0, field("Lb/Starter;", "a", "Landroid/content/Context;")),
-        ImmutableInstruction35c(Opcode.INVOKE_STATIC, 3, 4, 0, 2, 0, 0,
+        ImmutableInstruction35c(Opcode.INVOKE_STATIC, 3, 5, 0, 1, 0, 0,
             call("Lb/Launch;", "start", listOf(intent, "Landroid/content/Context;", "Landroid/view/View;"), "V")),
         ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
     )
@@ -74,7 +74,7 @@ class WeatherEditsTest {
     private fun type(type: String, method: String, parameters: Int, code: List<ImmutableInstruction>) = MutableClass(ImmutableClassDef(
         type, 1, any, emptyList(), null, emptySet(), emptyList(), listOf(ImmutableMethod(
             type, method, List(parameters) { ImmutableMethodParameter(any, emptySet(), null) }, any, 1, emptySet(), emptySet(),
-            ImmutableMethodImplementation(26, code, emptyList(), emptyList()),
+            ImmutableMethodImplementation(25, code, emptyList(), emptyList()),
         )),
     ))
 
@@ -106,7 +106,7 @@ class WeatherEditsTest {
         assertEquals("INVOKE_DIRECT $unreachable-><init>(I${string}Ljava/lang/Throwable;)V", replaced[2].text())
         assertEquals(before[error + 2].text(), replaced[4].text())
         assertEquals(listOf(3, 5), listOf(1, 3).map { (replaced[it] as NarrowLiteralInstruction).narrowLiteral })
-        assertEquals(listOf(listOf(1, 2, 5, 5), listOf(0, 2, 1, 5)), listOf(2, 4).map { index ->
+        assertEquals(listOf(listOf(1, 2, 10, 10), listOf(0, 2, 1, 10)), listOf(2, 4).map { index ->
             (replaced[index] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE, it.registerF) }
         })
         assertEquals("INVOKE_STATIC $runtime/OpenMeteo;->forecast(FF$string)$string", added[8].text())
@@ -116,7 +116,7 @@ class WeatherEditsTest {
         assertTrue((added[12] as BuilderOffsetInstruction).target.location.instruction!!.text().contains("currentTimeMillis"))
     }
 
-    private val stepReference = "->boeTf5efvYWxGpxrqPEU08pF:I"
+    private val stepReference = "->dkdbTbt9U8xbSTk50qPUy1xGvyKGf:I"
 
     private fun assertBreezy(type: MutableClass, before: List<Instruction>) {
         val code = body(type, WeatherEdits.longPressMethod).instructions

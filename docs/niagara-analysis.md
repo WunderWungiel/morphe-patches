@@ -1,9 +1,9 @@
 # Niagara Launcher analysis
 
 ## Supported build
-- Package: `bitpit.launcher`, version `1.16.37` (version code `1643`), Android 8 / API 26+, target SDK 36. The original is a single universal APK; support is declared for ARM64.
-- Original APK SHA-256: `651a6778c1d0f41baf889450fb4459f620b8396bebed05929891825949a054f3`
-- `classes.dex` SHA-256: `1a3d683a58da355b0aa40ba757a74383e90431d960a11d8c3bfe980f894cb231`
+- Package: `bitpit.launcher`, version `1.16.42` (version code `1649`), Android 8 / API 26+, target SDK 36. The original is a single universal APK; support is declared for ARM64.
+- Original APK SHA-256: `1087c7abead122253c1177f4c0b62cc5d6fbdf32cd1d4b34422e7553aabcf622`
+- `classes.dex` SHA-256: `28e4dae1966329b8f856a3865256e8c185e97c9c1468bb97c529ccc5af4b1071`
 
 ## Root cause
 One UI Home (`com.sec.android.app.launcher`, log tag `HoneySpace`) covers the home app with a full-screen `recents_animation_input_consumer` until its closing animation ends, about 0.8 s after a swipe home is released. Swipe speed and length do not matter, and Niagara's own animation is not the cause. An app started in that time stays hidden just as long, because Shell merges the launch into the running recents transition.
@@ -14,7 +14,7 @@ One UI Home (`com.sec.android.app.launcher`, log tag `HoneySpace`) covers the ho
 - **Open-Meteo weather** — gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. Selected by default: yes.
 - **Open Breezy Weather** — long-pressing the hourly forecast opens Breezy Weather, if installed, instead of OpenWeather. Selected by default: yes.
 
-`Unlock premium` forces the first two parameters of the R8-renamed account flags class `Lb/orMU53BLykeD;` `(Z,Z,Z)` constructor to true. The three-boolean state is built by the JWT account parser; the first flag is the Pro switch, the second is the account access switch and the third is the trial/no-claim value. The JWT parse, stored data and billing stay untouched. The class and method names are R8-renamed, so after an update check the JWT parser's constructor call and the three-boolean class shape again.
+`Unlock premium` forces the first two parameters of the R8-renamed account flags class `Lb/As6mB6CxoT;` `(Z,Z,Z)` constructor to true. The three-boolean state is built by the JWT account parser; the first flag is the Pro switch, the second is the account access switch and the third is the trial/no-claim value. The JWT parse, stored data and billing stay untouched. The class and method names are R8-renamed, so after an update check the JWT parser's constructor call and the three-boolean class shape again.
 
 `HomeActivity.onNewIntent` receives the Home intent within about 10 ms of release and starts one of the first two mechanisms:
 
@@ -25,7 +25,7 @@ One UI Home (`com.sec.android.app.launcher`, log tag `HoneySpace`) covers the ho
 The user-side steps are in the [README](../README.md#niagara-touch-delay-setup). The patch does nothing on other manufacturers' phones, on the lock screen or when Niagara already has focus. The original delay remains when Android starts Niagara from scratch, because `onNewIntent` is not called.
 
 ## Weather
-Niagara's `weather2` request needs an account; without one it fails with `st missing` before anything is sent. `Open-Meteo weather` runs first in the fetch coroutine (`Lb/CWWN6frHEOdIZDQmLGvckqeI2U4;`):
+Niagara's `weather2` request needs an account; without one it fails with `st missing` before anything is sent. `Open-Meteo weather` runs first in the fetch coroutine (`Lb/jD9qVSs1uucUE;`):
 
 - **`OpenMeteo`** requests the forecast, with the location rounded to two decimals (about 1 km). If that fails, Niagara sends its own request. Without an account, the hook replaces the `st missing` error with the one for an unreachable server, because only that one makes Niagara wait for a connection and retry (up to five times) instead of waiting for the next refresh (1 h by default).
 - **`ForecastConverter`** turns the answer into Niagara's `WeatherResponse` JSON. The hook passes it to the code after the stock request, so Niagara parses and caches it as usual.
@@ -53,12 +53,12 @@ Times are from swipe release on a Galaxy S25 (One UI 9, Android 17), system anim
 - **Picture-in-picture helper.** It cancels the animation (app visible at about 0.21 s), but the system draws a card with its icon for about 0.5 s. A source rectangle or closing the helper early did not hide it.
 
 ## Validation
-- **Automated.** Synthetic tests cover the manifest entries, the five hooks, the premium constructor edit, the weather edits, the forecast conversion, rejected inputs and build metadata. With `NIAGARA_TEST_ARCHIVE` set, they also check the original `classes.dex` hash, the hooks and the premium and weather edits in the real classes. Morphe Desktop patched the real APK (unsigned); the result installs and runs. A combined run with both patches selected also rebuilt and signed the APK. Runs with all four patches and with only the two weather patches also rebuilt the APK (unsigned), and a live Open-Meteo answer converted correctly.
-- **On the Galaxy S25, injected touches.**
+- **Automated.** Synthetic tests cover the manifest entries, the five hooks, the premium constructor edit, the weather edits, the forecast conversion, rejected inputs and build metadata. With `NIAGARA_TEST_ARCHIVE` set, they also check the original `classes.dex` hash, the hooks and the premium and weather edits in the real classes. For 1.16.42, Morphe Desktop patched the real APK with all four patches; it rebuilt and signed the APK (v2 signature), and the result has the expected package, version and permissions.
+- **On the Galaxy S25, injected touches (1.16.37).**
   - Overlay: all 23 taps 66–738 ms after release arrived. Scrolling, long press, the alphabet bar, Recents, quick switch, the Home key, the notification shade and heads-up notifications worked.
   - Invisible activity: all taps at 0.32 s or later arrived; most at 0.22 s or earlier were lost.
   - App launches: Firefox had focus 0.1–0.16 s after the tap, against 0.67 s without `ClosingAnimation`. After a crash at scale 0, the scale was back within about 0.3 s (two runs).
-- **Not verified.** The lock screen, real fingers, the looks inside Niagara and dragging an app out of a long press. The later fixes for held taps (focus or a timeout arriving mid-tap, a second tap, short long-press delays) are only compiled. The two weather patches have not run on a device. The Pro state and trial prompt after the premium patch were not checked on a device. Purchases may not carry over to a re-signed build.
+- **Not verified.** The lock screen, real fingers, the looks inside Niagara and dragging an app out of a long press. The later fixes for held taps (focus or a timeout arriving mid-tap, a second tap, short long-press delays) are only compiled. The two weather patches have not run on a device. The Pro state and trial prompt after the premium patch were not checked on a device. Purchases may not carry over to a re-signed build. Device checks for 1.16.42 are pending, including the touch timing and app launches on One UI and the weather and premium behavior.
 
 ## Measuring on a phone
 Run with `adb shell sh`. This opens real apps, so keep runs short. Look up the position of a harmless app first; Firefox was at (400, 1663).
