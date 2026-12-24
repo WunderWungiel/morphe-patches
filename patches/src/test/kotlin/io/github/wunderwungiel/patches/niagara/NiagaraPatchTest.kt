@@ -16,8 +16,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
-import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
-import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import io.github.wunderwungiel.patches.shared.native.NativePatcher
 import io.github.wunderwungiel.patches.util.AppArchive
 import java.io.ByteArrayInputStream
@@ -76,40 +74,49 @@ class NiagaraPatchTest {
     }
 
     @Test
-    fun `hook passes the activity and intent first and nothing else changes`() {
-        val home = home()
-        val before = opcodes(home, "onNewIntent")
-        val other = opcodes(home, "onStart")
-        TouchLockoutEdits.hookOnNewIntent { requireNotNull(mapOf(TouchLockoutEdits.homeActivityType to home)[it]) }
-        assertHook(home, 1, 2)
-        assertEquals(before, opcodes(home, "onNewIntent").drop(1))
-        assertEquals(other, opcodes(home, "onStart"))
-    }
-
-    @Test
-    fun `hook rejects unexpected targets without mutating`() {
-        val variants = listOf(
-            home(listOf(method("onStart"))),
-            home(listOf(ImmutableMethod(TouchLockoutEdits.homeActivityType, "onNewIntent", parameters(intent), "V", 1, emptySet(), emptySet(), null))),
-            home(listOf(method("onNewIntent", returns = "Z"))),
-            home(listOf(method("onNewIntent", parameter = "I"))),
-            home(listOf(method("onNewIntent", registers = 17))),
-        )
-        for (variant in variants) {
-            val snapshot = variant.methods.map { it.name to it.implementation?.instructions?.count() }
-            assertFailsWith<PatchException> { TouchLockoutEdits.hookOnNewIntent { variant } }
-            assertEquals(snapshot, variant.methods.map { it.name to it.implementation?.instructions?.count() })
+    fun `hooks pass the original arguments first and nothing else changes`() {
+        val types = types()
+        val before = types.values.associate { it.type to bodies(it) }
+        TouchLockoutEdits.hookTouches { types.getValue(it) }
+        assertHooks(types)
+        for (type in types.values) {
+            for ((name, original) in before.getValue(type.type)) {
+                val hooked = expectedHooks.any { it.owner == type.type && it.method == name }
+                assertEquals(original, bodies(type).getValue(name).drop(if (hooked) 1 else 0), name)
+            }
         }
-        assertFailsWith<PatchException> { TouchLockoutEdits.hookOnNewIntent { home(name = "Lother;") } }
     }
 
     @Test
-    fun `hook rejects an already hooked method`() {
-        val home = home()
-        TouchLockoutEdits.hookOnNewIntent { home }
-        val count = opcodes(home, "onNewIntent").size
-        assertFailsWith<PatchException> { TouchLockoutEdits.hookOnNewIntent { home } }
-        assertEquals(count, opcodes(home, "onNewIntent").size)
+    fun `hooks reject unexpected targets without mutating any class`() {
+        for (broken in expectedHooks) {
+            val good = original(broken)
+            val variants = listOf(
+                null,
+                method(broken.owner, "${broken.method}2", broken.parameters, broken.returns),
+                method(broken.owner, broken.method, broken.parameters, "J"),
+                method(broken.owner, broken.method, broken.parameters + "I", broken.returns),
+                method(broken.owner, broken.method, broken.parameters, broken.returns, registers = 17),
+                ImmutableMethod(good.definingClass, good.name, good.parameters, good.returnType, 1, emptySet(), emptySet(), null),
+            )
+            for (variant in variants) {
+                val types = types(broken, variant)
+                val before = types.values.map(::bodies)
+                assertFailsWith<PatchException> { TouchLockoutEdits.hookTouches { types.getValue(it) } }
+                assertEquals(before, types.values.map(::bodies))
+            }
+        }
+        val wrong = types().values.first { it.type == service }
+        assertFailsWith<PatchException> { TouchLockoutEdits.hookTouches { wrong } }
+    }
+
+    @Test
+    fun `hooks reject already hooked classes`() {
+        val types = types()
+        TouchLockoutEdits.hookTouches { types.getValue(it) }
+        val before = types.values.map(::bodies)
+        assertFailsWith<PatchException> { TouchLockoutEdits.hookTouches { types.getValue(it) } }
+        assertEquals(before, types.values.map(::bodies))
     }
 
     @Test
@@ -134,51 +141,81 @@ class NiagaraPatchTest {
     }
 
     @Test
-    fun `integration - dex hash and hook against the original`() {
+    fun `integration - dex hash and hooks against the original`() {
         val path = System.getProperty("niagara.test.archive")
         assumeTrue(!path.isNullOrBlank(), "Set NIAGARA_TEST_ARCHIVE to the original APK")
         val dex = AppArchive(path!!).use { it.read("classes.dex") }
         assertEquals(NiagaraBuild.dexSha256, NativePatcher.sha256(dex))
         val classes = DexBackedDexFile.fromInputStream(Opcodes.getDefault(), ByteArrayInputStream(dex)).classes
-        val home = MutableClass(classes.single { it.type == TouchLockoutEdits.homeActivityType })
-        val method = home.methods.single { it.name == "onNewIntent" }
-        val original = method.implementation!!.instructions.toList()
-        TouchLockoutEdits.hookOnNewIntent { home }
-        assertHook(home, 1, 2)
-        assertEquals(original, method.implementation!!.instructions.toList().drop(1))
+        val types = listOf(TouchLockoutEdits.homeActivityType, service).associateWith { type ->
+            MutableClass(classes.single { it.type == type })
+        }
+        val before = types.mapValues { bodies(it.value) }
+        TouchLockoutEdits.hookTouches { types.getValue(it) }
+        assertHooks(types)
+        for (hook in expectedHooks) {
+            assertEquals(before.getValue(hook.owner).getValue(hook.method),
+                bodies(types.getValue(hook.owner)).getValue(hook.method).drop(1))
+        }
     }
 
-    private fun assertHook(home: MutableClass, vararg registers: Int) {
-        val call = home.methods.single { it.name == "onNewIntent" }.implementation!!.instructions.first()
-        assertEquals(Opcode.INVOKE_STATIC, call.opcode)
-        val reference = (call as ReferenceInstruction).reference as MethodReference
-        assertEquals("Lio/github/wunderwungiel/patches/niagara/runtime/TouchReleaseActivity;", reference.definingClass)
-        assertEquals("onHomeIntent", reference.name)
-        assertEquals("V", reference.returnType)
-        assertEquals(listOf("Landroid/app/Activity;", intent), reference.parameterTypes.map { it.toString() })
-        call as FiveRegisterInstruction
-        assertEquals(2, call.registerCount)
-        assertEquals(registers.toList(), listOf(call.registerC, call.registerD))
+    private data class Hook(
+        val owner: String, val method: String, val parameters: List<String>, val returns: String,
+        val target: String, val receiver: String?,
+    )
+
+    private val service = "Lbitpit/launcher/lock_screen/LockScreenService;"
+    private val runtime = "Lio/github/wunderwungiel/patches/niagara/runtime"
+    private val expectedHooks = listOf(
+        Hook(TouchLockoutEdits.homeActivityType, "onNewIntent", listOf(intent), "V",
+            "$runtime/TouchReleaseActivity;->onHomeIntent", "Landroid/app/Activity;"),
+        Hook(TouchLockoutEdits.homeActivityType, "onWindowFocusChanged", listOf("Z"), "V",
+            "$runtime/TouchOverlay;->onHomeFocusChanged", "Landroid/app/Activity;"),
+        Hook(TouchLockoutEdits.homeActivityType, "onPause", emptyList(), "V",
+            "$runtime/TouchOverlay;->onHomePause", "Landroid/app/Activity;"),
+        Hook(service, "onServiceConnected", emptyList(), "V",
+            "$runtime/TouchOverlay;->onServiceConnected", "Landroid/accessibilityservice/AccessibilityService;"),
+        Hook(service, "onUnbind", listOf(intent), "Z",
+            "$runtime/TouchOverlay;->onServiceUnbind", "Landroid/accessibilityservice/AccessibilityService;"),
+    )
+
+    private fun assertHooks(types: Map<String, MutableClass>) {
+        for (hook in expectedHooks) {
+            val body = types.getValue(hook.owner).methods.single { it.name == hook.method }.implementation!!
+            val call = body.instructions.first()
+            assertEquals(Opcode.INVOKE_STATIC, call.opcode)
+            val reference = (call as ReferenceInstruction).reference as MethodReference
+            assertEquals(hook.target, "${reference.definingClass}->${reference.name}")
+            assertEquals("V", reference.returnType)
+            assertEquals(listOfNotNull(hook.receiver) + hook.parameters, reference.parameterTypes.map { it.toString() })
+            call as FiveRegisterInstruction
+            val count = hook.parameters.size + 1
+            assertEquals(count, call.registerCount)
+            val first = body.registerCount - count
+            assertEquals((first until first + count).toList(), listOf(call.registerC, call.registerD).take(count))
+        }
     }
 
-    private fun opcodes(type: MutableClass, name: String) =
-        type.methods.single { it.name == name }.implementation!!.instructions.map { it.opcode }
+    private fun bodies(type: MutableClass): Map<String, List<Any>> =
+        type.methods.associate { it.name to it.implementation?.instructions?.toList().orEmpty() }
 
-    private fun parameters(type: String) = listOf(ImmutableMethodParameter(type, emptySet(), null))
+    private fun original(hook: Hook) = method(hook.owner, hook.method, hook.parameters, hook.returns)
 
-    private fun method(name: String, returns: String = "V", parameter: String = intent, registers: Int = 3): Method =
-        ImmutableMethod(
-            TouchLockoutEdits.homeActivityType, name, parameters(parameter), returns, 1, emptySet(), emptySet(),
-            ImmutableMethodImplementation(registers, listOf(
-                ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
-                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 1, 0, 0, 0, 0,
-                    ImmutableMethodReference("Landroid/app/Activity;", "isFinishing", emptyList(), "Z")),
-                ImmutableInstruction10x(Opcode.RETURN_VOID),
-            ), emptyList(), emptyList()),
-        )
+    private fun method(
+        owner: String, name: String, parameters: List<String>, returns: String, registers: Int = parameters.size + 2,
+    ): Method = ImmutableMethod(
+        owner, name, parameters.map { ImmutableMethodParameter(it, emptySet(), null) }, returns, 1, emptySet(), emptySet(),
+        ImmutableMethodImplementation(registers, listOf(
+            ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
+            ImmutableInstruction10x(Opcode.RETURN_VOID),
+        ), emptyList(), emptyList()),
+    )
 
-    private fun home(
-        methods: List<Method> = listOf(method("onNewIntent"), method("onStart")),
-        name: String = TouchLockoutEdits.homeActivityType,
-    ) = MutableClass(ImmutableClassDef(name, 1, "Ljava/lang/Object;", emptyList(), null, emptySet(), emptyList(), methods))
+    /** Both hooked classes, optionally with one hooked method replaced or left out. */
+    private fun types(broken: Hook? = null, replacement: Method? = null): Map<String, MutableClass> =
+        expectedHooks.groupBy { it.owner }.mapValues { (owner, hooks) ->
+            val methods = hooks.mapNotNull { if (it == broken) replacement else original(it) } +
+                method(owner, "untouched", emptyList(), "V")
+            MutableClass(ImmutableClassDef(owner, 1, "Ljava/lang/Object;", emptyList(), null, emptySet(), emptyList(), methods))
+        }
 }

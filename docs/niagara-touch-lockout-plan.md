@@ -1,6 +1,6 @@
 # Niagara touch lockout on One UI: plan and handoff
 
-Status (2026-12-24): option B, the invisible activity, is built, committed on branch `niagara-touch-lockout` and installed on the owner's phone. Taps now work from about 0.25 s after release instead of 0.8 s. The owner wants to try option A, the accessibility overlay, next: start at [Next: option A](#next-option-a-the-overlay).
+Status (2026-12-24): option A, the accessibility overlay, is built on branch `niagara-touch-lockout` and installed on the owner's phone. Taps work from about 0.07 s after release, instead of 0.8 s originally and 0.25 s with option B. Option B, the invisible activity, stays as the fallback while Niagara's accessibility service is off. What is left is in [Open checks](#open-checks).
 
 **Goal:** taps and scrolls work within about 100 ms of swiping home, with system animations left at 1x. A workaround is acceptable.
 
@@ -54,25 +54,21 @@ Injected touches on the patched 1.16.37, animations at 1x. See the [analysis](ni
 - **Also worked** (one run each): a scroll begun 0.25 s after release reached Niagara, Recents opened, a quick switch went to the previous app, the Home key gave focus in about 0.09 s, and a tap 0.6 s after leaving a landscape app arrived. The helper did not start when Home was pressed on the home screen. No crashes.
 - **Not checked:** the lock screen, long press, the alphabet bar, the looks inside Niagara, and real fingers.
 
-## Next: option A, the overlay
+## Option A results in Niagara (2026-12-24)
 
-**Goal:** no lost touches from about 0.07 s after release, compared with 0.25 s for option B. The cost is that the owner must enable Niagara's accessibility service, and the patch must forward touches.
+Injected touches on the patched 1.16.37 with the accessibility service on, animations at 1x. Times are from swipe release.
 
-What is already known:
+- **Taps:** one tap that landed at 31 ms was lost to the blocker. All 23 that landed between 66 and 738 ms reached Niagara through the overlay, and Firefox started 6–14 ms later.
+- **Gestures begun at about 0.1 s:** scrolling and the alphabet bar worked (one run each), and a drag that lasted past the focus change finished intact. Long press opened the app menu in 4 of 5 runs. The one miss came right after the scroll trial, was not explained and did not recur.
+- **Navigation** (one run each): Recents, quick switch, the Home key followed by a tap, and a second swipe home all worked. No crashes and no leftover overlay.
+- **Notification shade:** the overlay sits above it, so at first taps on the shade would have gone to Niagara for up to 1.5 s. `FLAG_WATCH_OUTSIDE_TOUCH` now removes the overlay when the status bar is touched. Retested once, and the tap reached the shade.
+- **Leaving a landscape app:** no improvement. Taps up to 0.58 s were lost. One UI hides the overlay until it rotates the display back at about 0.74 s.
+- **Fallback:** with the service disconnected, option B ran with its earlier timing.
+- **Reinstalling** with the service already on reconnected it. Turning the service on within a second of an install left it marked as crashed until it was turned off and on again.
 
-- Probe 3 showed that a `TYPE_ACCESSIBILITY_OVERLAY` window sits above the blocker. Its flags were `FLAG_NOT_FOCUSABLE | FLAG_LAYOUT_IN_SCREEN`, full screen and translucent.
-- `bitpit.launcher.lock_screen.LockScreenService` is declared without `android:process`, so it shares a process with `HomeActivity`. No manifest change is needed.
-- Its `onServiceConnected()V` and `onUnbind(Intent)Z` are unobfuscated and can hand the service to the helper. `HomeActivity.onNewIntent` and `onWindowFocusChanged(Z)V` are the show and hide points.
-- The service was off after the reinstall. The owner's KDE Connect service is on: append to `enabled_accessibility_services`, never replace it.
+## Open checks
 
-Steps:
-
-1. **Settle forwarding first, it is the main unknown.** Dispatch the overlay's events to `HomeActivity`'s decor view and check that taps, scrolling, long press and the alphabet bar work while Niagara lacks window focus.
-2. Decide with the owner whether A replaces B or B stays as the fallback when the service is off. Do not run both at once untested. Recommended: use A when the service is connected, otherwise B.
-3. Extend the `niagara/` package and `niagaraRuntime`, tests first. Keep the existing guards: Samsung only, Home intent, no window focus, not on the lock screen.
-4. Remove the overlay on window focus, with a 1.5 s safety timeout. If a finger is still down, wait until it lifts, because removing the overlay cuts the gesture short.
-5. Keep the gesture bar and status bar areas free. Never show the overlay over another app: also remove it in `onStop` or when a forwarded tap launches something.
-6. Repeat Phase 4 and compare with the option B numbers above.
+- Real fingers, the lock screen, the looks, and dragging an app out of a long press.
 
 Option C, only if both fail: keep animations off system-wide and override the animator scale inside Niagara's process.
 

@@ -8,15 +8,21 @@
 ## Patches
 - **Fix One UI touch delay** — shortens the time Samsung phones ignore touches after swiping home. Selected by default: yes.
 
-One UI covers the home app with an input consumer until its closing animation ends, about 0.8 s after release. `HomeActivity.onNewIntent` now starts `TouchReleaseActivity`, an invisible activity in its own task that closes as soon as it gains window focus. From about 0.25 s after release One UI then lets touches through while its animation keeps playing. The [plan and probe results](niagara-touch-lockout-plan.md) have the measurements and the alternatives.
+One UI covers the home app with an input consumer until its closing animation ends, about 0.8 s after release. `HomeActivity.onNewIntent` now does one of two things:
 
-The helper does nothing on other manufacturers' phones, on the lock screen, for intents other than Home, or when Niagara already has window focus. It closes itself after 0.5 s if focus never arrives. When Android starts Niagara from scratch, `onNewIntent` is not called and the original delay remains.
+- **With Niagara's accessibility service on:** it shows `TouchOverlay`, a transparent accessibility overlay above the input consumer, and forwards its touches to `HomeActivity`. Touches work from about 0.07 s after release. The overlay goes away when Niagara gains window focus or pauses, when the status bar or gesture bar is touched, or after 1.5 s. It waits for a finger that is still down, except when Niagara pauses.
+- **Otherwise:** it starts `TouchReleaseActivity`, an invisible activity in its own task that closes as soon as it gains window focus. From about 0.25 s after release One UI then lets touches through while its animation keeps playing.
+
+The service is the one Niagara already has for locking the screen. Turn it on under Settings > Accessibility. `LockScreenService.onServiceConnected` and `onUnbind` hand it to the overlay. The overlay needs Android 11. The [plan and probe results](niagara-touch-lockout-plan.md) have the measurements and the alternatives.
+
+Neither does anything on other manufacturers' phones, on the lock screen, for intents other than Home, or when Niagara already has window focus. The activity closes itself after 0.5 s if focus never arrives. When Android starts Niagara from scratch, `onNewIntent` is not called and the original delay remains.
 
 ## Validation
-- Verified: synthetic tests cover the manifest entry, hook placement, rejected inputs and build metadata. With `NIAGARA_TEST_ARCHIVE` set, the tests also check the original `classes.dex` hash and the hook in the real `HomeActivity`. Morphe Desktop patched the real APK (unsigned). The output manifest has the new activity, and `onNewIntent` starts with the hook followed by its original instructions.
+- Verified: synthetic tests cover the manifest entry, placement of the five hooks, rejected inputs and build metadata. With `NIAGARA_TEST_ARCHIVE` set, the tests also check the original `classes.dex` hash and the hooks in the real `HomeActivity` and `LockScreenService`. Morphe Desktop patched the real APK (unsigned). The result installs and runs.
 - Measured with a throwaway home app on a Galaxy S25 (One UI 9, Android 17), not with Niagara: taps sent 0.17 s or less after release were lost, and taps sent at 0.22 s or later arrived.
-- Device, patched Niagara on the same phone, injected touches: all taps sent at 0.32 s or later arrived; most sent at 0.22 s or earlier were lost. Scrolling, Recents, quick app switching, the Home key and returning from a landscape app worked in one run each.
-- Not verified: the lock screen, long press, the alphabet bar and real fingers. Purchases may not carry over to a re-signed build.
+- Device, overlay, injected touches: all 23 taps that landed 66–738 ms after release arrived. Scrolling, long press, the alphabet bar, Recents, quick switch, the Home key and the notification shade worked. After a landscape app, taps up to 0.58 s were still lost.
+- Device, invisible activity, injected touches: all taps sent at 0.32 s or later arrived; most sent at 0.22 s or earlier were lost. Scrolling, Recents, quick app switching, the Home key and returning from a landscape app worked in one run each.
+- Not verified: the lock screen and real fingers. Purchases may not carry over to a re-signed build.
 
 ## Testing an update
 ```sh

@@ -1,0 +1,171 @@
+package io.github.wunderwungiel.patches.niagara.runtime;
+
+import android.accessibilityservice.AccessibilityService;
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.PixelFormat;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowManager;
+
+/**
+ * Transparent window that catches touches during One UI's closing animation and hands them to Niagara.
+ *
+ * <p>Accessibility overlays sit above the input consumer that One UI puts over the home app. This one is shown
+ * when the swipe home reaches Niagara and removed once Niagara has window focus. It needs Niagara's accessibility
+ * service to be on. All methods run on the main thread.
+ */
+public final class TouchOverlay extends View implements Runnable {
+    /** Removes the overlay if focus never arrives; it normally does after about 800 ms. */
+    private static final long TIMEOUT_MS = 1500;
+    // Newer than the API this is compiled against.
+    private static final int TYPE_ACCESSIBILITY_OVERLAY = 2032;
+    private static final int SYSTEM_BARS = 7;
+    private static final int API_30 = 30;
+
+    private static AccessibilityService service;
+    private static TouchOverlay current;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Activity home;
+    private final WindowManager windows;
+    private boolean fingerDown;
+    private boolean removeWhenLifted;
+
+    private TouchOverlay(AccessibilityService service, Activity home) {
+        super(service);
+        this.home = home;
+        this.windows = (WindowManager) service.getSystemService(Context.WINDOW_SERVICE);
+    }
+
+    /** Called at the start of {@code LockScreenService.onServiceConnected}. */
+    public static void onServiceConnected(AccessibilityService connected) {
+        service = connected;
+    }
+
+    /** Called at the start of {@code LockScreenService.onUnbind}. */
+    public static void onServiceUnbind(AccessibilityService unbound, Intent intent) {
+        if (service == unbound) {
+            if (current != null) {
+                current.remove();
+            }
+            service = null;
+        }
+    }
+
+    /** Called at the start of {@code HomeActivity.onWindowFocusChanged}. */
+    public static void onHomeFocusChanged(Activity home, boolean hasFocus) {
+        if (hasFocus && current != null && current.home == home) {
+            current.run();
+        }
+    }
+
+    /** Called at the start of {@code HomeActivity.onPause}: another app is coming to the front. */
+    public static void onHomePause(Activity home) {
+        if (current != null && current.home == home) {
+            current.remove();
+        }
+    }
+
+    /** Returns false when the overlay cannot be used, so that the caller can fall back. */
+    static boolean show(Activity home) {
+        if (service == null || Build.VERSION.SDK_INT < API_30) {
+            return false;
+        }
+        if (current != null) {
+            current.remove();
+        }
+        try {
+            TouchOverlay overlay = new TouchOverlay(service, home);
+            overlay.windows.addView(overlay, layout());
+            current = overlay;
+            overlay.handler.postDelayed(overlay, TIMEOUT_MS);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static WindowManager.LayoutParams layout() throws ReflectiveOperationException {
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+                PixelFormat.TRANSLUCENT);
+        params.gravity = Gravity.TOP | Gravity.LEFT;
+        params.setTitle("NiagaraTouchOverlay");
+        // Leave the status bar and the gesture bar to the system, even while they are hidden.
+        Class<?> type = WindowManager.LayoutParams.class;
+        type.getMethod("setFitInsetsTypes", int.class).invoke(params, SYSTEM_BARS);
+        type.getMethod("setFitInsetsIgnoringVisibility", boolean.class).invoke(params, true);
+        return params;
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_OUTSIDE) {
+            // A touch on the status bar or gesture bar. This window would also cover the notification shade.
+            run();
+            return true;
+        }
+        fingerDown = action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL;
+        forward(event);
+        if (!fingerDown && removeWhenLifted) {
+            remove();
+        }
+        return true;
+    }
+
+    private void forward(MotionEvent event) {
+        View target = home.getWindow().getDecorView();
+        int[] from = new int[2];
+        int[] to = new int[2];
+        getLocationOnScreen(from);
+        target.getLocationOnScreen(to);
+        MotionEvent copy = MotionEvent.obtain(event);
+        try {
+            copy.offsetLocation(from[0] - to[0], from[1] - to[1]);
+            target.dispatchTouchEvent(copy);
+        } finally {
+            copy.recycle();
+        }
+    }
+
+    /** Removes the overlay, but not under a finger: that would cut the gesture short. */
+    @Override
+    public void run() {
+        if (fingerDown) {
+            removeWhenLifted = true;
+        } else {
+            remove();
+        }
+    }
+
+    private void remove() {
+        if (current != this) {
+            return;
+        }
+        current = null;
+        handler.removeCallbacks(this);
+        try {
+            if (fingerDown) {
+                fingerDown = false;
+                long now = SystemClock.uptimeMillis();
+                MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0, 0, 0);
+                home.getWindow().getDecorView().dispatchTouchEvent(cancel);
+                cancel.recycle();
+            }
+            windows.removeViewImmediate(this);
+        } catch (Throwable ignored) {
+            // The system already removed the window along with the service.
+        }
+    }
+}

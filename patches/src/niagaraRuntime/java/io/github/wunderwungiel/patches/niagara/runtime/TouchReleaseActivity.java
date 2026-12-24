@@ -15,6 +15,8 @@ import android.os.Looper;
  * <p>One UI covers the home app with an input consumer until its closing animation ends. When an activity
  * in another task gains window focus and then closes, the home app receives touches again while the animation
  * keeps playing. Closing it before it has focus has no effect.
+ *
+ * <p>This is the fallback for when {@link TouchOverlay} has no accessibility service to work with.
  */
 public final class TouchReleaseActivity extends Activity implements Runnable {
     /** Closes the activity if it never gains focus; focus normally arrives after about 50 ms. */
@@ -33,6 +35,9 @@ public final class TouchReleaseActivity extends Activity implements Runnable {
             }
             KeyguardManager keyguard = (KeyguardManager) home.getSystemService(Context.KEYGUARD_SERVICE);
             if (keyguard != null && keyguard.isKeyguardLocked()) {
+                return;
+            }
+            if (TouchOverlay.show(home)) {
                 return;
             }
             home.startActivity(new Intent(home, TouchReleaseActivity.class)

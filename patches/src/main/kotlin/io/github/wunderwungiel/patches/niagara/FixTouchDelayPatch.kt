@@ -26,6 +26,6 @@ val fixTouchDelayPatch = bytecodePatch(
 
     execute {
         NiagaraBuild.validate(packageMetadata)
-        TouchLockoutEdits.hookOnNewIntent { mutableClassDefBy(it) }
+        TouchLockoutEdits.hookTouches { mutableClassDefBy(it) }
     }
 }
