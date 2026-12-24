@@ -12,7 +12,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -230,6 +232,8 @@ class NiagaraPatchTest {
             assertEquals(before.getValue(hook.owner).getValue(hook.method),
                 bodies(types.getValue(hook.owner)).getValue(hook.method).drop(1))
         }
+        CloseToIconEdits.checkIconSearch { type -> classes.singleOrNull { it.type == type } }
+        CloseToIconEdits.hookHome { types.getValue(it) }
         val premium = MutableClass(classes.single { it.type == PremiumEdits.flagsType })
         val stockPremium = bodies(premium)
         PremiumEdits.apply { premium }
@@ -237,6 +241,106 @@ class NiagaraPatchTest {
         assertTrue(patchedPremium[0].isTrueConstInto(1))
         assertTrue(patchedPremium[1].isTrueConstInto(2))
         assertEquals(stockPremium.getValue("<init>"), patchedPremium.drop(2))
+    }
+
+    @Test
+    fun `declares the shizuku client once`() {
+        val doc = manifest(TouchLockoutEdits.homeActivityName)
+        CloseToIconEdits.addShizuku(doc)
+        val permission = doc.documentElement.firstChild as Element
+        assertEquals("uses-permission", permission.nodeName)
+        assertEquals(CloseToIconEdits.shizukuPermission, permission.getAttributeNS(androidNs, "name"))
+        val provider = doc.getElementsByTagName("provider").item(0) as Element
+        assertEquals("application", provider.parentNode.nodeName)
+        assertEquals("rikka.shizuku.ShizukuProvider", provider.getAttributeNS(androidNs, "name"))
+        assertEquals("bitpit.launcher.shizuku", provider.getAttributeNS(androidNs, "authorities"))
+        assertEquals("true", provider.getAttributeNS(androidNs, "exported"))
+        assertEquals("android.permission.INTERACT_ACROSS_USERS_FULL", provider.getAttributeNS(androidNs, "permission"))
+        assertEquals(1, activities(doc).size)
+        assertFailsWith<PatchException> { CloseToIconEdits.addShizuku(doc) }
+        assertEquals(1, doc.getElementsByTagName("provider").length)
+    }
+
+    @Test
+    fun `both home screen patches can hook the same methods in either order`() {
+        val patches = listOf<((String) -> MutableClass) -> Unit>(TouchLockoutEdits::hookTouches, CloseToIconEdits::hookHome)
+        for (order in listOf(patches, patches.reversed())) {
+            val types = types()
+            val before = types.values.associate { it.type to bodies(it) }
+            order.forEach { patch -> patch { types.getValue(it) } }
+            for (name in listOf("onNewIntent", "onWindowFocusChanged")) {
+                val body = bodies(types.getValue(TouchLockoutEdits.homeActivityType)).getValue(name)
+                val helpers = body.take(2).map { ((it as ReferenceInstruction).reference as MethodReference).definingClass }
+                assertTrue("$runtime/CloseToIcon;" in helpers)
+                assertEquals(2, helpers.distinct().size)
+                assertEquals(before.getValue(TouchLockoutEdits.homeActivityType).getValue(name), body.drop(2))
+            }
+            assertFailsWith<PatchException> { CloseToIconEdits.hookHome { types.getValue(it) } }
+        }
+    }
+
+    @Test
+    fun `icon search must have the expected shape`() {
+        val key = "Lb/Key;"
+        val closing = "Lb/Closing;"
+        fun constructor(type: String, vararg parameters: String) = method(type, "<init>", parameters.toList(), "V")
+        fun type(name: String, methods: List<Method>, fields: List<String> = emptyList()) = ImmutableClassDef(
+            name, 1, "Ljava/lang/Object;", emptyList(), null, emptySet(),
+            fields.mapIndexed { index, field -> ImmutableField(name, "f$index", field, 1, null, emptyList(), emptySet()) },
+            methods,
+        )
+        val fields = listOf(TouchLockoutEdits.homeActivityType, "Landroid/widget/ImageView;",
+            "Landroid/graphics/RectF;", "Landroid/graphics/RectF;", closing, "J")
+        val view = CloseToIconEdits.iconViewType
+        val methods = listOf(constructor(view, "Landroid/content/Context;"), method(view, "onGlobalLayout", emptyList(), "V"))
+        val helpers = listOf(
+            type(closing, listOf(constructor(closing, key, "Landroid/os/Message;"))),
+            type(key, listOf(constructor(key, "Landroid/content/ComponentName;", "Landroid/os/UserHandle;"))),
+        )
+        fun check(vararg types: ImmutableClassDef) =
+            CloseToIconEdits.checkIconSearch { name -> types.singleOrNull { it.type == name } }
+
+        check(type(view, methods, fields), *helpers.toTypedArray())
+        assertFailsWith<PatchException> { check(*helpers.toTypedArray()) }
+        assertFailsWith<PatchException> { check(type(view, methods, fields), helpers[0]) }
+        for (index in 0..4) {
+            val fewer = fields.filterIndexed { i, _ -> i != index }
+            assertFailsWith<PatchException> { check(type(view, methods, fewer), *helpers.toTypedArray()) }
+        }
+        for (method in methods) {
+            assertFailsWith<PatchException> { check(type(view, methods - method, fields), *helpers.toTypedArray()) }
+        }
+    }
+
+    @Test
+    fun `close to icon patch is restricted to the analyzed build and not selected by default`() {
+        assertEquals("Close apps into their icon", closeToIconPatch.name)
+        assertFalse(closeToIconPatch.default)
+        val target = closeToIconPatch.compatibility!!.single().targets.single()
+        assertEquals("1.16.42", target.version)
+        assertFalse(target.isExperimental)
+    }
+
+    @Test
+    fun `runtime brings every class it needs`() {
+        val dex = javaClass.classLoader.getResourceAsStream("extensions/niagara/runtime.rve")!!.use { it.readBytes() }
+        val file = DexBackedDexFile.fromInputStream(Opcodes.getDefault(), ByteArrayInputStream(dex))
+        val own = file.classes.map { it.type }.toSet()
+        val used = file.classes.flatMap { type ->
+            listOfNotNull(type.superclass) + type.interfaces + type.fields.map { it.type } + type.methods.flatMap { method ->
+                method.parameterTypes.map { it.toString() } + method.returnType +
+                    method.implementation?.instructions?.toList().orEmpty().mapNotNull { instruction ->
+                        when (val reference = (instruction as? ReferenceInstruction)?.reference) {
+                            is MethodReference -> reference.definingClass
+                            is FieldReference -> reference.definingClass
+                            is TypeReference -> reference.type
+                            else -> null
+                        }
+                    }
+            }
+        }.map { it.trimStart('[') }.filter { it.startsWith("L") }.toSet()
+        val android = listOf("Landroid/", "Ljava/", "Ljavax/", "Ldalvik/", "Lorg/json/")
+        assertEquals(emptySet(), used.filter { type -> type !in own && android.none(type::startsWith) }.toSet())
     }
 
     private data class Hook(

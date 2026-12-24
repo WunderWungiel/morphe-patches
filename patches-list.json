@@ -32,6 +32,35 @@
       "options": []
     },
     {
+      "name": "Close apps into their icon",
+      "description": "On Samsung phones, makes apps shrink towards their icon when swiping home. Needs Shizuku.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "bitpit.launcher",
+          "name": "Niagara Launcher",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.16.42",
+              "versionCodes": {
+                "ARM64_V8A": 1649
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix One UI touch delay",
       "description": "Shortens the time Samsung phones ignore touches after swiping home. Works best with Niagara's accessibility service on.",
       "default": false,

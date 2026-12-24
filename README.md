@@ -59,6 +59,14 @@ adb shell pm grant bitpit.launcher android.permission.WRITE_SECURE_SETTINGS
 
 With the permission, the patch briefly sets the system-wide animator scale to 0 on a tap and then restores it.
 
+## Niagara close-to-icon setup
+
+**Close apps into their icon** needs One UI's swipe gestures and [Shizuku](https://shizuku.rikka.app). Start Shizuku, go to the home screen and allow the request, which appears once. To change the answer later, use the Shizuku app. Without Shizuku, for example after a reboot, One UI's normal animation plays.
+
+- After rearranging the home screen, the first swipe home still uses the old positions.
+- Apps with a live chip in the status bar no longer close into the chip.
+- One UI keeps the positions until it restarts. Restart the phone if you stop using Niagara.
+
 ## Niagara weather
 
 **Open-Meteo weather** sends the forecast location, rounded to about 1 km, to [Open-Meteo.com](https://open-meteo.com) (data under CC BY 4.0). The weather tile is a Pro feature, so select **Unlock premium** too. If Open-Meteo cannot be reached, Niagara uses its own server, which needs an account.

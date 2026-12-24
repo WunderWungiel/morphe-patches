@@ -10,6 +10,7 @@ One UI Home (`com.sec.android.app.launcher`, log tag `HoneySpace`) covers the ho
 
 ## Patches
 - **Fix One UI touch delay** — shortens the time Samsung phones ignore touches after swiping home. Not selected by default.
+- **Close apps into their icon** — on Samsung phones, makes the closing app shrink towards its icon in Niagara. Needs Shizuku. Not selected by default.
 - **Unlock premium** — unlocks Niagara Pro and skips the 7-day trial prompt. Selected by default: yes.
 - **Open-Meteo weather** — gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. Selected by default: yes.
 - **Open Breezy Weather** — long-pressing the hourly forecast opens Breezy Weather, if installed, instead of OpenWeather. Selected by default: yes.
@@ -23,6 +24,17 @@ One UI Home (`com.sec.android.app.launcher`, log tag `HoneySpace`) covers the ho
 - **`ClosingAnimation`** works with the overlay and needs `WRITE_SECURE_SETTINGS`. On a tap it sets the global `animator_duration_scale` to 0, which ends One UI's animation. The overlay passes the tap on once Niagara has focus and the scale is restored, so the app opens with its usual animation. The scale is saved first, in case Niagara dies in between.
 
 The user-side steps are in the [README](../README.md#niagara-touch-delay-setup). The patch does nothing on other manufacturers' phones, on the lock screen or when Niagara already has focus. The original delay remains when Android starts Niagara from scratch, because `onNewIntent` is not called.
+
+## Close to icon
+One UI Home sends `gesture_nav_contract_v1` with the Home intent and Niagara answers with the icon position (`CloseAppAnimationView`), but One UI's `GestureContract` only logs the answer. However, `AppCloseAnimationDelegate.findTargetView` first looks for the closing app in a list of status bar chips (`OnGoingChipInfo`: package, portrait and landscape rectangle), also when another home app is in use. The patch supplies that list:
+
+- **`CloseToIcon`** collects the positions 0.5 s after Niagara regains focus following a Home intent. It sends them if they changed or if the contract's reply binder belongs to a new One UI Home process. It gives up after three failures in a row.
+- **`IconFinder`** runs Niagara's own icon search on a `CloseAppAnimationView` that is never shown. The class keeps its name and `onGlobalLayout` runs the search; the other members are found by type, and the patch checks their shape.
+- **`ChipListService`** runs as the shell user in a short-lived Shizuku user service. The shell user holds `STATUS_BAR_SERVICE`, but cannot bind One UI's gesture service, so it takes SystemUI's existing connection with `IActivityManager.peekService`. It calls `ILauncherProxy.onInitialize` with only a chip source, which leaves the other parts alone, and sends the list to the listener that One UI then registers. The transaction codes come from the classes in One UI Home's APK.
+
+This replaces SystemUI as the source of the list. There is no known way to read its real chips, so those are lost until One UI Home restarts. The window fades out before it reaches the icon. If the user opens the alphabet within the 0.5 s, the positions of that list are sent, and apps that are not in it use the normal animation until the next return home.
+
+The Shizuku API 13.1.5 is packed into the runtime. Its provider needs `rikka.sui` at startup; without it Niagara crashes. A test checks that the runtime brings every class it uses.
 
 ## Weather
 Niagara's `weather2` request needs an account; without one it fails with `st missing` before anything is sent. `Open-Meteo weather` runs first in the fetch coroutine (`Lb/jD9qVSs1uucUE;`):
@@ -58,6 +70,7 @@ Times are from swipe release on a Galaxy S25 (One UI 9, Android 17), system anim
   - Overlay: all 23 taps 66–738 ms after release arrived. Scrolling, long press, the alphabet bar, Recents, quick switch, the Home key, the notification shade and heads-up notifications worked.
   - Invisible activity: all taps at 0.32 s or later arrived; most at 0.22 s or earlier were lost.
   - App launches: Firefox had focus 0.1–0.16 s after the tap, against 0.67 s without `ClosingAnimation`. After a crash at scale 0, the scale was back within about 0.3 s (two runs).
+- **Close to icon, on the Galaxy S25 (1.16.42, One UI Home 18.0.07.53).** With a list sent from adb, recordings showed Firefox closing towards its icon instead of the lower middle. From the patched app, One UI took 10 positions, and the owner confirmed the animation. Work profile apps, restarts of One UI Home and SystemUI, and the longer-term effect on battery were not checked.
 - **Not verified.** The lock screen, real fingers, the looks inside Niagara and dragging an app out of a long press. The later fixes for held taps (focus or a timeout arriving mid-tap, a second tap, short long-press delays) are only compiled. The two weather patches have not run on a device. The Pro state and trial prompt after the premium patch were not checked on a device. Purchases may not carry over to a re-signed build. Device checks for 1.16.42 are pending, including the touch timing and app launches on One UI and the weather and premium behavior.
 
 ## Measuring on a phone

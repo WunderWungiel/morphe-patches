@@ -1,0 +1,135 @@
+package io.github.wunderwungiel.patches.niagara.runtime;
+
+import android.content.Intent;
+import android.graphics.Rect;
+import android.os.Binder;
+import android.os.Bundle;
+import android.os.IBinder;
+import android.os.Parcel;
+import android.os.RemoteException;
+
+import java.lang.reflect.Method;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+
+import dalvik.system.PathClassLoader;
+
+/**
+ * Hands One UI Home a list of status bar chips. Shizuku runs this as the shell user, in a process of its own.
+ *
+ * <p>SystemUI normally supplies the list through One UI's gesture service, which only accepts callers with
+ * STATUS_BAR_SERVICE. The shell user has it. The service leaves everything alone that a call does not mention,
+ * so only the source of the chip list changes. One UI keeps the list in memory until it restarts.
+ */
+public final class ChipListService extends Binder {
+    static final String DESCRIPTOR = "io.github.wunderwungiel.patches.niagara.ChipList";
+    static final int SEND = IBinder.FIRST_CALL_TRANSACTION;
+    /** Shizuku sends this to stop the service. */
+    private static final int DESTROY = 16777115;
+    private static final long REPLY_TIMEOUT_MS = 3000;
+    private static final String GESTURES = "com.android.systemui.shared.recents.ILauncherProxy";
+    private static final String CHIPS = "com.android.systemui.shared.launcher.IOnGoingChipProxy";
+    private static final String LISTENER = "com.android.systemui.shared.launcher.IOnGoingChipListener";
+    private static final String CHIP = "com.android.systemui.shared.launcher.OnGoingChipInfo";
+
+    public ChipListService() {
+    }
+
+    @Override
+    protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
+        if (code == DESTROY) {
+            System.exit(0);
+        }
+        if (code != SEND) {
+            return super.onTransact(code, data, reply, flags);
+        }
+        data.enforceInterface(DESCRIPTOR);
+        try {
+            String oneUiApk = data.readString();
+            String[] names = new String[data.readInt()];
+            Rect[] positions = new Rect[names.length];
+            for (int i = 0; i < names.length; i++) {
+                names[i] = data.readString();
+                positions[i] = Rect.CREATOR.createFromParcel(data);
+            }
+            send(oneUiApk, names, positions);
+            reply.writeNoException();
+        } catch (Exception error) {
+            reply.writeException(new IllegalStateException(error.toString()));
+        }
+        return true;
+    }
+
+    private static void send(String oneUiApk, String[] names, Rect[] positions) throws Exception {
+        // One UI's own classes tell the transaction codes, so an update that changes them cannot misdirect a call.
+        ClassLoader oneUi = new PathClassLoader(oneUiApk, ClassLoader.getSystemClassLoader().getParent());
+        int initialize = code(oneUi, GESTURES, "onInitialize");
+        int register = code(oneUi, CHIPS, "registerOnGoingChipListener");
+        int update = code(oneUi, LISTENER, "onOngoingChipInfoChanged");
+        Class<?> chip = Class.forName(CHIP, false, oneUi);
+        chip.getField("mPackageName");
+        chip.getField("mRectPortrait");
+        chip.getField("mRectLandscape");
+
+        IBinder gestures = gestureService();
+        BlockingQueue<IBinder> listeners = new LinkedBlockingQueue<>();
+        Binder chips = new Binder() {
+            @Override
+            protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
+                if (code == register) {
+                    data.enforceInterface(CHIPS);
+                    listeners.add(data.readStrongBinder());
+                    return true;
+                }
+                return super.onTransact(code, data, reply, flags);
+            }
+        };
+        Bundle bundle = new Bundle();
+        // Newer than the API this is compiled against.
+        Bundle.class.getMethod("putBinder", String.class, IBinder.class).invoke(bundle, CHIPS, chips);
+        Parcel call = Parcel.obtain();
+        call.writeInterfaceToken(GESTURES);
+        call.writeInt(1);
+        bundle.writeToParcel(call, 0);
+        gestures.transact(initialize, call, null, IBinder.FLAG_ONEWAY);
+        call.recycle();
+        IBinder listener = listeners.poll(REPLY_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+        if (listener == null) {
+            throw new IllegalStateException("One UI did not ask for the list");
+        }
+        Parcel list = Parcel.obtain();
+        list.writeInterfaceToken(LISTENER);
+        list.writeInt(names.length);
+        for (int i = 0; i < names.length; i++) {
+            list.writeInt(1);
+            list.writeString(names[i]);
+            for (int orientation = 0; orientation < 2; orientation++) {
+                list.writeInt(1);
+                positions[i].writeToParcel(list, 0);
+            }
+        }
+        listener.transact(update, list, null, IBinder.FLAG_ONEWAY);
+        list.recycle();
+    }
+
+    private static int code(ClassLoader oneUi, String type, String method) throws ReflectiveOperationException {
+        java.lang.reflect.Field field =
+                Class.forName(type + "$Stub", false, oneUi).getDeclaredField("TRANSACTION_" + method);
+        field.setAccessible(true);
+        return field.getInt(null);
+    }
+
+    /** Returns the connection that SystemUI already has; the shell user cannot open one of its own. */
+    private static IBinder gestureService() throws Exception {
+        Object activities = Class.forName("android.app.ActivityManager").getMethod("getService").invoke(null);
+        Method peek = Class.forName("android.app.IActivityManager")
+                .getMethod("peekService", Intent.class, String.class, String.class);
+        Intent intent = new Intent("android.intent.action.QUICKSTEP_SERVICE").setPackage(CloseToIcon.ONE_UI_HOME);
+        IBinder service = (IBinder) peek.invoke(activities, intent, null, "com.android.shell");
+        if (service == null || !GESTURES.equals(service.getInterfaceDescriptor())) {
+            throw new IllegalStateException("One UI's gesture service is not available");
+        }
+        return service;
+    }
+}
