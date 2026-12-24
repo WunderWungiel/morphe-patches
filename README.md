@@ -59,6 +59,10 @@ adb shell pm grant bitpit.launcher android.permission.WRITE_SECURE_SETTINGS
 
 With the permission, the patch briefly sets the system-wide animator scale to 0 on a tap and then restores it.
 
+## Niagara weather
+
+**Open-Meteo weather** sends the forecast location, rounded to about 1 km, to [Open-Meteo.com](https://open-meteo.com) (data under CC BY 4.0). The weather tile is a Pro feature, so select **Unlock premium** too. If Open-Meteo cannot be reached, Niagara uses its own server, which needs an account.
+
 ## Development
 
 Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `stepsapp/`, `flame/`, `safeintercom/`, `eduvulcan/`, `fruitninja/` and `niagara/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/stepsappRuntime/java/`, `patches/src/safeintercomRuntime/java/`, `patches/src/eduvulcanRuntime/java/` and `patches/src/niagaraRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.

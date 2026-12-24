@@ -19,3 +19,11 @@ provided that such references:
 - Are accurate, factual, and non-misleading;
 - Do not suggest authorship by the Morphe project; and
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+Third-party code
+================
+
+The Niagara Launcher patches "Open-Meteo weather" and "Open Breezy Weather" are based on
+heval99/Heval-Morphe-Patches (https://github.com/heval99/Heval-Morphe-Patches), licensed under
+the GNU General Public License v3.0, at commit df4d1e3. They were modified for this project on
+2026-12-24. The files based on it name their origin at the top.

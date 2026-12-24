@@ -11,6 +11,8 @@ One UI Home (`com.sec.android.app.launcher`, log tag `HoneySpace`) covers the ho
 ## Patches
 - **Fix One UI touch delay** — shortens the time Samsung phones ignore touches after swiping home. Experimental and not selected by default.
 - **Unlock premium** — unlocks Niagara Pro and skips the 7-day trial prompt. Selected by default: yes.
+- **Open-Meteo weather** — gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. Not selected by default.
+- **Open Breezy Weather** — long-pressing the hourly forecast opens Breezy Weather, if installed, instead of OpenWeather. Not selected by default.
 
 `Unlock premium` forces the first two parameters of the R8-renamed account flags class `Lb/orMU53BLykeD;` `(Z,Z,Z)` constructor to true. The three-boolean state is built by the JWT account parser; the first flag is the Pro switch, the second is the account access switch and the third is the trial/no-claim value. The JWT parse, stored data and billing stay untouched. The class and method names are R8-renamed, so after an update check the JWT parser's constructor call and the three-boolean class shape again.
 
@@ -21,6 +23,20 @@ One UI Home (`com.sec.android.app.launcher`, log tag `HoneySpace`) covers the ho
 - **`ClosingAnimation`** works with the overlay and needs `WRITE_SECURE_SETTINGS`. On a tap it sets the global `animator_duration_scale` to 0, which ends One UI's animation. The overlay passes the tap on once Niagara has focus and the scale is restored, so the app opens with its usual animation. The scale is saved first, in case Niagara dies in between.
 
 The user-side steps are in the [README](../README.md#niagara-touch-delay-setup). The patch does nothing on other manufacturers' phones, on the lock screen or when Niagara already has focus. The original delay remains when Android starts Niagara from scratch, because `onNewIntent` is not called.
+
+## Weather
+Niagara's `weather2` request needs an account; without one it fails with `st missing` before anything is sent. `Open-Meteo weather` runs first in the fetch coroutine (`Lb/CWWN6frHEOdIZDQmLGvckqeI2U4;`):
+
+- **`OpenMeteo`** requests the forecast, with the location rounded to two decimals (about 1 km). If that fails, Niagara sends its own request.
+- **`ForecastConverter`** turns the answer into Niagara's `WeatherResponse` JSON. The hook passes it to the code after the stock request, so Niagara parses and caches it as usual.
+
+Open-Meteo has no temperatures per part of the day, so these come from the daily high and low. Condition texts are in English. The weather tile is a Pro feature. Open-Meteo is free for non-commercial use, and its data is licensed under CC BY 4.0.
+
+The long press starts OpenWeather with a fixed intent. `WeatherApp` swaps in Breezy Weather's launcher activity if `org.breezyweather` is installed.
+
+Both patches are based on [Heval's Morphe Patches](https://github.com/heval99/Heval-Morphe-Patches) (GPL-3.0, commit `df4d1e3`), made for Niagara 1.16.41. A direct yr.no source was rejected: outside the Nordic countries it has no rain probability, sunrise needs a second request, and its terms ask mobile apps to use a proxy.
+
+After an update, find the fetch by the strings `weather2`, `lat`, `long` and `lang`, and the long press by `uk.co.openweather.MainActivity`. Then check the registers in `WeatherEdits` and the JSON names in the `backend.weather.model` serializers again.
 
 ## Findings
 Times are from swipe release on a Galaxy S25 (One UI 9, Android 17), system animations at 1x.
@@ -37,12 +53,12 @@ Times are from swipe release on a Galaxy S25 (One UI 9, Android 17), system anim
 - **Picture-in-picture helper.** It cancels the animation (app visible at about 0.21 s), but the system draws a card with its icon for about 0.5 s. A source rectangle or closing the helper early did not hide it.
 
 ## Validation
-- **Automated.** Synthetic tests cover the manifest entries, the five hooks, the premium constructor edit, rejected inputs and build metadata. With `NIAGARA_TEST_ARCHIVE` set, they also check the original `classes.dex` hash, the hooks and the premium edit in the real classes. Morphe Desktop patched the real APK (unsigned); the result installs and runs. A combined run with both patches selected also rebuilt and signed the APK.
+- **Automated.** Synthetic tests cover the manifest entries, the five hooks, the premium constructor edit, the weather edits, the forecast conversion, rejected inputs and build metadata. With `NIAGARA_TEST_ARCHIVE` set, they also check the original `classes.dex` hash, the hooks and the premium and weather edits in the real classes. Morphe Desktop patched the real APK (unsigned); the result installs and runs. A combined run with both patches selected also rebuilt and signed the APK. Runs with all four patches and with only the two weather patches also rebuilt the APK (unsigned), and a live Open-Meteo answer converted correctly.
 - **On the Galaxy S25, injected touches.**
   - Overlay: all 23 taps 66–738 ms after release arrived. Scrolling, long press, the alphabet bar, Recents, quick switch, the Home key, the notification shade and heads-up notifications worked.
   - Invisible activity: all taps at 0.32 s or later arrived; most at 0.22 s or earlier were lost.
   - App launches: Firefox had focus 0.1–0.16 s after the tap, against 0.67 s without `ClosingAnimation`. After a crash at scale 0, the scale was back within about 0.3 s (two runs).
-- **Not verified.** The lock screen, real fingers, the looks inside Niagara and dragging an app out of a long press. The later fixes for held taps (focus or a timeout arriving mid-tap, a second tap, short long-press delays) are only compiled. The Pro state and trial prompt after the premium patch were not checked on a device. Purchases may not carry over to a re-signed build.
+- **Not verified.** The lock screen, real fingers, the looks inside Niagara and dragging an app out of a long press. The later fixes for held taps (focus or a timeout arriving mid-tap, a second tap, short long-press delays) are only compiled. The two weather patches have not run on a device. The Pro state and trial prompt after the premium patch were not checked on a device. Purchases may not carry over to a re-signed build.
 
 ## Measuring on a phone
 Run with `adb shell sh`. This opens real apps, so keep runs short. Look up the position of a harmless app first; Firefox was at (400, 1663).

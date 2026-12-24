@@ -19,6 +19,7 @@ val androidApi = configurations.create("androidApi")
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
 val stepsAppCloudy = configurations.create("stepsAppCloudy")
 val eduVulcanRuntimeLibraries = configurations.create("eduVulcanRuntimeLibraries")
+val androidJson = configurations.create("androidJson")
 val cronetApi = configurations.create("cronetApi")
 // Compile-only: the app ships these classes itself.
 val cronetApiJar = files(provider { zipTree(cronetApi.singleFile).matching { include("classes.jar") }.singleFile })
@@ -32,6 +33,9 @@ dependencies {
     eduVulcanRuntimeLibraries(libs.gson) { isTransitive = false }
     cronetApi("org.chromium.net:cronet-api:141.7340.3@aar") { isTransitive = false }
     testImplementation(cronetApiJar)
+    // Android ships org.json itself; this old release has the same methods.
+    androidJson("org.json:json:20080701")
+    testImplementation("org.json:json:20240303")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.1")
     d8(libs.r8)
     androidApi("com.google.android:android:4.1.1.4") { isTransitive = false }
@@ -130,7 +134,7 @@ val safeIntercomRuntimeDex = registerRuntimePipeline("SafeIntercom", 29, android
 tasks.named<JavaCompile>("compileSafeIntercomRuntime") {
     dependsOn(":setupTools")
 }
-val niagaraRuntimeDex = registerRuntimePipeline("Niagara", 26, androidApi)
+val niagaraRuntimeDex = registerRuntimePipeline("Niagara", 26, androidApi + androidJson)
 val eduVulcanRuntimeDex = registerRuntimePipeline("EduVulcan", 32, androidApi + eduVulcanRuntimeLibraries + cronetApiJar)
 tasks.named<Jar>("eduVulcanRuntimeJar") {
     from(provider { eduVulcanRuntimeLibraries.map { zipTree(it) } }) {
@@ -139,8 +143,10 @@ tasks.named<Jar>("eduVulcanRuntimeJar") {
 }
 sourceSets["test"].java.apply {
     srcDir("src/eduvulcanRuntime/java")
+    srcDir("src/niagaraRuntime/java")
     // These need a newer Android API than the test classpath offers.
-    exclude("**/WebMessages.java", "**/AppAccounts.java", "**/AppDatabase.java", "**/AppMessages.java", "**/CredentialStore.java", "**/LoginDialog.java", "**/WidgetLifetime.java")
+    exclude("**/WebMessages.java", "**/AppAccounts.java", "**/AppDatabase.java", "**/AppMessages.java", "**/CredentialStore.java", "**/LoginDialog.java", "**/WidgetLifetime.java",
+        "**/ClosingAnimation.java", "**/TouchOverlay.java", "**/TouchReleaseActivity.java", "**/OpenMeteo.java", "**/WeatherApp.java")
 }
 tasks.compileTestJava { options.release.set(11) }
 
