@@ -10,6 +10,9 @@ One UI Home (`com.sec.android.app.launcher`, log tag `HoneySpace`) covers the ho
 
 ## Patches
 - **Fix One UI touch delay** — shortens the time Samsung phones ignore touches after swiping home. Selected by default: yes.
+- **Unlock premium** — unlocks Niagara Pro and skips the 7-day trial prompt. Selected by default: yes.
+
+`Unlock premium` forces the first two parameters of the R8-renamed account flags class `Lb/orMU53BLykeD;` `(Z,Z,Z)` constructor to true. The three-boolean state is built by the JWT account parser; the first flag is the Pro switch, the second is the account access switch and the third is the trial/no-claim value. The JWT parse, stored data and billing stay untouched. The class and method names are R8-renamed, so after an update check the JWT parser's constructor call and the three-boolean class shape again.
 
 `HomeActivity.onNewIntent` receives the Home intent within about 10 ms of release and starts one of the first two mechanisms:
 
@@ -34,12 +37,12 @@ Times are from swipe release on a Galaxy S25 (One UI 9, Android 17), system anim
 - **Picture-in-picture helper.** It cancels the animation (app visible at about 0.21 s), but the system draws a card with its icon for about 0.5 s. A source rectangle or closing the helper early did not hide it.
 
 ## Validation
-- **Automated.** Synthetic tests cover the manifest entries, the five hooks, rejected inputs and build metadata. With `NIAGARA_TEST_ARCHIVE` set, they also check the original `classes.dex` hash and the hooks in the real classes. Morphe Desktop patched the real APK (unsigned); the result installs and runs.
+- **Automated.** Synthetic tests cover the manifest entries, the five hooks, the premium constructor edit, rejected inputs and build metadata. With `NIAGARA_TEST_ARCHIVE` set, they also check the original `classes.dex` hash, the hooks and the premium edit in the real classes. Morphe Desktop patched the real APK (unsigned); the result installs and runs. A combined run with both patches selected also rebuilt and signed the APK.
 - **On the Galaxy S25, injected touches.**
   - Overlay: all 23 taps 66–738 ms after release arrived. Scrolling, long press, the alphabet bar, Recents, quick switch, the Home key, the notification shade and heads-up notifications worked.
   - Invisible activity: all taps at 0.32 s or later arrived; most at 0.22 s or earlier were lost.
   - App launches: Firefox had focus 0.1–0.16 s after the tap, against 0.67 s without `ClosingAnimation`. After a crash at scale 0, the scale was back within about 0.3 s (two runs).
-- **Not verified.** The lock screen, real fingers, the looks inside Niagara and dragging an app out of a long press. The later fixes for held taps (focus or a timeout arriving mid-tap, a second tap, short long-press delays) are only compiled. Purchases may not carry over to a re-signed build.
+- **Not verified.** The lock screen, real fingers, the looks inside Niagara and dragging an app out of a long press. The later fixes for held taps (focus or a timeout arriving mid-tap, a second tap, short long-press delays) are only compiled. The Pro state and trial prompt after the premium patch were not checked on a device. Purchases may not carry over to a re-signed build.
 
 ## Measuring on a phone
 Run with `adb shell sh`. This opens real apps, so keep runs short. Look up the position of a harmless app first; Firefox was at (400, 1663).

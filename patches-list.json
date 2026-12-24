@@ -207,6 +207,35 @@
     },
     {
       "name": "Unlock premium",
+      "description": "Unlocks Niagara Pro and skips the 7-day trial prompt.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "bitpit.launcher",
+          "name": "Niagara Launcher",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.16.37",
+              "versionCodes": {
+                "ARM64_V8A": 1643
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
       "description": "Unlocks Ultra features with lifetime access.",
       "default": true,
       "category": null,

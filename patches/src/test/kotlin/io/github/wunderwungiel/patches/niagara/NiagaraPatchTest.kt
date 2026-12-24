@@ -8,9 +8,13 @@ import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -133,6 +137,62 @@ class NiagaraPatchTest {
     }
 
     @Test
+    fun `premium forces the first two account flags and leaves the constructor body unchanged`() {
+        val flags = accountFlags()
+        val before = bodies(flags)
+        PremiumEdits.apply { flags }
+        val body = bodies(flags).getValue("<init>")
+        assertTrue(body[0].isTrueConstInto(1))
+        assertTrue(body[1].isTrueConstInto(2))
+        assertEquals(before.getValue("<init>"), body.drop(2))
+    }
+
+    @Test
+    fun `premium rejects malformed account flags without mutating them`() {
+        val wrongShape = listOf(
+            accountFlags(fields = listOf("a" to "Z", "b" to "Z")),
+            accountFlags(fields = listOf("a" to "Z", "b" to "Z", "c" to "I")),
+            accountFlags(hasEquals = false),
+            accountFlags(constructors = emptyList()),
+            accountFlags(constructors = listOf(
+                method(PremiumEdits.flagsType, "<init>", listOf("Z", "Z", "Z"), "I"),
+            )),
+        )
+        for ((index, flags) in wrongShape.withIndex()) {
+            val before = bodies(flags)
+            assertFailsWith<PatchException>("variant $index") { PremiumEdits.apply { flags } }
+            assertEquals(before, bodies(flags))
+        }
+        val wrong = accountFlags(PremiumEdits.flagsType + "X")
+        val before = bodies(wrong)
+        assertFailsWith<PatchException> { PremiumEdits.apply { wrong } }
+        assertEquals(before, bodies(wrong))
+    }
+
+    @Test
+    fun `premium rejects an already patched account flags class`() {
+        val flags = accountFlags()
+        PremiumEdits.apply { flags }
+        val before = bodies(flags)
+        assertFailsWith<PatchException> { PremiumEdits.apply { flags } }
+        assertEquals(before, bodies(flags))
+    }
+
+    @Test
+    fun `premium patch is restricted to the analyzed build`() {
+        assertEquals("Unlock premium", unlockPremiumPatch.name)
+        assertEquals("Unlocks Niagara Pro and skips the 7-day trial prompt.", unlockPremiumPatch.description)
+        assertTrue(unlockPremiumPatch.default)
+        val compatibility = unlockPremiumPatch.compatibility!!.single()
+        assertEquals("bitpit.launcher", compatibility.packageName)
+        val target = compatibility.targets.single()
+        assertEquals("1.16.37", target.version)
+        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 1643), target.versionCodes)
+        assertEquals(26, target.minSdk)
+        assertFalse(target.isExperimental)
+    }
+
+    @Test
     fun `validate accepts only 1_16_37 build 1643`() {
         NiagaraBuild.validate("bitpit.launcher", "1.16.37", "1643")
         assertFailsWith<PatchException> { NiagaraBuild.validate("bitpit.launcher.beta", "1.16.37", "1643") }
@@ -170,6 +230,13 @@ class NiagaraPatchTest {
             assertEquals(before.getValue(hook.owner).getValue(hook.method),
                 bodies(types.getValue(hook.owner)).getValue(hook.method).drop(1))
         }
+        val premium = MutableClass(classes.single { it.type == PremiumEdits.flagsType })
+        val stockPremium = bodies(premium)
+        PremiumEdits.apply { premium }
+        val patchedPremium = bodies(premium).getValue("<init>")
+        assertTrue(patchedPremium[0].isTrueConstInto(1))
+        assertTrue(patchedPremium[1].isTrueConstInto(2))
+        assertEquals(stockPremium.getValue("<init>"), patchedPremium.drop(2))
     }
 
     private data class Hook(
@@ -209,8 +276,41 @@ class NiagaraPatchTest {
         }
     }
 
-    private fun bodies(type: MutableClass): Map<String, List<Any>> =
+    private fun bodies(type: MutableClass): Map<String, List<Instruction>> =
         type.methods.associate { it.name to it.implementation?.instructions?.toList().orEmpty() }
+
+    private fun accountFlags(
+        type: String = PremiumEdits.flagsType,
+        fields: List<Pair<String, String>> = listOf("a" to "Z", "b" to "Z", "c" to "Z"),
+        constructors: List<Method> = listOf(premiumConstructor()),
+        hasEquals: Boolean = true,
+    ): MutableClass {
+        val methods = constructors + if (hasEquals) {
+            listOf(method(type, "equals", listOf("Ljava/lang/Object;"), "Z"))
+        } else {
+            emptyList()
+        }
+        val fieldDefs = fields.map { (name, fieldType) ->
+            ImmutableField(type, name, fieldType, 1, null, emptyList(), emptySet())
+        }
+        return MutableClass(ImmutableClassDef(
+            type, 1, "Ljava/lang/Object;", emptyList(), null, emptySet(), fieldDefs, methods,
+        ))
+    }
+
+    private fun premiumConstructor(registers: Int = 4): Method = ImmutableMethod(
+        PremiumEdits.flagsType, "<init>",
+        listOf("Z", "Z", "Z").map { ImmutableMethodParameter(it, emptySet(), null) }, "V",
+        1, emptySet(), emptySet(),
+        ImmutableMethodImplementation(registers, listOf(
+            ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
+            ImmutableInstruction10x(Opcode.RETURN_VOID),
+        ), emptyList(), emptyList()),
+    )
+
+    private fun Instruction.isTrueConstInto(register: Int): Boolean =
+        opcode == Opcode.CONST_4 && this is OneRegisterInstruction && this is NarrowLiteralInstruction &&
+            registerA == register && narrowLiteral == 1
 
     private fun original(hook: Hook) = method(hook.owner, hook.method, hook.parameters, hook.returns)
 
