@@ -65,13 +65,12 @@ With the permission, the patch briefly sets the system-wide animator scale to 0 
 
 ## Development
 
-Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `stepsapp/`, `flame/`, `safeintercom/`, `eduvulcan/`, `fruitninja/` and `niagara/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/stepsappRuntime/java/`, `patches/src/safeintercomRuntime/java/`, `patches/src/eduvulcanRuntime/java/` and `patches/src/niagaraRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
+Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `stepsapp/`, `flame/`, `eduvulcan/`, `fruitninja/` and `niagara/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/stepsappRuntime/java/`, `patches/src/eduvulcanRuntime/java/` and `patches/src/niagaraRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
 
 - [Release automation and sources](docs/releases.md)
 - [Adding support for another app build](docs/updating-app-support.md)
 - [StepsApp analysis and validation](docs/stepsapp-analysis.md)
 - [Flame analysis and validation](docs/flame-analysis.md)
-- [SAFE Intercom analysis and validation](docs/safe-intercom-analysis.md)
 - [eduVULCAN analysis and validation](docs/eduvulcan-analysis.md)
 - [Fruit Ninja Classic analysis and validation](docs/fruitninja-analysis.md)
 - [Niagara Launcher analysis and validation](docs/niagara-analysis.md)

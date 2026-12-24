@@ -67,11 +67,6 @@ tasks.test {
         systemProperty("flame.test.archive", flameFixture.get())
         inputs.file(flameFixture).withPropertyName("authorizedFlameArchive")
     }
-    val safeIntercomFixture = providers.environmentVariable("SAFE_INTERCOM_TEST_ARCHIVE")
-    if (safeIntercomFixture.isPresent) {
-        systemProperty("safeintercom.test.archive", safeIntercomFixture.get())
-        inputs.file(safeIntercomFixture).withPropertyName("authorizedSafeIntercomArchive")
-    }
     val eduVulcanFixture = providers.environmentVariable("EDUVULCAN_TEST_ARCHIVE")
     if (eduVulcanFixture.isPresent) {
         systemProperty("eduvulcan.test.archive", eduVulcanFixture.get())
@@ -130,10 +125,6 @@ fun registerRuntimePipeline(
 }
 
 val stepsAppRuntimeDex = registerRuntimePipeline("StepsApp", 32, files())
-val safeIntercomRuntimeDex = registerRuntimePipeline("SafeIntercom", 29, androidApi + files(desktopJar))
-tasks.named<JavaCompile>("compileSafeIntercomRuntime") {
-    dependsOn(":setupTools")
-}
 val niagaraRuntimeDex = registerRuntimePipeline("Niagara", 26, androidApi + androidJson)
 val eduVulcanRuntimeDex = registerRuntimePipeline("EduVulcan", 32, androidApi + eduVulcanRuntimeLibraries + cronetApiJar)
 tasks.named<Jar>("eduVulcanRuntimeJar") {
@@ -155,12 +146,6 @@ tasks.processResources {
     from(stepsAppRuntimeDex) {
         include("classes.dex")
         into("extensions/stepsapp")
-        rename("classes.dex", "runtime.rve")
-    }
-    dependsOn("dexSafeIntercomRuntime")
-    from(safeIntercomRuntimeDex) {
-        include("classes.dex")
-        into("extensions/safeintercom")
         rename("classes.dex", "runtime.rve")
     }
     dependsOn("dexNiagaraRuntime")
