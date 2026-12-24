@@ -27,7 +27,7 @@ The user-side steps are in the [README](../README.md#niagara-touch-delay-setup).
 ## Weather
 Niagara's `weather2` request needs an account; without one it fails with `st missing` before anything is sent. `Open-Meteo weather` runs first in the fetch coroutine (`Lb/CWWN6frHEOdIZDQmLGvckqeI2U4;`):
 
-- **`OpenMeteo`** requests the forecast, with the location rounded to two decimals (about 1 km). If that fails, Niagara sends its own request.
+- **`OpenMeteo`** requests the forecast, with the location rounded to two decimals (about 1 km). If that fails, Niagara sends its own request. Without an account, the hook replaces the `st missing` error with the one for an unreachable server, because only that one makes Niagara wait for a connection and retry (up to five times) instead of waiting for the next refresh (1 h by default).
 - **`ForecastConverter`** turns the answer into Niagara's `WeatherResponse` JSON. The hook passes it to the code after the stock request, so Niagara parses and caches it as usual.
 
 Open-Meteo has no temperatures per part of the day, so these come from the daily high and low. Condition texts are in English. The weather tile is a Pro feature. Open-Meteo is free for non-commercial use, and its data is licensed under CC BY 4.0.

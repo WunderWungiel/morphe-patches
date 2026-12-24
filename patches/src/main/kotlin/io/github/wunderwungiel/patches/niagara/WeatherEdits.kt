@@ -8,6 +8,7 @@ import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.builder.instruction.*
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -29,6 +30,10 @@ internal object WeatherEdits {
     private const val REPOSITORY = "Lb/XlPTITgbwjnDuHSiOmHz;"
     private const val LOCATION = "Lb/cbbAruamq61bU3V5fNozPYOCM4;"
     private const val RUNTIME = "Lio/github/wunderwungiel/patches/niagara/runtime"
+    private const val NO_DATA = "Lbitpit/launcher/weather/NoWeatherDataException;"
+    private const val UNREACHABLE = "Lbitpit/launcher/util/exception/ServerUnreachableException;"
+    private val noDataConstructor =
+        ImmutableMethodReference(NO_DATA, "<init>", listOf("I", "Ljava/lang/Exception;", STRING), "V")
     private val stepField = ImmutableFieldReference(fetchType, "boeTf5efvYWxGpxrqPEU08pF", "I")
     private val locationField = ImmutableFieldReference(fetchType, "Oi8EEimW6PCnY9wobOiEmnRL", OBJECT)
     private val languageField = ImmutableFieldReference(fetchType, "y7v4Ys7AhaKe", OBJECT)
@@ -37,7 +42,9 @@ internal object WeatherEdits {
 
     /**
      * On the fetch coroutine's first step, asks Open-Meteo before Niagara checks for an account. An answer
-     * takes the place of the server's body, so Niagara parses, caches and reports errors as usual.
+     * takes the place of the server's body, so Niagara parses, caches and reports errors as usual. Without an
+     * answer or an account, Niagara gets the error for an unreachable server: it then waits for a connection and
+     * retries, instead of waiting for the next refresh.
      */
     fun useOpenMeteo(lookup: (String) -> MutableClass) {
         val body = body(lookup, fetchType, fetchMethod, listOf(OBJECT))
@@ -50,7 +57,14 @@ internal object WeatherEdits {
                 it.reference().contains("(${STRING}J)")
         }
         val clock = store - 2
-        val expected = start > 0 && clock > start &&
+        // throw new NoWeatherDataException(6, null, "st missing"), with null in v5.
+        val noAccount = code.indexOfFirst { it.reference() == "st missing" }
+        val expected = start > 0 && clock > start && noAccount > clock && noAccount + 3 < code.size &&
+            code[noAccount - 1].isAt(Opcode.NEW_INSTANCE, 0, NO_DATA) &&
+            code[noAccount].isAt(Opcode.CONST_STRING, 1) &&
+            code[noAccount + 1].let { it.isAt(Opcode.CONST_4, 2) && (it as NarrowLiteralInstruction).narrowLiteral == 6 } &&
+            code[noAccount + 2].let { it.reference() == noDataConstructor.toString() && it.registers() == listOf(0, 2, 5, 1) } &&
+            code[noAccount + 3].isAt(Opcode.THROW, 0) &&
             code[start + 1].let { it.isAt(Opcode.IGET, 2, stepField.toString()) && (it as TwoRegisterInstruction).registerB == 7 } &&
             code[clock - 1].isAt(Opcode.CHECK_CAST, 1, STRING) &&
             code[clock].reference() == "Ljava/lang/System;->currentTimeMillis()J" &&
@@ -58,6 +72,17 @@ internal object WeatherEdits {
             listOf(latitudeField, longitudeField).all { field -> code.subList(start, clock).any { it.reference() == field.toString() } } &&
             code.none { it.reference().startsWith(RUNTIME) }
         if (!expected) throw failure("weather request")
+
+        // throw new NoWeatherDataException(5, new ServerUnreachableException(3, null, null), null). It comes after
+        // the other edit, so it goes first. The numbers mark the arguments to leave out.
+        body.replaceInstruction(noAccount, BuilderInstruction21c(Opcode.NEW_INSTANCE, 1, ImmutableTypeReference(UNREACHABLE)))
+        body.replaceInstruction(noAccount + 1, BuilderInstruction11n(Opcode.CONST_4, 2, 5))
+        body.replaceInstruction(noAccount + 2, BuilderInstruction35c(Opcode.INVOKE_DIRECT, 4, 0, 2, 1, 5, 0, noDataConstructor))
+        body.insert(noAccount + 1, listOf(
+            BuilderInstruction11n(Opcode.CONST_4, 2, 3),
+            BuilderInstruction35c(Opcode.INVOKE_DIRECT, 4, 1, 2, 5, 5, 0,
+                ImmutableMethodReference(UNREACHABLE, "<init>", listOf("I", STRING, "Ljava/lang/Throwable;"), "V")),
+        ))
 
         val original = body.newLabelForIndex(start)
         val useBody = body.newLabelForIndex(clock)

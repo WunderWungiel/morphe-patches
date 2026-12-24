@@ -7,7 +7,9 @@ import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -26,6 +28,8 @@ class WeatherEditsTest {
     private val intent = "Landroid/content/Intent;"
     private val repository = "Lb/XlPTITgbwjnDuHSiOmHz;"
     private val location = "Lb/cbbAruamq61bU3V5fNozPYOCM4;"
+    private val noData = "Lbitpit/launcher/weather/NoWeatherDataException;"
+    private val unreachable = "Lbitpit/launcher/util/exception/ServerUnreachableException;"
     private val runtime = "Lio/github/wunderwungiel/patches/niagara/runtime"
 
     private fun field(owner: String, name: String, type: String) = ImmutableFieldReference(owner, name, type)
@@ -43,6 +47,12 @@ class WeatherEditsTest {
         ImmutableInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, call("Ljava/lang/System;", "currentTimeMillis", emptyList(), "J")),
         ImmutableInstruction11x(Opcode.MOVE_RESULT_WIDE, 3),
         ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 4, 0, 1, 3, 4, 0, call(repository, "store", listOf(string, "J"), "Lb/Result;")),
+        ImmutableInstruction21c(Opcode.NEW_INSTANCE, 0, ImmutableTypeReference(noData)),
+        ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference("st missing")),
+        ImmutableInstruction11n(Opcode.CONST_4, 2, 6),
+        ImmutableInstruction35c(Opcode.INVOKE_DIRECT, 4, 0, 2, 5, 1, 0,
+            call(noData, "<init>", listOf("I", "Ljava/lang/Exception;", string), "V")),
+        ImmutableInstruction11x(Opcode.THROW, 0),
         ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
     )
 
@@ -86,7 +96,19 @@ class WeatherEditsTest {
         val code = body(type, WeatherEdits.fetchMethod).instructions
         val start = code.indexOfFirst { it.text().contains(stepReference) }
         val added = code.subList(start, start + 13)
-        assertEquals(before.texts(), (code.take(start) + code.drop(start + 13)).texts())
+        val rest = code.take(start) + code.drop(start + 13)
+        val error = before.indexOfFirst { it.text() == "CONST_STRING st missing" }
+        // The five instructions of the replaced error stay in place, with two added.
+        assertEquals(before.take(error).texts(), rest.take(error).texts())
+        assertEquals(before.drop(error + 3).texts(), rest.drop(error + 5).texts())
+        val replaced = rest.subList(error, error + 5)
+        assertEquals("NEW_INSTANCE $unreachable", replaced[0].text())
+        assertEquals("INVOKE_DIRECT $unreachable-><init>(I${string}Ljava/lang/Throwable;)V", replaced[2].text())
+        assertEquals(before[error + 2].text(), replaced[4].text())
+        assertEquals(listOf(3, 5), listOf(1, 3).map { (replaced[it] as NarrowLiteralInstruction).narrowLiteral })
+        assertEquals(listOf(listOf(1, 2, 5, 5), listOf(0, 2, 1, 5)), listOf(2, 4).map { index ->
+            (replaced[index] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE, it.registerF) }
+        })
         assertEquals("INVOKE_STATIC $runtime/OpenMeteo;->forecast(FF$string)$string", added[8].text())
         val original = code[start + 13]
         assertEquals(Opcode.SGET_OBJECT, original.opcode)
@@ -107,7 +129,7 @@ class WeatherEditsTest {
     }
 
     @Test
-    fun `asks Open-Meteo first and keeps the original request`() {
+    fun `asks Open-Meteo first and reports a missing account as an unreachable server`() {
         val type = fetch()
         val before = body(type, WeatherEdits.fetchMethod).instructions.toList()
         WeatherEdits.useOpenMeteo { type }
