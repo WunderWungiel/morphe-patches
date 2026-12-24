@@ -82,10 +82,14 @@ final class ForecastConverter {
             long midnight = times.getLong(i);
             double high = highs.getDouble(i);
             double low = lows.getDouble(i);
+            long sunrise = sunrises.optLong(i, 0);
+            long sunset = sunsets.optLong(i, 0);
+            // Without a sunrise or sunset, Open-Meteo answers with midnight. Niagara shows no entry for 0.
+            if (sunrise == midnight && (sunset == sunrise || sunset - sunrise >= 23 * HOUR)) sunrise = sunset = 0;
             points.put(new JSONObject()
                 .put("dt", midnight + 12 * HOUR)
-                .put("sunrise", sunrises.optLong(i, midnight + 6 * HOUR))
-                .put("sunset", sunsets.optLong(i, midnight + 18 * HOUR))
+                .put("sunrise", sunrise)
+                .put("sunset", sunset)
                 // Open-Meteo has no temperatures per part of the day.
                 .put("temp", new JSONObject()
                     .put("day", (high + low) / 2)

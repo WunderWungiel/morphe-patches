@@ -85,6 +85,19 @@ class ForecastConverterTest {
     }
 
     @Test
+    fun `leaves out sun times when the sun does not rise or set`() {
+        // Open-Meteo's answers for polar night, midnight sun (also on a 23-hour day) and missing values.
+        for (sunset in listOf(midnight, midnight + 86400, midnight + 82800, null)) {
+            val daily = convert(source {
+                getJSONObject("daily").getJSONArray("sunrise").put(0, if (sunset == null) JSONObject.NULL else midnight)
+                getJSONObject("daily").getJSONArray("sunset").put(0, sunset ?: JSONObject.NULL)
+            }).getJSONObject("forecast").list("daily")
+            assertEquals(listOf(0L, 0L), listOf("sunrise", "sunset").map(daily[0]::getLong), "sunset $sunset")
+            assertEquals(midnight + 117400, daily[1].getLong("sunrise"))
+        }
+    }
+
+    @Test
     fun `missing temperatures drop the point and missing rain counts as none`() {
         val forecast = convert(source {
             blank("hourly", "temperature_2m", 11)
