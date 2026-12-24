@@ -250,9 +250,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.16.2",
+              "version": "1.16.3",
               "versionCodes": {
-                "ARM64_V8A": 100
+                "ARM64_V8A": 103
               },
               "isExperimental": false,
               "minSdk": 32,
