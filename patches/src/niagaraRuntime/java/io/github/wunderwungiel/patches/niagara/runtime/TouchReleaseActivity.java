@@ -16,7 +16,8 @@ import android.os.Looper;
  * in another task gains window focus and then closes, the home app receives touches again while the animation
  * keeps playing. Closing it before it has focus has no effect.
  *
- * <p>This is the fallback for when {@link TouchOverlay} has no accessibility service to work with.
+ * <p>This is the fallback for when {@link TouchOverlay#show} returns false: without Niagara's accessibility
+ * service, before Android 11, after an app that rotated the display, or when the window cannot be added.
  */
 public final class TouchReleaseActivity extends Activity implements Runnable {
     /** Closes the activity if it never gains focus; focus normally arrives after about 50 ms. */

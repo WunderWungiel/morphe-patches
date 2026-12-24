@@ -37,8 +37,10 @@ public final class TouchOverlay extends View implements Runnable {
     private static final int TOP_GAP_DP = 200;
     /** Passes a held tap on if focus does not arrive; it normally does after about 50 ms. */
     private static final long TAP_TIMEOUT_MS = 150;
-    /** Longer presses are not held back, because the delay could turn them into a long press. */
+    /** Longer presses are never held back. See {@link #maxTapMs()}. */
     private static final long MAX_TAP_MS = 300;
+    /** Time left between passing on a held tap and the system's long press. */
+    private static final long LONG_PRESS_MARGIN_MS = 50;
 
     private static AccessibilityService service;
     private static TouchOverlay current;
@@ -78,14 +80,17 @@ public final class TouchOverlay extends View implements Runnable {
 
     /** Called at the start of {@code HomeActivity.onWindowFocusChanged}. */
     public static void onHomeFocusChanged(Activity home, boolean hasFocus) {
-        if (hasFocus && current != null && current.home == home) {
-            current.finishTap();
-            current.run();
+        if (!hasFocus) {
+            return;
         }
-        if (hasFocus) {
-            // Covers a fresh start after a crash, when neither the service nor a Home intent arrives.
-            ClosingAnimation.restore(home);
+        TouchOverlay overlay = current;
+        if (overlay != null && overlay.home == home) {
+            // Finishing the tap may already remove the overlay and clear `current`.
+            overlay.finishTap();
+            overlay.run();
         }
+        // Covers a fresh start after a crash, when neither the service nor a Home intent arrives.
+        ClosingAnimation.restore(home);
     }
 
     /** Called at the start of {@code HomeActivity.onPause}: another app is coming to the front. */
@@ -152,8 +157,13 @@ public final class TouchOverlay extends View implements Runnable {
             return true;
         }
         finishTap();
+        if (current != this) {
+            // Finishing the tap removed this window, so the end of a new gesture would never arrive.
+            return true;
+        }
         trackTap(event, action);
-        if (action == MotionEvent.ACTION_UP && tapping && ClosingAnimation.end(home)) {
+        // With focus the closing animation is over, and no focus change would release a held tap.
+        if (action == MotionEvent.ACTION_UP && tapping && !home.hasWindowFocus() && ClosingAnimation.end(home)) {
             heldUp = MotionEvent.obtain(event);
             handler.postDelayed(tapTimeout, TAP_TIMEOUT_MS);
             return true;
@@ -177,7 +187,13 @@ public final class TouchOverlay extends View implements Runnable {
         int slop = ViewConfiguration.get(home).getScaledTouchSlop();
         tapping &= event.getPointerCount() == 1
                 && Math.abs(event.getX() - downX) <= slop && Math.abs(event.getY() - downY) <= slop
-                && event.getEventTime() - event.getDownTime() <= MAX_TAP_MS;
+                && event.getEventTime() - event.getDownTime() <= maxTapMs();
+    }
+
+    /** Holding back a tap must not make it last as long as the system's long press, which users can shorten. */
+    private static long maxTapMs() {
+        return Math.min(MAX_TAP_MS,
+                ViewConfiguration.getLongPressTimeout() - TAP_TIMEOUT_MS - LONG_PRESS_MARGIN_MS);
     }
 
     /** Restores the animations and passes on the held end of a tap, if there is one. */

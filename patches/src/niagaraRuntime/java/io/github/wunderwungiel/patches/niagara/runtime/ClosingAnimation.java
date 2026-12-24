@@ -45,8 +45,7 @@ final class ClosingAnimation {
             if (scale <= 0f) {
                 return;
             }
-            if (getScale(context) != 0f
-                    || putScale(context, scale)) {
+            if (getScale(context) != 0f || putScale(context, scale)) {
                 preferences.edit().remove(SCALE).apply();
             }
         } catch (Throwable ignored) {

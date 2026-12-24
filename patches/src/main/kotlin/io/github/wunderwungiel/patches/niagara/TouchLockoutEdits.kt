@@ -15,6 +15,8 @@ internal object TouchLockoutEdits {
     const val homeActivityName = "bitpit.launcher.ui.HomeActivity"
     const val homeActivityType = "Lbitpit/launcher/ui/HomeActivity;"
     const val releaseActivityName = "io.github.wunderwungiel.patches.niagara.runtime.TouchReleaseActivity"
+    const val settingsPermission = "android.permission.WRITE_SECURE_SETTINGS"
+    private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
     private const val SERVICE_TYPE = "Lbitpit/launcher/lock_screen/LockScreenService;"
     private const val RUNTIME_PACKAGE = "Lio/github/wunderwungiel/patches/niagara/runtime/"
     private const val RELEASE_ACTIVITY_TYPE = "${RUNTIME_PACKAGE}TouchReleaseActivity;"
@@ -29,8 +31,6 @@ internal object TouchLockoutEdits {
         Hook(SERVICE_TYPE, "onServiceConnected", emptyList(), "V", ACCESSIBILITY_TYPE, OVERLAY_TYPE, "onServiceConnected"),
         Hook(SERVICE_TYPE, "onUnbind", listOf(INTENT_TYPE), "Z", ACCESSIBILITY_TYPE, OVERLAY_TYPE, "onServiceUnbind"),
     )
-    const val settingsPermission = "android.permission.WRITE_SECURE_SETTINGS"
-    private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 
     /** Declares the invisible activity. It only works in a task of its own, hence the separate affinity. */
     fun addActivity(manifest: Document) {
