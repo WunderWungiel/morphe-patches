@@ -18,9 +18,10 @@ import dalvik.system.PathClassLoader;
 /**
  * Does what only the shell user may do. Shizuku runs this in a process of its own; see {@link ShizukuAccess}.
  *
- * <p>{@link #SEND_CHIPS} hands One UI Home a list of status bar chips. SystemUI normally supplies the list through One UI's gesture service, which only accepts callers with
- * STATUS_BAR_SERVICE. The shell user has it. The service leaves everything alone that a call does not mention,
- * so only the source of the chip list changes. One UI keeps the list in memory until it restarts.
+ * <p>{@link #SEND_CHIPS} hands One UI Home a list of status bar chips. SystemUI normally supplies the list through
+ * One UI's gesture service, which only accepts callers with STATUS_BAR_SERVICE. The shell user has it. The service
+ * leaves everything alone that a call does not mention, so only the source of the chip list changes. One UI keeps
+ * the list in memory until it restarts.
  */
 public final class ShellService extends Binder {
     static final String DESCRIPTOR = "io.github.wunderwungiel.patches.niagara.Shell";

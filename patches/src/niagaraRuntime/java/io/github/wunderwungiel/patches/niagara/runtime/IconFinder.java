@@ -29,10 +29,13 @@ import java.util.List;
 final class IconFinder {
     private static final String VIEW = "bitpit.launcher.ui.CloseAppAnimationView";
 
-    private final View view;
+    private final Activity home;
+    private final Constructor<?> newView;
+    private View view;
     private final Object user;
     private final Message reply = new Message();
     private final List<Field> positions = new ArrayList<>();
+    private Field activity;
     private Field icon;
     private Field closing;
     private Constructor<?> closingApp;
@@ -40,16 +43,17 @@ final class IconFinder {
     private boolean scrolled;
 
     IconFinder(Activity home) throws ReflectiveOperationException {
+        this.home = home;
         ClassLoader loader = home.getClass().getClassLoader();
         Class<?> type = Class.forName(VIEW, true, loader);
-        view = (View) type.getConstructor(Context.class).newInstance(home);
+        newView = type.getConstructor(Context.class);
         // Niagara answers every search. Nobody needs this answer, but it must have somewhere to go.
         reply.replyTo = new Messenger(new Handler(Looper.getMainLooper()));
         user = Class.forName("android.os.Process").getMethod("myUserHandle").invoke(null);
         for (Field field : type.getDeclaredFields()) {
             field.setAccessible(true);
             if (field.getType() == home.getClass()) {
-                field.set(view, home);
+                activity = field;
             } else if (field.getType() == ImageView.class) {
                 icon = field;
             } else if (field.getType() == RectF.class) {
@@ -58,9 +62,15 @@ final class IconFinder {
                 findConstructors(field);
             }
         }
-        if (icon == null || closing == null || positions.isEmpty()) {
+        if (activity == null || icon == null || closing == null || positions.isEmpty()) {
             throw new NoSuchFieldException(VIEW);
         }
+        createView();
+    }
+
+    private void createView() throws ReflectiveOperationException {
+        view = (View) newView.newInstance(home);
+        activity.set(view, home);
     }
 
     private void findConstructors(Field field) {
@@ -104,13 +114,14 @@ final class IconFinder {
         for (Field field : positions) {
             ((RectF) field.get(view)).setEmpty();
         }
+        ImageView found = null;
         closing.set(view, closingApp.newInstance(appKey.newInstance(app, user), reply));
         try {
             ((ViewTreeObserver.OnGlobalLayoutListener) view).onGlobalLayout();
         } finally {
             closing.set(view, null);
             // The search hides the icon it finds, because Niagara normally draws a copy of it.
-            ImageView found = (ImageView) icon.get(view);
+            found = (ImageView) icon.get(view);
             if (found != null) {
                 scrolled |= isScrolled(found);
                 found.setVisibility(View.VISIBLE);
@@ -119,6 +130,11 @@ final class IconFinder {
         }
         Rect position = new Rect();
         ((RectF) positions.get(0).get(view)).round(position);
+        if (found != null) {
+            // Niagara also draws the icon it found. Without a surface, Android makes the second drawing on the same
+            // view wait until 100 ms after the first, on the main thread.
+            createView();
+        }
         return position.isEmpty() ? null : position;
     }
 }

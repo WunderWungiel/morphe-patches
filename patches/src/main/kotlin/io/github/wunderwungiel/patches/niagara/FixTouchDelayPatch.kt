@@ -1,9 +1,7 @@
 package io.github.wunderwungiel.patches.niagara
 
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
-import io.github.wunderwungiel.patches.shared.native.NativePatcher
 
 @Suppress("unused")
 val fixTouchDelayPatch = bytecodePatch(
@@ -12,13 +10,8 @@ val fixTouchDelayPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(NiagaraBuild.compatibility)
-    dependsOn(shizukuClient, resourcePatch {
+    dependsOn(originalDexCheck, shizukuClient, resourcePatch {
         execute {
-            NiagaraBuild.validate(packageMetadata)
-            val dex = get("classes.dex")
-            if (!dex.isFile || NativePatcher.sha256(dex.readBytes()) != NiagaraBuild.dexSha256) {
-                throw PatchException("Niagara Launcher requires the original analyzed classes.dex.")
-            }
             document("AndroidManifest.xml").use {
                 TouchLockoutEdits.addActivity(it)
                 TouchLockoutEdits.addSettingsPermission(it)

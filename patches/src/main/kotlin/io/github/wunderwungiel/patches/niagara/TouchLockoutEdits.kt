@@ -46,7 +46,7 @@ internal object TouchLockoutEdits {
         activities.single { it.getAttributeNS(ANDROID_NS, "name") == homeActivityName }.parentNode.appendChild(element)
     }
 
-    /** Declares the permission that ending the closing animation needs. Android only lets adb grant it. */
+    /** Declares the permission that ending the closing animation needs. Only the shell user can grant it, through adb or Shizuku. */
     fun addSettingsPermission(manifest: Document) {
         val nodes = manifest.getElementsByTagName("uses-permission")
         val names = (0 until nodes.length).map { (nodes.item(it) as Element).getAttributeNS(ANDROID_NS, "name") }

@@ -58,7 +58,8 @@ public final class CloseToIcon {
             if (intent == null || !intent.hasCategory(Intent.CATEGORY_HOME)) {
                 return;
             }
-            returned = true;
+            // With focus, Niagara was already the front app, and Home may open its search page instead.
+            returned = !activity.hasWindowFocus();
             Bundle closing = intent.getBundleExtra("gesture_nav_contract_v1");
             Message callback = closing == null ? null
                     : (Message) closing.getParcelable("android.intent.extra.REMOTE_CALLBACK");
@@ -130,6 +131,9 @@ public final class CloseToIcon {
                     if (position != null) {
                         icons.put(name, position);
                     }
+                    if (finder.isScrolled()) {
+                        break;
+                    }
                 }
             }
             // The user already opened the alphabet or the search page. The last positions still apply, because
@@ -156,14 +160,14 @@ public final class CloseToIcon {
                 data.writeString(icon.getKey());
                 icon.getValue().writeToParcel(data, 0);
             }
-        }, success -> {
+        }, (success, reached) -> {
             sending = false;
             if (success) {
                 sent = icons;
                 sentTo = target;
                 failures = 0;
                 Log.i(TAG, "Sent " + icons.size() + " icon positions");
-            } else {
+            } else if (reached) {
                 failures++;
             }
         });

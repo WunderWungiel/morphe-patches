@@ -28,8 +28,8 @@ final class ShizukuAccess {
     }
 
     interface Result {
-        /** Called once, on the main thread. */
-        void onResult(boolean success);
+        /** Called once, on the main thread. {@code reached} is false if Shizuku never started the service. */
+        void onResult(boolean success, boolean reached);
     }
 
     private ShizukuAccess() {
@@ -111,7 +111,7 @@ final class ShizukuAccess {
             } catch (Throwable error) {
                 Log.w(TAG, "Cannot stop the service", error);
             }
-            result.onResult(success);
+            result.onResult(success, started);
         }
 
         private boolean transact(IBinder binder) {

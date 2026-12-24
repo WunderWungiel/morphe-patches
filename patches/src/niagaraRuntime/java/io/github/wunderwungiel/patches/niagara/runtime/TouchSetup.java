@@ -27,6 +27,9 @@ final class TouchSetup implements Runnable {
     private static final String PREFERENCES = "wunder_touch_setup";
     private static final String WAS_ON = "service_was_on";
     private static final String RESTORED = "service_restored_at";
+    private static final String RESTARTING = "service_restarting";
+    /** Each attempt starts a process, so give up when the permission keeps being refused. */
+    private static final int MAX_FAILURES = 3;
     /** Leaves Android time to connect the service after a start. */
     private static final long DELAY_MS = 5000;
     /** Android has to notice that the service is off before it is turned on again. */
@@ -37,7 +40,8 @@ final class TouchSetup implements Runnable {
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
     private static TouchSetup pending;
     private static boolean restarted;
-    private static boolean requested;
+    private static boolean requesting;
+    private static int failures;
 
     private final Context context;
 
@@ -67,14 +71,19 @@ final class TouchSetup implements Runnable {
             if (context.checkPermission(PERMISSION, Process.myPid(), Process.myUid())
                     == PackageManager.PERMISSION_GRANTED) {
                 checkService();
-            } else if (!requested && ShizukuAccess.isGranted(context)) {
-                requested = true;
+            } else if (!requesting && failures < MAX_FAILURES && ShizukuAccess.isGranted(context)) {
+                requesting = true;
                 ShizukuAccess.call(context, ShellService.GRANT_SETTINGS,
                         data -> data.writeString(context.getPackageName()),
-                        success -> {
+                        (success, reached) -> {
+                            requesting = false;
                             Log.i(TAG, "Permission from Shizuku: " + success);
                             if (success) {
+                                // Counts as a failure if the permission is still missing, so this cannot loop.
+                                failures++;
                                 run();
+                            } else if (reached) {
+                                failures++;
                             }
                         });
             }
@@ -93,11 +102,15 @@ final class TouchSetup implements Runnable {
             if (!restarted) {
                 restarted = true;
                 // If Niagara dies before the second step, the next check finds the service off and restores it.
-                preferences.edit().putBoolean(WAS_ON, true).remove(RESTORED).commit();
+                preferences.edit().putBoolean(WAS_ON, true).putBoolean(RESTARTING, true).commit();
                 enable(EnabledServices.without(enabled(), context.getPackageName(), SERVICE));
                 HANDLER.postDelayed(this::turnOn, RESTART_MS);
                 Log.i(TAG, "Restarting the accessibility service");
             }
+            return;
+        }
+        if (preferences.getBoolean(RESTARTING, false)) {
+            turnOn();
             return;
         }
         if (!preferences.getBoolean(WAS_ON, false)) {
@@ -119,6 +132,7 @@ final class TouchSetup implements Runnable {
             // Read again: another app's service may have changed in the meantime.
             enable(EnabledServices.with(enabled(), context.getPackageName(), SERVICE));
             Settings.Secure.putInt(context.getContentResolver(), Settings.Secure.ACCESSIBILITY_ENABLED, 1);
+            preferences(context).edit().remove(RESTARTING).commit();
         } catch (Throwable error) {
             Log.w(TAG, "Cannot turn the accessibility service on", error);
         }
