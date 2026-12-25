@@ -18,12 +18,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.09.01 (G)",
+              "version": "26.09.02 (G)",
               "versionCodes": {
-                "ARM64_V8A": 1037
+                "ARM64_V8A": 1042
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -134,12 +134,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.09.01 (G)",
+              "version": "26.09.02 (G)",
               "versionCodes": {
-                "ARM64_V8A": 1037
+                "ARM64_V8A": 1042
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -221,12 +221,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.09.01 (G)",
+              "version": "26.09.02 (G)",
               "versionCodes": {
-                "ARM64_V8A": 1037
+                "ARM64_V8A": 1042
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
