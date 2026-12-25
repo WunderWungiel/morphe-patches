@@ -113,7 +113,8 @@
             {
               "version": "2.4.6",
               "versionCodes": {
-                "ARM64_V8A": 54474303
+                "ARM64_V8A": 54474303,
+                "ARMEABI_V7A": 54474301
               },
               "isExperimental": false,
               "minSdk": 16,
