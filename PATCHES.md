@@ -52,7 +52,7 @@
 
 ## StepsApp (com.stepsappgmbh.stepsapp)
 
-**Supported versions:** `6.20.0`
+**Supported versions:** `6.21.1`
 
 | Patch | Details |
 |---|---|

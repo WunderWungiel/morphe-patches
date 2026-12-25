@@ -28,11 +28,11 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 
 class StepsAppPatchTest {
     @Test
-    fun `compatibility declares only analyzed 6_20_0 ARM64`() {
+    fun `compatibility declares only analyzed 6_21_1 ARM64`() {
         val targets = StepsAppBuild.compatibility.targets
-        assertEquals(listOf("6.20.0"), targets.map { it.version })
-        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 446), targets.single().versionCodes)
-        assertTrue(targets.all { it.minSdk == 29 && !it.isExperimental })
+        assertEquals(listOf("6.21.1"), targets.map { it.version })
+        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 448), targets.single().versionCodes)
+        assertTrue(targets.all { it.minSdk == 32 && !it.isExperimental })
         assertNull(targets.single().description)
     }
 
@@ -59,6 +59,8 @@ class StepsAppPatchTest {
             StepsAppBuild.packageName, "6.15.0", "440")) }
         assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata(
             StepsAppBuild.packageName, "6.16.0", "441")) }
+        assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata(
+            StepsAppBuild.packageName, "6.20.0", "446")) }
         assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata(
             StepsAppBuild.packageName, "6.19.1", "445")) }
         assertFailsWith<PatchException> { StepsAppBuild.forMetadata(metadata(
@@ -158,9 +160,9 @@ class StepsAppPatchTest {
             }
             val strings = PairipStrings.recover(asset)
             assertEquals(32, strings.size)
-            assertEquals(1454, strings.values.sumOf { it.size })
-            assertEquals("android.intent.action.BOOT_COMPLETED", strings.getValue(
-                "Lcom/google/android/material/progressindicator/AEe/ywdRBbfWD;").getValue("cOFmNRbgEzMaie"))
+            assertEquals(1456, strings.values.sumOf { it.size })
+            assertEquals("android.intent.action.VIEW", strings.getValue(
+                "Landroidx/coordinatorlayout/widget/ek/IUZmAn;").getValue("EEhNIsC"))
             val original = build.inputHashes.keys.filter { it.endsWith(".dex") }
                 .flatMap { dex(archive.read(it)) }.associateBy { it.type }
             val mutable = mutableMapOf<String, MutableClass>()
