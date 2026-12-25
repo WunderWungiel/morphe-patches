@@ -89,6 +89,11 @@ tasks.test {
         systemProperty("niagara.test.archive", niagaraFixture.get())
         inputs.file(niagaraFixture).withPropertyName("authorizedNiagaraArchive")
     }
+    val mobiOfficeFixture = providers.environmentVariable("MOBIOFFICE_TEST_ARCHIVE")
+    if (mobiOfficeFixture.isPresent) {
+        systemProperty("mobioffice.test.archive", mobiOfficeFixture.get())
+        inputs.file(mobiOfficeFixture).withPropertyName("authorizedMobiOfficeArchive")
+    }
     testLogging { events("passed", "skipped", "failed") }
 }
 

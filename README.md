@@ -24,7 +24,7 @@ Personal-use [Morphe](https://morphe.software) patches for apps I use.
 
 Download the `.mpp` bundle from the releases page and import it in Morphe Manager through **Sources → + → Local**, or add this repository as a remote source. For automatic bundle updates and remote source setup, see [release setup](docs/releases.md).
 
-For each app, select a lawfully acquired, complete original of the listed version. All apps support **ARM64**. Niagara Launcher also supports **ARMv7**, **x86** and **x86_64** through its universal APK, and Flame, Fruit Ninja Classic and StepsApp also support **ARMv7**. None of these additional ABIs has been tested on a device. eduVULCAN is **ARM64** only, so do not set Morphe to strip ARM64 libraries from it. Use an APK containing the required code, resources and native libraries, or a complete XAPK/APKM that Morphe can merge. A base APK missing its native split is insufficient. The archive format alone does not establish compatibility: exact content checks still apply, and another distribution of the same version may contain different bytes. Manager can help search for the declared app version; if it cannot find the exact build, select your original from storage.
+For each app, select a lawfully acquired, complete original of the listed version. All apps support **ARM64**. Niagara Launcher and MobiOffice also support **ARMv7**, **x86** and **x86_64**, and Flame, Fruit Ninja Classic and StepsApp also support **ARMv7**. None of these additional ABIs has been tested on a device. eduVULCAN is **ARM64** only, so do not set Morphe to strip ARM64 libraries from it. Use an APK containing the required code, resources and native libraries, or a complete XAPK/APKM that Morphe can merge. A base APK missing its native split is insufficient. The archive format alone does not establish compatibility: exact content checks still apply, and another distribution of the same version may contain different bytes. Manager can help search for the declared app version; if it cannot find the exact build, select your original from storage.
 
 Keep the same app signing key for subsequent updates. Manager manages its own signing key for apps patched on the phone.
 
@@ -73,7 +73,7 @@ With the permission, the patch briefly sets the system-wide animator scale to 0 
 
 ## Development
 
-Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `stepsapp/`, `flame/`, `eduvulcan/`, `fruitninja/` and `niagara/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/stepsappRuntime/java/`, `patches/src/eduvulcanRuntime/java/` and `patches/src/niagaraRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
+Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `stepsapp/`, `flame/`, `eduvulcan/`, `fruitninja/`, `niagara/` and `mobioffice/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/stepsappRuntime/java/`, `patches/src/eduvulcanRuntime/java/` and `patches/src/niagaraRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
 
 - [Release automation and sources](docs/releases.md)
 - [Adding support for another app build](docs/updating-app-support.md)
@@ -82,6 +82,7 @@ Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/
 - [eduVULCAN analysis and validation](docs/eduvulcan-analysis.md)
 - [Fruit Ninja Classic analysis and validation](docs/fruitninja-analysis.md)
 - [Niagara Launcher analysis and validation](docs/niagara-analysis.md)
+- [MobiOffice analysis and validation](docs/mobioffice-analysis.md)
 
 Keep app archives and signed outputs outside the repository. Private signing material belongs in ignored `.local/signing/`; preserve both the keystore and its password.
 

@@ -279,6 +279,38 @@
     },
     {
       "name": "Unlock premium",
+      "description": "Unlocks MobiOffice Premium and removes paywall restrictions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobisystems.office",
+          "name": "MobiOffice",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "17.0.61953",
+              "versionCodes": {
+                "ARM64_V8A": 61953,
+                "ARMEABI_V7A": 61953,
+                "X86_64": 61953,
+                "X86": 61953
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
       "description": "Unlocks Niagara Pro and skips the 7-day trial prompt.",
       "default": true,
       "category": null,
