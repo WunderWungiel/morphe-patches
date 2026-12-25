@@ -1,5 +1,8 @@
 package io.github.wunderwungiel.patches.shared.native
 
+import app.morphe.patcher.PatcherConfig
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.resource.CpuArchitecture
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.*
@@ -32,5 +35,21 @@ class NativeLibrariesTest {
         } finally {
             root.deleteRecursively()
         }
+    }
+
+    @Test
+    fun `stops only when the patched ABI would be stripped`() {
+        NativeLibraries.requireKept(arm64, emptySet(), "App")
+        NativeLibraries.requireKept(arm64, setOf("arm64-v8a", "armeabi-v7a"), "App")
+        val error = assertFailsWith<PatchException> { NativeLibraries.requireKept(arm64, setOf("armeabi-v7a"), "App") }
+        assertContains(error.message!!, "App can only be patched for arm64-v8a")
+    }
+
+    @Test
+    fun `reads the kept ABIs from the pinned Morphe patcher`() {
+        assertEquals(PatcherConfig::class.java, NativeLibraries.configField().type)
+        val config = PatcherConfig(File("app.apk"), keepArchitectures = setOf(CpuArchitecture.ARMEABI_V7A))
+        assertEquals(setOf("armeabi-v7a"), NativeLibraries.keptAbis(config))
+        assertEquals(emptySet(), NativeLibraries.keptAbis(PatcherConfig(File("app.apk"))))
     }
 }

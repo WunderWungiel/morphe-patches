@@ -12,6 +12,7 @@ val unlockPremiumPatch = rawResourcePatch(
     compatibleWith(EduVulcanBuild.compatibility)
     execute {
         EduVulcanBuild.validate(packageMetadata)
+        NativeLibraries.requireKept(EduVulcanBuild.nativePath, NativeLibraries.keptAbis(this), "eduVULCAN")
         EduVulcanBuild.patchNative(get(EduVulcanBuild.nativePath), PremiumEdits::apply)
         NativeLibraries.otherAbiDirectories(EduVulcanBuild.nativePath, listApkEntries("lib/"), get("lib")).forEach { delete(it) }
     }

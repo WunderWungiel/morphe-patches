@@ -15,6 +15,7 @@ val webMessagesPatch = bytecodePatch(
         execute {
             EduVulcanBuild.validate(packageMetadata)
             EduVulcanBuild.dexSha256.keys.forEach { EduVulcanBuild.validateDex(it, get(it)) }
+            NativeLibraries.requireKept(EduVulcanBuild.nativePath, NativeLibraries.keptAbis(this), "eduVULCAN")
             EduVulcanBuild.patchNative(get(EduVulcanBuild.nativePath), MessageEdits::apply)
             NativeLibraries.otherAbiDirectories(EduVulcanBuild.nativePath, listApkEntries("lib/"), get("lib")).forEach { delete(it) }
         }
