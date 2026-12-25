@@ -23,6 +23,7 @@ Paths in the table are relative to the app’s package under `patches/src/main/k
 
 - **Patches that leave native libraries alone** support every ABI in the verified original. If ABIs ship as separate builds, check each build's version code and the hashes of every file the patches read or edit before listing it.
 - **Patches that edit or replace native libraries** support ARM64 first. Add ARMv7 where it is worth the separate analysis, and x86 or x86_64 only on request. Each ABI needs its own verified edits and hashes.
+- Declare the covered ABIs of a native patch with `availability(arm64Only)` or `availability(armOnly)`, so Manager does not offer it for others.
 - Never leave an unpatched library for another ABI in the output of a native patch. Delete the directories from `NativeLibraries.otherAbiDirectories`, so a universal or merged archive still works and the result installs only where the patch applies.
 - State in the README and the app's analysis which ABIs have not been tested on a device.
 

@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.rawResourcePatch
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import io.github.wunderwungiel.patches.shared.native.armOnly
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.function.Supplier
@@ -96,6 +97,7 @@ val unlockPremiumPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(StepsAppBuild.compatibility)
+    availability(armOnly)
     dependsOn(removePairipPatch)
     execute {
         val build = StepsAppBuild.forMetadata(packageMetadata)

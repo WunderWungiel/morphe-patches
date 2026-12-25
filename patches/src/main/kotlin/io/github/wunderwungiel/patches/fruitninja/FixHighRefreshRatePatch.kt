@@ -3,6 +3,7 @@ package io.github.wunderwungiel.patches.fruitninja
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.rawResourcePatch
 import io.github.wunderwungiel.patches.shared.native.NativeLibraries
+import io.github.wunderwungiel.patches.shared.native.armOnly
 
 @Suppress("unused")
 val fixHighRefreshRatePatch = rawResourcePatch(
@@ -11,6 +12,7 @@ val fixHighRefreshRatePatch = rawResourcePatch(
     default = true,
 ) {
     compatibleWith(FruitNinjaBuild.compatibility)
+    availability(armOnly)
     execute {
         val build = FruitNinjaBuild.forMetadata(packageMetadata)
         val library = get(build.libraryPath)

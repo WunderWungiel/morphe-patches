@@ -2,6 +2,7 @@ package io.github.wunderwungiel.patches.eduvulcan
 
 import app.morphe.patcher.patch.rawResourcePatch
 import io.github.wunderwungiel.patches.shared.native.NativeLibraries
+import io.github.wunderwungiel.patches.shared.native.arm64Only
 
 @Suppress("unused")
 val pullToRefreshPatch = rawResourcePatch(
@@ -10,9 +11,9 @@ val pullToRefreshPatch = rawResourcePatch(
     default = true,
 ) {
     compatibleWith(EduVulcanBuild.compatibility)
+    availability(arm64Only)
     execute {
         EduVulcanBuild.validate(packageMetadata)
-        NativeLibraries.requireKept(EduVulcanBuild.nativePath, NativeLibraries.keptAbis(this), "eduVULCAN")
         EduVulcanBuild.patchNative(get(EduVulcanBuild.nativePath), RefreshEdits::apply)
         NativeLibraries.otherAbiDirectories(EduVulcanBuild.nativePath, listApkEntries("lib/"), get("lib")).forEach { delete(it) }
     }
