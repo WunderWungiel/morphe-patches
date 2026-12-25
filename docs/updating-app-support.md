@@ -19,6 +19,13 @@ Paths in the table are relative to the app’s package under `patches/src/main/k
 | Fruit Ninja Classic | `fruitninja/FruitNinjaBuild.kt`, `fruitninja/FixHighRefreshRatePatch.kt`, `FruitNinjaPatchTest.kt` | [Fruit Ninja analysis](fruitninja-analysis.md) |
 | Niagara Launcher | `niagara/NiagaraBuild.kt`, `niagara/TouchLockoutEdits.kt`, `niagara/ReturnSpringEdits.kt`, `niagara/FixTouchDelayPatch.kt`, `niagara/CloseToIconEdits.kt`, `niagara/CloseToIconPatch.kt`, `niagara/PremiumEdits.kt`, `niagara/UnlockPremiumPatch.kt`, `NiagaraPatchTest.kt` | [Niagara analysis](niagara-analysis.md) |
 
+## Which ABIs to support
+
+- **Patches that leave native libraries alone** support every ABI in the verified original. If ABIs ship as separate builds, check each build's version code and the hashes of every file the patches read or edit before listing it.
+- **Patches that edit or replace native libraries** support ARM64 first. Add ARMv7 where it is worth the separate analysis, and x86 or x86_64 only on request. Each ABI needs its own verified edits and hashes.
+- Never leave an unpatched library for another ABI in the output of a native patch. Reject such an archive with a clear error.
+- State in the README and the app's analysis which ABIs have not been tested on a device.
+
 ## Worked example — Flame 1.16.0
 
 Start with the APKPure download. The following commands inspect its base APK and native split without modifying the original.
