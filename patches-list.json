@@ -327,7 +327,8 @@
             {
               "version": "6.21.1",
               "versionCodes": {
-                "ARM64_V8A": 448
+                "ARM64_V8A": 448,
+                "ARMEABI_V7A": 448
               },
               "isExperimental": false,
               "minSdk": 32,

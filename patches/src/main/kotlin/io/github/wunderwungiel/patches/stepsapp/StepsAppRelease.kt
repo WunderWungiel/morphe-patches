@@ -1,6 +1,6 @@
 package io.github.wunderwungiel.patches.stepsapp
 
-/** Hashes and table addresses verified against the authorized 6.21.1 (448) ARM64 original. */
+/** Hashes and table addresses verified against the authorized 6.21.1 (448) ARM64 and ARMv7 originals. */
 internal object StepsAppRelease {
     val build = StepsAppProfile(
         version = "6.21.1",
@@ -16,8 +16,16 @@ internal object StepsAppRelease {
             "classes2.dex" to "b801ffc00859193cc3775a99d4b098a46ddd91a8b5faea3b467590dd1f33e949",
             "classes3.dex" to "c2b5963194db8a4db00287b3cdade4152cae318f512589f834b65fe946b36867",
             "classes4.dex" to "8643628d805a7e48dd4e7aa41bc90dd2a47b68025f5806769201e55b79fb0669",
-            "lib/arm64-v8a/libpairipcore.so" to "7d1c8e0a35dd49acea393e9020547ca6b6f8470cb4fb0f9a52e5a71640ec58c9",
-            "lib/arm64-v8a/librenderscript-toolkit.so" to "8ddb810d148c0ba84e7c0af8382176a3dbb1314ee34c77e8f1951a64ec2d1872",
+        ),
+        nativeHashes = mapOf(
+            StepsAppAbi.ARM64 to mapOf(
+                StepsAppAbi.ARM64.pairipPath to "7d1c8e0a35dd49acea393e9020547ca6b6f8470cb4fb0f9a52e5a71640ec58c9",
+                StepsAppAbi.ARM64.toolkitPath to "8ddb810d148c0ba84e7c0af8382176a3dbb1314ee34c77e8f1951a64ec2d1872",
+            ),
+            StepsAppAbi.ARMV7 to mapOf(
+                StepsAppAbi.ARMV7.pairipPath to "27b0d71eb7f943377f094ca920bdd9450f03e9be3af3db594f6e236bb694b5b8",
+                StepsAppAbi.ARMV7.toolkitPath to "648dea3b312d7bca1ae5bbff25736ebbe7d721950bbcfd20dce5458d9038f079",
+            ),
         ),
         bindings = listOf(
             PairipStrings.Binding("LOqz/ZMefHFtpXMyx;", 10855, 165184, 43),

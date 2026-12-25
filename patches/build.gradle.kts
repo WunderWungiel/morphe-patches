@@ -174,8 +174,8 @@ tasks.processResources {
         rename("classes.dex", "runtime.rve")
     }
     from(provider { zipTree(stepsAppCloudy.singleFile) }) {
-        include("jni/arm64-v8a/librenderscript-toolkit.so")
-        eachFile { path = "stepsapp/librenderscript-toolkit.so" }
+        include("jni/arm64-v8a/librenderscript-toolkit.so", "jni/armeabi-v7a/librenderscript-toolkit.so")
+        eachFile { path = path.replaceFirst("jni/", "stepsapp/") }
         includeEmptyDirs = false
     }
 }

@@ -28,10 +28,10 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 
 class StepsAppPatchTest {
     @Test
-    fun `compatibility declares only analyzed 6_21_1 ARM64`() {
+    fun `compatibility declares only analyzed 6_21_1 ARM64 and ARMv7`() {
         val targets = StepsAppBuild.compatibility.targets
         assertEquals(listOf("6.21.1"), targets.map { it.version })
-        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 448), targets.single().versionCodes)
+        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 448, SupportedAbi.ARMEABI_V7A to 448), targets.single().versionCodes)
         assertTrue(targets.all { it.minSdk == 32 && !it.isExperimental })
         assertNull(targets.single().description)
     }
@@ -102,8 +102,9 @@ class StepsAppPatchTest {
         assertNull(removePairipPatch.name)
         assertTrue(StepsAppBuild.compatibility.targets.all { !it.isExperimental })
         assertTrue(removePairipPatch in unlockPremiumPatch.dependencies)
-        val stock = javaClass.getResourceAsStream("/stepsapp/librenderscript-toolkit.so")!!.use { it.readBytes() }
-        StepsAppBuild.requireHash(stock, StepsAppBuild.stockNativeSha256, "bundled native")
+        // Checks the pinned hash; an ELF header's fifth byte is 2 for 64-bit and 1 for 32-bit.
+        assertEquals(2, StepsAppAbi.ARM64.stockToolkit()[4])
+        assertEquals(1, StepsAppAbi.ARMV7.stockToolkit()[4])
         val runtime = javaClass.getResourceAsStream("/extensions/stepsapp/runtime.rve")!!.use { it.readBytes() }
         val classes = dex(runtime)
         assertEquals(setOf("Lio/github/wunderwungiel/patches/stepsapp/runtime/TransportCompletion;"), classes.map { it.type }.toSet())
@@ -122,13 +123,16 @@ class StepsAppPatchTest {
             assertEquals(emptyList(), StepsAppResources.otherArchitectureDirectories(
                 StepsAppResources.entries(emptyList(), libs, "lib")))
             assertEquals(entries, StepsAppResources.entries(entries, libs, "lib"))
-            assertFailsWith<PatchException> { StepsAppResources.otherArchitectureDirectories(emptyList()) }
+            assertEquals(listOf(StepsAppAbi.ARM64), StepsAppResources.supportedAbis(entries))
+            assertFailsWith<PatchException> { StepsAppResources.supportedAbis(emptyList()) }
             val error = assertFailsWith<PatchException> {
-                StepsAppResources.otherArchitectureDirectories(listOf("lib/x86/libpairipcore.so"))
+                StepsAppResources.supportedAbis(listOf("lib/x86/libpairipcore.so"))
             }
             assertContains(error.message!!, "Found native architectures: x86")
-            assertEquals(listOf("lib/armeabi-v7a/", "lib/x86/"), StepsAppResources.otherArchitectureDirectories(
-                entries + listOf("lib/x86/libpairipcore.so", "lib/x86/libother.so", "lib/armeabi-v7a/libpairipcore.so")))
+            assertEquals(listOf(StepsAppAbi.ARMV7), StepsAppResources.supportedAbis(listOf(StepsAppAbi.ARMV7.pairipPath)))
+            val universal = entries + listOf("lib/x86/libpairipcore.so", "lib/x86/libother.so", StepsAppAbi.ARMV7.pairipPath)
+            assertEquals(StepsAppAbi.entries, StepsAppResources.supportedAbis(universal))
+            assertEquals(listOf("lib/x86/"), StepsAppResources.otherArchitectureDirectories(universal))
 
             val assets = root.resolve("assets")
             assets.resolve("vm-program").apply { parentFile.mkdirs() }.writeBytes(byteArrayOf(0, 73, 65, 80, 2))
@@ -147,7 +151,10 @@ class StepsAppPatchTest {
             val manifest = AndroidManifestBlock.load(ByteArrayInputStream(archive.read("AndroidManifest.xml")))
             val build = StepsAppBuild.forMetadata(metadata(manifest.packageName,
                 manifest.versionName, manifest.versionCode.toString()))
-            build.inputHashes.forEach { (name, hash) ->
+            // An archive may hold either ABI or both.
+            val natives = build.nativeHashes.filterKeys { runCatching { archive.read(it.pairipPath) }.isSuccess }
+            assertTrue(natives.isNotEmpty(), "The archive has no analyzed native libraries")
+            (listOf(build.inputHashes) + natives.values).flatMap { it.entries }.forEach { (name, hash) ->
                 val bytes = archive.read(name)
                 StepsAppBuild.requireHash(bytes, hash, name)
                 val changed = bytes.copyOf().apply { this[lastIndex] = (last().toInt() xor 1).toByte() }
