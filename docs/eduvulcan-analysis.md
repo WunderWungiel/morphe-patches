@@ -4,6 +4,7 @@
 - Package: `pl.edu.vulcan.hebe.ce`, version `26.09.02 (G)` (version code `1042`), ARM64, Android 10 / API 29+, target SDK 36
 - Original archive: APKCube APKS (`eduVULCAN_26.09.02-G_apkcube.apks`) with the base APK, ARM64 split and language/density splits, SHA-256 `625039e6b45336909062143089b77f0dd4bde607459929ea57dcf5e75f3059fa`. The APKPure XAPK for this version contains only `armeabi-v7a` and API 24, so it is not this profile.
 - `classes.dex` `4eb612ae2bd0a7a8a16b150dc4fa695eb230022ef355d20397d47f2a5329e909`; `classes2.dex` `9075412a8d65396d0e28556affcb21a34fa45289c87ebc9490da62d21b5f499a`.
+- APKCube also serves this file name with both the ARM64 and ARMv7 splits (SHA-256 `fd020c63c191f9ed48196ca166f05bd8967731fbae07b21b705f930a819b6912`). Its DEX files and ARM64 `libapp.so` are identical to the ones above. The patches edit the ARM64 library and delete the ARMv7 ones, which they do not cover.
 - `lib/arm64-v8a/libapp.so` uses Dart 3.14.0 AOT with compressed pointers and snapshot `6b959e9909a17b8e29b0663a6d99e646`.
 
 RX `p_filesz`, `p_memsz` and `.text` `sh_size` share the size below in every patch order.

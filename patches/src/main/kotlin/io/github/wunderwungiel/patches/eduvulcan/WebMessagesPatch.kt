@@ -2,6 +2,7 @@ package io.github.wunderwungiel.patches.eduvulcan
 
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import io.github.wunderwungiel.patches.shared.native.NativeLibraries
 
 @Suppress("unused")
 val webMessagesPatch = bytecodePatch(
@@ -15,6 +16,7 @@ val webMessagesPatch = bytecodePatch(
             EduVulcanBuild.validate(packageMetadata)
             EduVulcanBuild.dexSha256.keys.forEach { EduVulcanBuild.validateDex(it, get(it)) }
             EduVulcanBuild.patchNative(get(EduVulcanBuild.nativePath), MessageEdits::apply)
+            NativeLibraries.otherAbiDirectories(EduVulcanBuild.nativePath, listApkEntries("lib/"), get("lib")).forEach { delete(it) }
         }
     })
     extendWith("extensions/eduvulcan/runtime.rve")

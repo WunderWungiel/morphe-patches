@@ -1,6 +1,7 @@
 package io.github.wunderwungiel.patches.eduvulcan
 
 import app.morphe.patcher.patch.rawResourcePatch
+import io.github.wunderwungiel.patches.shared.native.NativeLibraries
 
 @Suppress("unused")
 val unlockPremiumPatch = rawResourcePatch(
@@ -12,5 +13,6 @@ val unlockPremiumPatch = rawResourcePatch(
     execute {
         EduVulcanBuild.validate(packageMetadata)
         EduVulcanBuild.patchNative(get(EduVulcanBuild.nativePath), PremiumEdits::apply)
+        NativeLibraries.otherAbiDirectories(EduVulcanBuild.nativePath, listApkEntries("lib/"), get("lib")).forEach { delete(it) }
     }
 }
