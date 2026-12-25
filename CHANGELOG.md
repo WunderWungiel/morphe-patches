@@ -1,3 +1,14 @@
+## [1.11.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.11.0...v1.11.1) (2026-12-25)
+
+### Bug Fixes
+
+* **niagara:** keep the closing app's icon in place when scrolling ([5f0f57d](https://github.com/WunderWungiel/morphe-patches/commit/5f0f57d9087401c969c1a613398bdca220d13973))
+* **niagara:** let the list scroll right after swiping home ([8cee05f](https://github.com/WunderWungiel/morphe-patches/commit/8cee05f6fd9a3eca608a1a32923a5b2dcd4ea8b0))
+
+### 🚀 Updated App Support
+
+* **eduvulcan:** support 26.09.02 ([e008d77](https://github.com/WunderWungiel/morphe-patches/commit/e008d77fe8c40d4e98d6668ba374d9b99bf90e08))
+
 ## [1.11.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.10.0...v1.11.0) (2026-12-24)
 
 ### Features
