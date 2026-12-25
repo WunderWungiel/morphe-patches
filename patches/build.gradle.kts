@@ -137,7 +137,7 @@ tasks.named<Jar>("niagaraRuntimeJar") {
     // Filtering here rather than in from() lets Gradle notice when the filter changes.
     from(provider { niagaraRuntimeJars.map { jar -> zipTree(jar).matching { include("rikka/**", "moe/shizuku/**") } } })
 }
-val eduVulcanRuntimeDex = registerRuntimePipeline("EduVulcan", 32, androidApi + eduVulcanRuntimeLibraries + cronetApiJar)
+val eduVulcanRuntimeDex = registerRuntimePipeline("EduVulcan", 29, androidApi + eduVulcanRuntimeLibraries + cronetApiJar)
 tasks.named<Jar>("eduVulcanRuntimeJar") {
     from(provider { eduVulcanRuntimeLibraries.map { zipTree(it) } }) {
         include("org/jsoup/**", "com/google/gson/**")
