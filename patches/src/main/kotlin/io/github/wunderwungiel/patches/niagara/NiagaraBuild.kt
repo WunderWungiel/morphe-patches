@@ -17,7 +17,11 @@ internal object NiagaraBuild {
         name = "Niagara Launcher",
         targets = listOf(AppTarget(
             version = version,
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to versionCode),
+            // One universal APK. The patches never touch native libraries, so both ABIs share every edit.
+            versionCodes = mapOf(
+                SupportedAbi.ARM64_V8A to versionCode,
+                SupportedAbi.ARMEABI_V7A to versionCode,
+            ),
             minSdk = 26,
             isExperimental = false,
         )),

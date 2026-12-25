@@ -1,7 +1,7 @@
 # Niagara Launcher analysis
 
 ## Supported build
-- Package: `bitpit.launcher`, version `1.16.42` (version code `1649`), Android 8 / API 26+, target SDK 36. The original is a single universal APK; support is declared for ARM64.
+- Package: `bitpit.launcher`, version `1.16.42` (version code `1649`), Android 8 / API 26+, target SDK 36. The original is a single universal APK with ARM64, ARMv7, x86 and x86_64 libraries. Support is declared for ARM64 and ARMv7: the patches change only DEX code and the manifest, so the edits are the same for both. ARMv7 has not been tested on a device.
 - Original APK SHA-256: `1087c7abead122253c1177f4c0b62cc5d6fbdf32cd1d4b34422e7553aabcf622`
 - `classes.dex` SHA-256: `28e4dae1966329b8f856a3865256e8c185e97c9c1468bb97c529ccc5af4b1071`
 
