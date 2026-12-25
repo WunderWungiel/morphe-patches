@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-25T10:34:53",
-  "description": "## [1.11.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.11.0...v1.11.1) (2026-12-25)\n\n### Bug Fixes\n\n* **niagara:** keep the closing app's icon in place when scrolling ([5f0f57d](https://github.com/WunderWungiel/morphe-patches/commit/5f0f57d9087401c969c1a613398bdca220d13973))\n* **niagara:** let the list scroll right after swiping home ([8cee05f](https://github.com/WunderWungiel/morphe-patches/commit/8cee05f6fd9a3eca608a1a32923a5b2dcd4ea8b0))\n\n### 🚀 Updated App Support\n\n* **eduvulcan:** support 26.09.02 ([e008d77](https://github.com/WunderWungiel/morphe-patches/commit/e008d77fe8c40d4e98d6668ba374d9b99bf90e08))",
-  "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.11.1/morphe-patches-1.11.1.mpp",
+  "created_at": "2026-12-25T11:35:45",
+  "description": "## [1.11.2](https://github.com/WunderWungiel/morphe-patches/compare/v1.11.1...v1.11.2) (2026-12-25)\n\n### 🚀 Updated App Support\n\n* **stepsapp:** support 6.21.1 ([7058274](https://github.com/WunderWungiel/morphe-patches/commit/7058274c67b319377eed280d54448d5eeb64ca25))",
+  "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.11.2/morphe-patches-1.11.2.mpp",
   "signature_download_url": "",
-  "version": "1.11.1"
+  "version": "1.11.2"
 }

@@ -1,3 +1,9 @@
+## [1.11.2](https://github.com/WunderWungiel/morphe-patches/compare/v1.11.1...v1.11.2) (2026-12-25)
+
+### 🚀 Updated App Support
+
+* **stepsapp:** support 6.21.1 ([7058274](https://github.com/WunderWungiel/morphe-patches/commit/7058274c67b319377eed280d54448d5eeb64ca25))
+
 ## [1.11.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.11.0...v1.11.1) (2026-12-25)
 
 ### Bug Fixes
