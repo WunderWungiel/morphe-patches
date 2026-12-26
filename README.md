@@ -9,15 +9,16 @@ Personal-use [Morphe](https://morphe.software) patches for apps I use.
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v1.12.0](https://github.com/WunderWungiel/morphe-patches/releases/tag/v1.12.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**11 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.13.0](https://github.com/WunderWungiel/morphe-patches/releases/tag/v1.13.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**12 patches** across **6 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**eduVULCAN**](PATCHES.md#eduvulcan-pleduvulcanhebece) | 3 | `26.09.02 (G)` | [`pl.edu.vulcan.hebe.ce`](https://play.google.com/store/apps/details?id=pl.edu.vulcan.hebe.ce) |
 | 2 | [**Fruit Ninja Classic**](PATCHES.md#fruit-ninja-classic-comhalfbrickfruitninja) | 1 | `2.4.6` | [`com.halfbrick.fruitninja`](https://play.google.com/store/apps/details?id=com.halfbrick.fruitninja) |
 | 3 | [**Habit Tracker - Flame**](PATCHES.md#habit-tracker---flame-comaurastreaktracker) | 1 | `1.16.3` | [`com.aura.streaktracker`](https://play.google.com/store/apps/details?id=com.aura.streaktracker) |
-| 4 | [**Niagara Launcher**](PATCHES.md#niagara-launcher-bitpitlauncher) | 5 | `1.16.42` | [`bitpit.launcher`](https://play.google.com/store/apps/details?id=bitpit.launcher) |
-| 5 | [**StepsApp**](PATCHES.md#stepsapp-comstepsappgmbhstepsapp) | 1 | `6.21.1` | [`com.stepsappgmbh.stepsapp`](https://play.google.com/store/apps/details?id=com.stepsappgmbh.stepsapp) |
+| 4 | [**MobiOffice**](PATCHES.md#mobioffice-commobisystemsoffice) | 1 | `17.0.61953` | [`com.mobisystems.office`](https://play.google.com/store/apps/details?id=com.mobisystems.office) |
+| 5 | [**Niagara Launcher**](PATCHES.md#niagara-launcher-bitpitlauncher) | 5 | `1.16.42` | [`bitpit.launcher`](https://play.google.com/store/apps/details?id=bitpit.launcher) |
+| 6 | [**StepsApp**](PATCHES.md#stepsapp-comstepsappgmbhstepsapp) | 1 | `6.21.1` | [`com.stepsappgmbh.stepsapp`](https://play.google.com/store/apps/details?id=com.stepsappgmbh.stepsapp) |
 <!-- PATCHES_END -->
 
 ## Install

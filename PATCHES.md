@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.12.0** (`main`) · **11 patches** across **5 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.13.0** (`main`) · **12 patches** across **6 apps** · back to [README](README.md)
 
 ---
 
@@ -33,6 +33,16 @@
 | Patch | Details |
 |---|---|
 | **Unlock premium** | Unlocks premium features and removes paywall restrictions. |
+
+---
+
+## MobiOffice (com.mobisystems.office)
+
+**Supported versions:** `17.0.61953`
+
+| Patch | Details |
+|---|---|
+| **Unlock premium** | Unlocks MobiOffice Premium and removes paywall restrictions. |
 
 ---
 

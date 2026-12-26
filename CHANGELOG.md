@@ -1,3 +1,14 @@
+## [1.13.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.12.0...v1.13.0) (2026-12-26)
+
+### Features
+
+* **mobioffice:** unlock premium ([77719ce](https://github.com/WunderWungiel/morphe-patches/commit/77719ce39836790e955eba432c949d94aa1792e1))
+
+### Bug Fixes
+
+* explain missing native libraries ([ef9c003](https://github.com/WunderWungiel/morphe-patches/commit/ef9c0039d8289c30c54e12f95971682436c3926c))
+* **flame:** keep the license check disabled alongside other patches ([0e1a439](https://github.com/WunderWungiel/morphe-patches/commit/0e1a4396570db9e425ce345b29ffe1fbf4ae27ee))
+
 ## [1.12.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.11.2...v1.12.0) (2026-12-25)
 
 ### Features
