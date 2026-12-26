@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.SupportedAbi
 import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 
@@ -26,8 +27,8 @@ internal object BatteryGuruBuild {
         signatures = setOf("931ae12bb880a13d7d890c7c579f56be9762e0d7c820af18fa9d74ef29e8864b"),
         targets = listOf(AppTarget(
             version = version,
-            // The patch only changes DEX code, so it does not depend on the ABI split.
-            versionCode = versionCode,
+            // Only an XAPK with the ARM64 split was analyzed.
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to versionCode),
             minSdk = 32,
             isExperimental = false,
         )),
