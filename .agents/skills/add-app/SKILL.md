@@ -35,7 +35,7 @@ Before writing code, tell the user what is feasible and what may break. A patche
 
 Take the app closest in kind as the model and copy its structure, not its code into a shared place. App packages do not import each other.
 
-- `patches/src/main/kotlin/io/github/wunderwungiel/patches/<app>/`: `<App>Build.kt` with the `Compatibility` (exact version, version code, `minSdk`, signature, ABIs) and a build check that every patch depends on.
+- `patches/src/main/kotlin/io/github/wunderwungiel/patches/<app>/`: `<App>Build.kt` with the `Compatibility` (exact version, version code, `minSdk`, signature, ABIs) and a build check that every patch depends on. Declare only analyzed ABIs with `versionCodes`. A plain `versionCode` means all ABIs, so use it only if the analyzed archive has all of them.
 - `patches/src/test/kotlin/...` in the matching package.
 - `docs/<app>-analysis.md`, with the sections the others have: supported build with the archive's SHA-256, how each patch works, "Updating" and "Not tested".
 

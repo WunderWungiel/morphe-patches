@@ -12,6 +12,15 @@ Skills in `.agents/skills/` cover the recurring work (`.claude/skills/` links to
 
 Each app has an analysis in `docs/`: how its patches work, what to check in a new version and what was never tested on a device. Keep it to the current state, without test logs or history.
 
+## Consistency
+
+These apply to every change, also to docs, tests, scripts and the build.
+
+- Read the matching skill first, and the closest existing code of the same kind. Copy its structure, names, user-facing wording, tests and analysis sections.
+- A new app or patch is only done with everything the existing ones have: the build check, tests, the analysis and the entries in the app lists.
+- If existing code disagrees with these guidelines or with itself, follow the guidelines and tell the user. Do not add another variant.
+- Before finishing, compare the diff with "Coding style" and with a similar earlier change in `git log`. Report what was left out and why.
+
 ## Repository layout
 
 This repository builds Wunder’s personal-use Morphe patches for StepsApp, Flame, eduVULCAN, Fruit Ninja Classic, Niagara Launcher, MobiOffice and Battery Guru.

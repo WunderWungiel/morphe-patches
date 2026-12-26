@@ -30,7 +30,7 @@ Each patch can be selected alone or with any other, in any order.
 
 ## 4. Test and validate
 
-Add tests with synthetic fixtures for the edit and for the inputs it must reject. Then use [validate-patches](../validate-patches/SKILL.md): apply the new patch by name, alone, and then together with all other patches of the app. If the user has a phone or emulator connected, try it there with [debug-app](../debug-app/SKILL.md).
+Add tests for the patch's name, description, default and compatibility, and with synthetic fixtures for the edit and for the inputs it must reject. Then use [validate-patches](../validate-patches/SKILL.md): apply the new patch by name, alone, and then together with all other patches of the app. If the user has a phone or emulator connected, try it there with [debug-app](../debug-app/SKILL.md).
 
 ## 5. Document and commit
 
