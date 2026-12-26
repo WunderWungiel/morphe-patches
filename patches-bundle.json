@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-26T21:11:54",
-  "description": "## [1.14.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.13.0...v1.14.0) (2026-12-26)\n\n### Features\n\n* let Morphe Manager check the signature of the original apps ([286834c](https://github.com/WunderWungiel/morphe-patches/commit/286834c898eca018e7dcebe58410bb887bfd79e0))\n* show app icon colors and file types in Morphe Manager ([01a1296](https://github.com/WunderWungiel/morphe-patches/commit/01a12963966a8f174be13aa662c665b5405fe185))\n\n### Bug Fixes\n\n* keep errors in the extensions from crashing the apps ([9c01fc9](https://github.com/WunderWungiel/morphe-patches/commit/9c01fc9cd5ea50413635607322c6f4fbcc8eebbc))\n* **mobioffice:** require Android 12L like the APKMirror download ([39c051a](https://github.com/WunderWungiel/morphe-patches/commit/39c051ada602840a62aaa9b8a0530b517192f215))\n* **niagara:** catch errors when the home screen gains focus ([1162c9f](https://github.com/WunderWungiel/morphe-patches/commit/1162c9f727b027ec3be3050519d2cbac74988ce5))\n* **niagara:** name the Open-Meteo patch after what it does ([739ee57](https://github.com/WunderWungiel/morphe-patches/commit/739ee57bc3a813b855bd8ebb157f7d9f6998b0aa))",
-  "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.14.0/morphe-patches-1.14.0.mpp",
+  "created_at": "2026-12-26T21:48:26",
+  "description": "## [1.15.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.14.0...v1.15.0) (2026-12-26)\n\n### Features\n\n* **batteryguru:** unlock premium ([29aeb1f](https://github.com/WunderWungiel/morphe-patches/commit/29aeb1f2b5ab61785dafbaeb7ae8d19e2f08c4c2))",
+  "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.15.0/morphe-patches-1.15.0.mpp",
   "signature_download_url": "",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "public_key": "UgHVBhuDNl4I2e16SW0ymJ3EO4HON5vtMHB3qPpHCQ4="
 }
