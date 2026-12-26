@@ -17,6 +17,7 @@ import com.android.tools.smali.dexlib2.Opcode
 
 internal const val HOME_ACTIVITY_TYPE = "Lbitpit/launcher/ui/HomeActivity;"
 internal const val NO_WEATHER_DATA_TYPE = "Lbitpit/launcher/weather/NoWeatherDataException;"
+internal const val ICON_VIEW_TYPE = "Lbitpit/launcher/ui/CloseAppAnimationView;"
 private const val LIST_TYPE = "Lbitpit/launcher/ui/RubberBandLayout;"
 private const val LOCK_SCREEN_SERVICE_TYPE = "Lbitpit/launcher/lock_screen/LockScreenService;"
 
@@ -136,5 +137,32 @@ internal object LongPressWeatherFingerprint : Fingerprint(
             parameters = listOf("Landroid/content/Intent;", "Landroid/content/Context;", "Landroid/view/View;"),
             location = MatchAfterWithin(8),
         ),
+    ),
+)
+
+/** What the icon search looks for: an app and the message that answers the search. */
+internal object ClosingAppConstructorFingerprint : Fingerprint(
+    name = "<init>",
+    parameters = listOf("L", "Landroid/os/Message;"),
+)
+
+internal object ClosingAppKeyConstructorFingerprint : Fingerprint(
+    name = "<init>",
+    parameters = listOf("Landroid/content/ComponentName;", "Landroid/os/UserHandle;"),
+)
+
+/** Sends the position of the found icon to the system's launcher. */
+internal object SendIconPositionFingerprint : Fingerprint(
+    definingClass = ICON_VIEW_TYPE,
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this", type = "Landroid/graphics/RectF;"),
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            definingClass = "this",
+            type = { ClosingAppConstructorFingerprint.originalClassDef },
+        ),
+        string("gesture_nav_contract_icon_position"),
     ),
 )

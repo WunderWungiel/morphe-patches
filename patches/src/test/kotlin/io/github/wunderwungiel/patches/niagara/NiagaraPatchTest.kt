@@ -2,21 +2,12 @@ package io.github.wunderwungiel.patches.niagara
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.SupportedAbi
-import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
-import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
-import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
-import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
-import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
-import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import java.io.ByteArrayInputStream
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.*
@@ -137,39 +128,6 @@ class NiagaraPatchTest {
     }
 
     @Test
-    fun `icon search must have the expected shape`() {
-        val key = "Lb/Key;"
-        val closing = "Lb/Closing;"
-        fun constructor(type: String, vararg parameters: String) = method(type, "<init>", parameters.toList(), "V")
-        fun type(name: String, methods: List<Method>, fields: List<String> = emptyList()) = ImmutableClassDef(
-            name, 1, "Ljava/lang/Object;", emptyList(), null, emptySet(),
-            fields.mapIndexed { index, field -> ImmutableField(name, "f$index", field, 1, null, emptyList(), emptySet()) },
-            methods,
-        )
-        val fields = listOf(HOME_ACTIVITY_TYPE, "Landroid/widget/ImageView;",
-            "Landroid/graphics/RectF;", "Landroid/graphics/RectF;", closing, "J")
-        val view = CloseToIconEdits.iconViewType
-        val methods = listOf(constructor(view, "Landroid/content/Context;"), method(view, "onGlobalLayout", emptyList(), "V"))
-        val helpers = listOf(
-            type(closing, listOf(constructor(closing, key, "Landroid/os/Message;"))),
-            type(key, listOf(constructor(key, "Landroid/content/ComponentName;", "Landroid/os/UserHandle;"))),
-        )
-        fun check(vararg types: ImmutableClassDef) =
-            CloseToIconEdits.checkIconSearch { name -> types.singleOrNull { it.type == name } }
-
-        check(type(view, methods, fields), *helpers.toTypedArray())
-        assertFailsWith<PatchException> { check(*helpers.toTypedArray()) }
-        assertFailsWith<PatchException> { check(type(view, methods, fields), helpers[0]) }
-        for (index in 0..4) {
-            val fewer = fields.filterIndexed { i, _ -> i != index }
-            assertFailsWith<PatchException> { check(type(view, methods, fewer), *helpers.toTypedArray()) }
-        }
-        for (method in methods) {
-            assertFailsWith<PatchException> { check(type(view, methods - method, fields), *helpers.toTypedArray()) }
-        }
-    }
-
-    @Test
     fun `close to icon patch is restricted to the analyzed build and not selected by default`() {
         assertEquals("Close apps into their icon", closeToIconPatch.name)
         assertFalse(closeToIconPatch.default)
@@ -208,14 +166,4 @@ class NiagaraPatchTest {
         val android = listOf("Landroid/", "Ljava/", "Ljavax/", "Ldalvik/", "Lorg/json/")
         assertEquals(emptySet(), used.filter { type -> type !in own && android.none(type::startsWith) }.toSet())
     }
-
-    private fun method(
-        owner: String, name: String, parameters: List<String>, returns: String, registers: Int = parameters.size + 2,
-    ): Method = ImmutableMethod(
-        owner, name, parameters.map { ImmutableMethodParameter(it, emptySet(), null) }, returns, 1, emptySet(), emptySet(),
-        ImmutableMethodImplementation(registers, listOf(
-            ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
-            ImmutableInstruction10x(Opcode.RETURN_VOID),
-        ), emptyList(), emptyList()),
-    )
 }
