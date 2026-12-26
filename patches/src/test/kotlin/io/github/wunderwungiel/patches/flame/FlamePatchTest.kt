@@ -1,6 +1,5 @@
 package io.github.wunderwungiel.patches.flame
 
-import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatch
 import app.morphe.patcher.patch.PatchException
@@ -17,6 +16,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.util.MethodUtil
 import io.github.wunderwungiel.patches.shared.native.NativePatcher
+import io.github.wunderwungiel.patches.shared.packageMetadata
 import io.github.wunderwungiel.patches.util.AppArchive
 import java.security.MessageDigest
 import kotlin.test.*
@@ -32,13 +32,9 @@ class FlamePatchTest {
         assertFalse(target.isExperimental)
         assertNull(target.description)
 
-        fun metadata(packageName: String, version: String, code: String): PackageMetadata =
-            PackageMetadata::class.java.declaredConstructors.single()
-                .newInstance(packageName, version, code, null) as PackageMetadata
-
-        FlameBuild.validate(metadata("com.aura.streaktracker", "1.16.3", "103"))
+        FlameBuild.validate(packageMetadata("com.aura.streaktracker", "1.16.3", "103"))
         for ((version, code) in listOf("1.16.2" to "100", "1.16.3" to "100", "1.16.2" to "103")) {
-            assertFailsWith<PatchException> { FlameBuild.validate(metadata("com.aura.streaktracker", version, code)) }
+            assertFailsWith<PatchException> { FlameBuild.validate(packageMetadata("com.aura.streaktracker", version, code)) }
         }
     }
 

@@ -48,7 +48,7 @@ internal val removePairipPatch = bytecodePatch {
         }
     })
     extendWithAll { listOf(Supplier { ByteArrayInputStream(recoveredDex) }) }
-    extendWith("extensions/stepsapp/runtime.rve")
+    extendWith("extensions/stepsapp.mpe")
     execute {
         val build = StepsAppBuild.forMetadata(packageMetadata)
         PairipRestoration.apply(asset, ::mutableClassDefBy)

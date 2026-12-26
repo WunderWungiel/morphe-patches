@@ -39,7 +39,7 @@
       "message": "chore: Release v${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
     }],
     ["@semantic-release/github", {
-      "assets": [{"path": "patches/build/libs/morphe-patches-*.mpp"}],
+      "assets": [{"path": "patches/build/libs/morphe-patches-!(*sources*|*javadoc*).mpp"}],
       "successComment": false,
       "failComment": false
     }]

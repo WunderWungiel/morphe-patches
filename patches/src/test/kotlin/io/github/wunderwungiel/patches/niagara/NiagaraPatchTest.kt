@@ -323,7 +323,7 @@ class NiagaraPatchTest {
 
     @Test
     fun `runtime brings every class it needs`() {
-        val dex = javaClass.classLoader.getResourceAsStream("extensions/niagara/runtime.rve")!!.use { it.readBytes() }
+        val dex = javaClass.classLoader.getResourceAsStream("extensions/niagara.mpe")!!.use { it.readBytes() }
         val file = DexBackedDexFile.fromInputStream(Opcodes.getDefault(), ByteArrayInputStream(dex))
         val own = file.classes.map { it.type }.toSet()
         val used = file.classes.flatMap { type ->

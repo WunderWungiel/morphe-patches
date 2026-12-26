@@ -10,7 +10,7 @@ val closeToIconPatch = bytecodePatch(
 ) {
     compatibleWith(NiagaraBuild.compatibility)
     dependsOn(originalDexCheck, shizukuClient)
-    extendWith("extensions/niagara/runtime.rve")
+    extendWith("extensions/niagara.mpe")
 
     execute {
         CloseToIconEdits.checkIconSearch { classDefByOrNull(it) }

@@ -21,7 +21,7 @@ val webMessagesPatch = bytecodePatch(
             NativeLibraries.otherAbiDirectories(EduVulcanBuild.nativePath, listApkEntries("lib/"), get("lib")).forEach { delete(it) }
         }
     })
-    extendWith("extensions/eduvulcan/runtime.rve")
+    extendWith("extensions/eduvulcan.mpe")
 
     execute {
         EduVulcanBuild.validate(packageMetadata)

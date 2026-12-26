@@ -18,7 +18,7 @@ val fixTouchDelayPatch = bytecodePatch(
             }
         }
     })
-    extendWith("extensions/niagara/runtime.rve")
+    extendWith("extensions/niagara.mpe")
 
     execute {
         NiagaraBuild.validate(packageMetadata)

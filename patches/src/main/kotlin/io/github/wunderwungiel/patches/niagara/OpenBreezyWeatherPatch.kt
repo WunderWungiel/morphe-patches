@@ -14,7 +14,7 @@ val openBreezyWeatherPatch = bytecodePatch(
 ) {
     compatibleWith(NiagaraBuild.compatibility)
     dependsOn(originalDexCheck)
-    extendWith("extensions/niagara/runtime.rve")
+    extendWith("extensions/niagara.mpe")
 
     execute { WeatherEdits.preferBreezy { mutableClassDefBy(it) } }
 }
