@@ -27,7 +27,8 @@
       "releaseJson": {
         "path": "patches-bundle.json",
         "downloadUrlTemplate": "https://github.com/${owner}/${repo}/releases/download/v${version}/morphe-patches-${version}.mpp",
-        "signatureUrlTemplate": ""
+        "signatureUrlTemplate": "",
+        "publicKeyPath": "morphe-signing.pub"
       }
     }],
     "gradle-semantic-release-plugin",

@@ -21,6 +21,17 @@ The default bundle and generated catalog include StepsApp, Flame, eduVULCAN, Fru
 
 The pipeline and catalog generator are adapted from the [official Morphe patches template](https://github.com/MorpheApp/morphe-patches-template).
 
+## Signing releases
+
+A signed release lets Manager refuse a bundle that was changed or swapped after publishing. Releases stay unsigned until this is set up once:
+
+1. Run `./gradlew generateSigningKey`. It creates `morphe-signing.pub` and `morphe-signing.key` in the repository folder.
+2. Add the content of `morphe-signing.key` as the `MORPHE_SIGNING_KEY` secret under **Settings → Secrets and variables → Actions**.
+3. Commit `morphe-signing.pub`.
+4. Move `morphe-signing.key` to `.local/signing/` and keep a backup elsewhere. Git ignores it in both places.
+
+If the key is lost or leaks, create a new one the same way. Manager then asks to confirm the new key before the next update. This key is separate from the one that signs patched apps.
+
 ## Source in Morphe Manager
 
 Use a current Manager with Morphe Patcher **2.9.0 or newer**, such as Manager 2.12.0.
