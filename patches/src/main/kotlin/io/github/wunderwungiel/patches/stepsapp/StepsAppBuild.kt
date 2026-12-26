@@ -1,6 +1,7 @@
 package io.github.wunderwungiel.patches.stepsapp
 
 import app.morphe.patcher.PackageMetadata
+import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
@@ -31,6 +32,8 @@ internal object StepsAppBuild {
     val compatibility: Compatibility get() = Compatibility(
         packageName = packageName,
         name = "StepsApp",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x00CFFF,
         targets = builds.map { build -> AppTarget(
             version = build.version,
             versionCodes = StepsAppAbi.entries.associate { it.abi to build.versionCode.toInt() },

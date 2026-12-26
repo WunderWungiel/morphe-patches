@@ -1,6 +1,7 @@
 package io.github.wunderwungiel.patches.niagara
 
 import app.morphe.patcher.PackageMetadata
+import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
@@ -15,6 +16,8 @@ internal object NiagaraBuild {
     val compatibility = Compatibility(
         packageName = packageName,
         name = "Niagara Launcher",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x02193A,
         targets = listOf(AppTarget(
             version = version,
             // One universal APK. The patches never touch native libraries, so every ABI shares the same edits.

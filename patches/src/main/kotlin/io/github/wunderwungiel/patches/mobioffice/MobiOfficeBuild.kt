@@ -1,6 +1,7 @@
 package io.github.wunderwungiel.patches.mobioffice
 
 import app.morphe.patcher.PackageMetadata
+import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
@@ -28,6 +29,8 @@ internal object MobiOfficeBuild {
     val compatibility = Compatibility(
         packageName = packageName,
         name = "MobiOffice",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x28C6FF,
         targets = listOf(AppTarget(
             version = version,
             // The DEX files are identical in the ARM64 and universal downloads, and the patch edits only DEX code.

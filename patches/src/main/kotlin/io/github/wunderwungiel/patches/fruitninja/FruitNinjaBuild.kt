@@ -1,6 +1,7 @@
 package io.github.wunderwungiel.patches.fruitninja
 
 import app.morphe.patcher.PackageMetadata
+import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
@@ -42,6 +43,8 @@ internal enum class FruitNinjaBuild(
         val compatibility = Compatibility(
             packageName = packageName,
             name = "Fruit Ninja Classic",
+            apkFileType = ApkFileType.APK,
+            appIconColor = 0x563019,
             targets = listOf(AppTarget(
                 version = version,
                 versionCodes = entries.associate { it.abi to it.versionCode },

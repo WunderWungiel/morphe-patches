@@ -1,6 +1,7 @@
 package io.github.wunderwungiel.patches.flame
 
 import app.morphe.patcher.PackageMetadata
+import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
@@ -23,6 +24,8 @@ internal object FlameBuild {
     val compatibility = Compatibility(
         packageName = packageName,
         name = "Habit Tracker - Flame",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0xFF5504,
         targets = listOf(AppTarget(
             version = version,
             // The base APK's edited files are byte-identical in the ARM64 and ARMv7 downloads.

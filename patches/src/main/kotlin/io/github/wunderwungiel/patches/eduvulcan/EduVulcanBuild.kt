@@ -1,6 +1,7 @@
 package io.github.wunderwungiel.patches.eduvulcan
 
 import app.morphe.patcher.PackageMetadata
+import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
@@ -40,6 +41,8 @@ internal object EduVulcanBuild {
     val compatibility = Compatibility(
         packageName = packageName,
         name = "eduVULCAN",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x006BD6,
         targets = listOf(AppTarget(
             version = version,
             versionCodes = mapOf(SupportedAbi.ARM64_V8A to versionCode),
