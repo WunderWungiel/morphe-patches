@@ -1,8 +1,13 @@
 # Repository Guidelines
 
-## App version bumps
+## Skills and analyses
 
-For requests like “bump Flame to 1.16.0” or “add support for StepsApp X.Y.Z”, start with [Updating app support](docs/updating-app-support.md). Follow its archive check, app-specific instructions and validation steps. Inspect the supplied archive first, especially its manifest and actual native ABI. Use the existing profile and test as the starting point. If an input is missing or incompatible, report exactly which build or split is needed. Keep the exact version checks, and the exact hashes of native libraries and Hermes bundles. Advertise only analyzed builds.
+Two skills in `.agents/skills/` cover the recurring work. Read the `SKILL.md` if your agent does not load skills by itself; `.claude/skills/` links to the same files.
+
+- [bump-app](.agents/skills/bump-app/SKILL.md) for requests like “bump Flame to 1.16.0” or “add support for StepsApp X.Y.Z”.
+- [validate-patches](.agents/skills/validate-patches/SKILL.md) after changing patches, extensions or the build. A green build does not show that the patches still work on the real apps.
+
+Each app has an analysis in `docs/`: how its patches work, what to check in a new version, and what was never tested on a device. Keep it to the current state, without test logs or history.
 
 ## Repository layout
 
@@ -20,9 +25,10 @@ Use JDK 27, Bash, curl, and sha256sum with the checked-in Gradle wrapper. Buildi
 - `./gradlew test` — run the automated test suite.
 - `./gradlew generatePatchesList` — build the bundle and generate `patches-list.json`.
 - `./scripts/setup-tools.sh` — fetch and verify the pinned Morphe Desktop, used to patch real apps. The build does not need it.
+- `./scripts/patch-app.sh` — patch an app with `--validate` and fail if the log reports a problem.
 - `./scripts/compare-bundles.sh` — patch an app with two bundles and list the APK entries that differ.
 
-Use Kotlin Test with JUnit 5. Name test classes `*Test` and use descriptive backtick function names. Use synthetic fixtures for valid edits, rejected inputs, exact hashes, non-overlap and preservation of unrelated bytes. External archive tests skip when their environment variables are unset. See the [app test commands](docs/updating-app-support.md#validate-the-bump) when changing compatibility.
+Use Kotlin Test with JUnit 5. Name test classes `*Test` and use descriptive backtick function names. Use synthetic fixtures for valid edits, rejected inputs, exact hashes, non-overlap and preservation of unrelated bytes. External archive tests skip when their environment variables are unset. The validate-patches skill lists them.
 
 ## Coding style
 
@@ -30,6 +36,7 @@ Follow the [patch guidelines of Morphe](https://github.com/MorpheApp/morphe-patc
 
 - Declare patches with `patch()`, not the deprecated `bytecodePatch`, `resourcePatch` and `rawResourcePatch`.
 - Find DEX code with a `Fingerprint` that matches exactly one method, and prefer strings and Android API calls to obfuscated names. Write inserted code as inline smali. Only StepsApp's restoration and Premium edits do not follow this: they depend on obfuscated names and the exact build. If a branch leads to the instruction you insert at, use `addInstructionsAtControlFlowLabel`, or the branch skips the new code.
+- Accept and advertise only builds that were analyzed, with an exact version check.
 - Morphe's fingerprints only search DEX code. For native libraries and Hermes bundles, keep the exact hashes and original bytes: a wrong edit there corrupts the app without an error.
 - Extensions reach obfuscated app classes through an interface added with `addPatchInterface()`, not reflection. Methods called from patched code catch and log their errors, so a failing patch does not crash the app. Mark methods that can return null with `@Nullable`.
 

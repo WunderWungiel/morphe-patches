@@ -76,14 +76,9 @@ With the permission, the patch briefly sets the system-wide animator scale to 0 
 
 Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `stepsapp/`, `flame/`, `eduvulcan/`, `fruitninja/`, `niagara/` and `mobioffice/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Extensions, the Java code added to the apps, live in `extensions/<app>/src/main/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
 
-- [Release automation and sources](docs/releases.md)
-- [Adding support for another app build](docs/updating-app-support.md)
-- [StepsApp analysis and validation](docs/stepsapp-analysis.md)
-- [Flame analysis and validation](docs/flame-analysis.md)
-- [eduVULCAN analysis and validation](docs/eduvulcan-analysis.md)
-- [Fruit Ninja Classic analysis and validation](docs/fruitninja-analysis.md)
-- [Niagara Launcher analysis and validation](docs/niagara-analysis.md)
-- [MobiOffice analysis and validation](docs/mobioffice-analysis.md)
+- [Release automation, signing and sources](docs/releases.md)
+- [Moving patches to a new app version](.agents/skills/bump-app/SKILL.md) and [validating them](.agents/skills/validate-patches/SKILL.md), written as skills for coding agents
+- How the patches work: [eduVULCAN](docs/eduvulcan-analysis.md), [Flame](docs/flame-analysis.md), [Fruit Ninja Classic](docs/fruitninja-analysis.md), [MobiOffice](docs/mobioffice-analysis.md), [Niagara Launcher](docs/niagara-analysis.md) and [StepsApp](docs/stepsapp-analysis.md)
 
 Keep app archives and signed outputs outside the repository. Private signing material belongs in ignored `.local/signing/`; preserve both the keystore and its password.
 
