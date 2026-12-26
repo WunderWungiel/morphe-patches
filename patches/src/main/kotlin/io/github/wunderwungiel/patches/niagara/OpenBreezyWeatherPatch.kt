@@ -9,7 +9,7 @@ import app.morphe.patcher.patch.patch
 @Suppress("unused")
 val openBreezyWeatherPatch = patch(
     name = "Open Breezy Weather",
-    description = "Long-pressing the hourly weather forecast opens Breezy Weather, if installed, instead of OpenWeather.",
+    description = "Opens Breezy Weather, if installed, instead of OpenWeather when the hourly weather forecast is long-pressed.",
     default = true,
 ) {
     compatibleWith(NiagaraBuild.compatibility)

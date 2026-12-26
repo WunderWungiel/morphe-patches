@@ -11,7 +11,7 @@ import io.github.wunderwungiel.patches.shared.native.arm64Only
 @Suppress("unused")
 val pullToRefreshPatch = patch(
     name = "Add pull-to-refresh",
-    description = "Pull down to refresh Messages, Attendance (week), school announcements, Grades, Homework, Exams, praises/remarks, Calendar and lesson plan.",
+    description = "Adds pulling down to refresh Messages, Attendance (week), school announcements, Grades, Homework, Exams, praises/remarks, Calendar and lesson plan.",
     default = true,
 ) {
     compatibleWith(EduVulcanBuild.compatibility)
