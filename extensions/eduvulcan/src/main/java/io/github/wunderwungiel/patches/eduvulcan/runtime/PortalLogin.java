@@ -1,5 +1,6 @@
 package io.github.wunderwungiel.patches.eduvulcan.runtime;
 
+import androidx.annotation.Nullable;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -49,6 +50,7 @@ public final class PortalLogin {
     }
 
     /** @return null unless this is a complete login form; its challenge is null when the page carries none */
+    @Nullable
     public static Form parseForm(String html) {
         Document doc = Jsoup.parse(html);
         Element token = doc.selectFirst("input[name=__RequestVerificationToken]");

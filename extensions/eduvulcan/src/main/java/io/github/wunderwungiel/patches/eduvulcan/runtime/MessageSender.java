@@ -1,5 +1,6 @@
 package io.github.wunderwungiel.patches.eduvulcan.runtime;
 
+import androidx.annotation.Nullable;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -167,6 +168,7 @@ public final class MessageSender {
     }
 
     /** @return the newest matching row with this subject that appeared after the attempt, or null */
+    @Nullable
     private JsonObject newer(WebFolder folder, SendReconciliation.Attempt attempt, String subject, Match match) throws Exception {
         long cursor = 0;
         for (int page = 0; page < WebFolder.MAX_PAGES; page++) {

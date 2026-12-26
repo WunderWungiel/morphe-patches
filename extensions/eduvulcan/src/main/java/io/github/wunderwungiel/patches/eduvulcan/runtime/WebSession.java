@@ -1,5 +1,6 @@
 package io.github.wunderwungiel.patches.eduvulcan.runtime;
 
+import androidx.annotation.Nullable;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -143,6 +144,7 @@ public final class WebSession {
      * exception tells both cases apart.
      * @return the parsed answer, or null when it had no JSON body
      */
+    @Nullable
     public JsonElement write(String method, String path, JsonElement body) throws Exception {
         boolean uncertain = false;
         try {

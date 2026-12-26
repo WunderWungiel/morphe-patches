@@ -1,5 +1,6 @@
 package io.github.wunderwungiel.patches.eduvulcan.runtime;
 
+import androidx.annotation.Nullable;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -21,6 +22,7 @@ public final class MailboxBinding {
     }
 
     /** @return null unless the stored row is an active eduVULCAN account with a mailbox */
+    @Nullable
     public static MailboxBinding parse(String account, String payload, int version, String tenant, String domain, String url) {
         try {
             URI mobile = URI.create(url);
@@ -42,6 +44,7 @@ public final class MailboxBinding {
     }
 
     /** @return the only account with this mailbox, or null when there is none, more than one, or another pupil is meant */
+    @Nullable
     public static MailboxBinding find(List<MailboxBinding> accounts, String box, String pupil) {
         MailboxBinding found = null;
         for (MailboxBinding account : accounts) {

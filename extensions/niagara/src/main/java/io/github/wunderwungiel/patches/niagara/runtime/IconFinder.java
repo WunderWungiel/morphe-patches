@@ -14,6 +14,8 @@ import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.widget.ImageView;
 
+import androidx.annotation.Nullable;
+
 import java.lang.reflect.Constructor;
 
 /**
@@ -62,6 +64,7 @@ final class IconFinder {
     }
 
     /** Returns the position on the screen, or null if the icon is not visible. */
+    @Nullable
     Rect find(ComponentName app) throws ReflectiveOperationException {
         ImageView found = null;
         search.patch_setClosingApp(app, Process.myUserHandle(), reply);

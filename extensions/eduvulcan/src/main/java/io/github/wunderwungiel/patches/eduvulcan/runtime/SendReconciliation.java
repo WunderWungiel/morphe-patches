@@ -1,5 +1,6 @@
 package io.github.wunderwungiel.patches.eduvulcan.runtime;
 
+import androidx.annotation.Nullable;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.nio.charset.StandardCharsets;
@@ -17,6 +18,7 @@ public final class SendReconciliation {
     private static final long LATE_MS = TimeUnit.MINUTES.toMillis(10);
 
     public interface Store {
+        @Nullable
         String load(String key);
         void save(String key, String value);
         void remove(String key);
@@ -61,6 +63,7 @@ public final class SendReconciliation {
         return key.toString();
     }
 
+    @Nullable
     Attempt previous(String key, String globalKey) {
         String exact = store.load("id." + globalKey);
         if (exact != null) {

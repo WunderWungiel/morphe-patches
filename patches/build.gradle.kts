@@ -34,6 +34,8 @@ val niagaraRuntimeLibraries = configurations.create("niagaraRuntimeLibraries")
 val niagaraRuntimeJars = files(provider {
     niagaraRuntimeLibraries.map { aar -> zipTree(aar).matching { include("classes.jar") }.singleFile }
 })
+// Compile-only: D8 leaves these annotations out of the extensions.
+val androidxAnnotation = configurations.create("androidxAnnotation")
 val cronetApi = configurations.create("cronetApi")
 // Compile-only: the app ships these classes itself.
 val cronetApiJar = files(provider { zipTree(cronetApi.singleFile).matching { include("classes.jar") }.singleFile })
@@ -46,6 +48,8 @@ dependencies {
     eduVulcanRuntimeLibraries(libs.gson) { isTransitive = false }
     cronetApi("org.chromium.net:cronet-api:141.7340.3@aar") { isTransitive = false }
     testImplementation(cronetApiJar)
+    androidxAnnotation(libs.androidx.annotation) { isTransitive = false }
+    testImplementation(files(androidxAnnotation))
     for (module in listOf("api", "provider", "aidl", "shared")) {
         niagaraRuntimeLibraries("dev.rikka.shizuku:$module:13.1.5@aar") { isTransitive = false }
     }
@@ -131,12 +135,12 @@ fun registerExtension(
 }
 
 val stepsAppRuntimeDex = registerExtension("StepsApp", 32, files())
-val niagaraRuntimeDex = registerExtension("Niagara", 26, androidApi + niagaraRuntimeJars)
+val niagaraRuntimeDex = registerExtension("Niagara", 26, androidApi + androidxAnnotation + niagaraRuntimeJars)
 tasks.named<Zip>("niagaraRuntimeJar") {
     // Filtering here rather than in from() lets Gradle notice when the filter changes.
     from(provider { niagaraRuntimeJars.map { jar -> zipTree(jar).matching { include("rikka/**", "moe/shizuku/**") } } })
 }
-val eduVulcanRuntimeDex = registerExtension("EduVulcan", 29, androidApi + eduVulcanRuntimeLibraries + cronetApiJar)
+val eduVulcanRuntimeDex = registerExtension("EduVulcan", 29, androidApi + androidxAnnotation + eduVulcanRuntimeLibraries + cronetApiJar)
 tasks.named<Zip>("eduVulcanRuntimeJar") {
     from(provider { eduVulcanRuntimeLibraries.map { zipTree(it) } }) {
         include("org/jsoup/**", "com/google/gson/**")

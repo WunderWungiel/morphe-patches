@@ -1,5 +1,7 @@
 package io.github.wunderwungiel.patches.niagara.runtime;
 
+import androidx.annotation.Nullable;
+
 import java.util.Locale;
 
 /**
@@ -85,6 +87,7 @@ final class ConditionTexts {
     }
 
     /** Returns null for an unknown code. */
+    @Nullable
     String get(int code) {
         for (int i = 0; i < CODES.length; i++) {
             if (CODES[i] == code) return texts[i + 1].isEmpty() ? english[i + 1] : texts[i + 1];
@@ -92,6 +95,7 @@ final class ConditionTexts {
         return null;
     }
 
+    @Nullable
     private String[] find(String language) {
         if (language == null) return null;
         String tag = normalize(language);

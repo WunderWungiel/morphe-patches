@@ -1,5 +1,6 @@
 package io.github.wunderwungiel.patches.eduvulcan.runtime;
 
+import androidx.annotation.Nullable;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -182,6 +183,7 @@ public final class FolderSync {
     }
 
     /** @return the result, or null when the time is over */
+    @Nullable
     private static <T> T await(Future<T> future, LongSupplier clock, long deadline) throws Exception {
         try {
             return future.get(Math.max(0, deadline - clock.getAsLong()), TimeUnit.NANOSECONDS);

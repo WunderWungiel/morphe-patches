@@ -1,5 +1,6 @@
 package io.github.wunderwungiel.patches.eduvulcan.runtime;
 
+import androidx.annotation.Nullable;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import java.io.ByteArrayOutputStream;
@@ -162,6 +163,7 @@ final class MessagesRequest extends UrlRequest {
 
     private synchronized void finish() { state = State.DONE; }
 
+    @Nullable
     private byte[] readUpload() throws Exception {
         if (upload == null) return null;
         ByteArrayOutputStream output = new ByteArrayOutputStream();

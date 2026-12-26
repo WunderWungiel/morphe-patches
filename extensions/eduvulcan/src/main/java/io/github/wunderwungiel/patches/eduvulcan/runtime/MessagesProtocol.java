@@ -1,5 +1,6 @@
 package io.github.wunderwungiel.patches.eduvulcan.runtime;
 
+import androidx.annotation.Nullable;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
@@ -50,6 +51,7 @@ public final class MessagesProtocol {
         return path.contains(PREFIX) || MOBILE_MESSAGES.matcher(path).find();
     }
 
+    @Nullable
     public static Operation operation(String method, String url) {
         String path = path(url);
         int start = path.indexOf(PREFIX);

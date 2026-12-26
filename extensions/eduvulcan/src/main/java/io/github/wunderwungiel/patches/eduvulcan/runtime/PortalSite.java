@@ -1,5 +1,6 @@
 package io.github.wunderwungiel.patches.eduvulcan.runtime;
 
+import androidx.annotation.Nullable;
 import java.io.UnsupportedEncodingException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -52,6 +53,7 @@ public final class PortalSite {
     }
 
     /** @return the anti-forgery token and the application GUID that the portal wants with every write, or null */
+    @Nullable
     public String[] verification(URI uri, String html) {
         if (!allowed(uri) || !MESSAGES.equalsIgnoreCase(uri.getHost()) || !appUri().getPath().equals(uri.getPath()) || loginPage(html)) {
             return null;
@@ -66,11 +68,13 @@ public final class PortalSite {
         return null;
     }
 
+    @Nullable
     private static String value(String block, String name) {
         Matcher value = Pattern.compile("(?:^|[\\s,{])" + name + "\\s*:\\s*'([^']*)'").matcher(block);
         return value.find() && !value.group(1).trim().isEmpty() ? value.group(1) : null;
     }
 
+    @Nullable
     public SsoForm ssoForm(URI origin, String html) {
         if (!allowed(origin) || loginPage(html)) return null;
         Elements forms = Jsoup.parse(html).select("form[name=hiddenform]");

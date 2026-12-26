@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
+import androidx.annotation.Nullable;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonParser;
 import java.nio.charset.StandardCharsets;
@@ -54,6 +55,7 @@ final class CredentialStore {
     }
 
     /** @return user and password, or null when none may be used */
+    @Nullable
     static synchronized String[] load(Context context, String account) throws Exception {
         if (!usable(context, account)) return null;
         SecretKey key = key();

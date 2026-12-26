@@ -7,6 +7,8 @@ import android.os.Message;
 import android.os.UserHandle;
 import android.widget.ImageView;
 
+import androidx.annotation.Nullable;
+
 /** Added by the patch to Niagara's {@code CloseAppAnimationView}. Its {@code onGlobalLayout} runs the search. */
 public interface IconSearch {
     void patch_setHome(Activity home);
@@ -17,6 +19,7 @@ public interface IconSearch {
     void patch_clearClosingApp();
 
     /** The icon that was found, or null. */
+    @Nullable
     ImageView patch_getIcon();
 
     void patch_setIcon(ImageView icon);

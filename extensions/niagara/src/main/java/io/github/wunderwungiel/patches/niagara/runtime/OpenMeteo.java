@@ -3,6 +3,8 @@ package io.github.wunderwungiel.patches.niagara.runtime;
 import android.os.Looper;
 import android.util.Log;
 
+import androidx.annotation.Nullable;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -23,6 +25,7 @@ public final class OpenMeteo {
     }
 
     /** Returns the forecast in the format of Niagara's server, or null to let Niagara send its own request. */
+    @Nullable
     public static String forecast(float latitude, float longitude, String language) {
         if (Looper.myLooper() == Looper.getMainLooper()) return null;
         try {
@@ -53,6 +56,7 @@ public final class OpenMeteo {
     }
 
     /** Returns null on a server error, which is worth a second try. */
+    @Nullable
     private static String read(String url) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         try {
