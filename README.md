@@ -31,7 +31,7 @@ Keep the same app signing key for subsequent updates. Manager manages its own si
 
 ## Build
 
-Requirements: JDK **27**, Bash, curl and sha256sum. The first build downloads dependencies and a SHA-256 pinned Morphe Desktop release. No Android SDK or original app archive is required.
+Requirements: JDK **27**. The first build downloads dependencies. No Android SDK or original app archive is required.
 
 ```sh
 ./gradlew build

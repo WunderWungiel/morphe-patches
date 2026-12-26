@@ -16,18 +16,20 @@ All work is on the branch `refactor/morphe-conventions`, based on `main` at v1.1
 | 2. `patch()` instead of `bytecodePatch`, `resourcePatch` and `rawResourcePatch` | Done |
 | 3. `apkFileType` and `appIconColor` for all six apps | Done |
 | 4. Fingerprints and inline smali for MobiOffice and Niagara | Done |
-| 5. `AGENTS.md`, README, bump guide, analyses and release docs | Done |
+| 5. Fingerprints for the DEX edits of eduVULCAN and Flame, and current names in StepsApp's `SdkCallbacks` | Done |
+| 6. Logging in the extensions, MobiOffice API 32, and `patches-bundle.json` pushed after the release | Done |
+| 7. `AGENTS.md`, README, bump guide, analyses and release docs | Done |
 
 Checked:
 
-- `./gradlew build` passes: 247 tests, none skipped, with the archives of the four apps that have archive tests.
+- `./gradlew build` passes: 241 tests, none skipped, with the archives of the four apps that have archive tests.
 - Step 1–3 against the v1.13.0 bundle: Flame 1.16.3, StepsApp 6.21.1, eduVULCAN 26.09.02 (G), Fruit Ninja Classic 2.4.6 (both ABIs) and Niagara 1.16.42 have identical APK entries. MobiOffice 17.0.61953 (universal APKM) differs only in `resources.arsc`: v1.13.0 decoded and rebuilt it, while the new bundle leaves it as in the unpatched merged APK.
 - Step 4: Desktop applied the new Niagara and MobiOffice patches with `--validate`, and all classes were compared. The [Niagara](niagara-analysis.md#validation) and [MobiOffice](mobioffice-analysis.md#validation) analyses have the results.
+- Steps 5–6: Desktop applied all patches of Flame, eduVULCAN, StepsApp, Niagara and MobiOffice with `--validate`. Flame, StepsApp and MobiOffice have identical APK entries to the bundle before these steps. eduVULCAN and Niagara differ only in the extension classes that now log errors.
 
 Not checked:
 
 - The new bundle has not been tried in Morphe Manager or on a device. It declares Patcher 2.9.0; Manager 2.12.0 ships 2.9.1. MobiOffice matters most, as its premium flag is now set in a different place.
-- `--validate` reports that the universal MobiOffice APKM needs API 32, while the patch declares API 29, the minimum of the ARM64 APKS. Manager would offer the patch on Android 10 to 12 although the APKM does not install there. Decide which one to declare.
 
 ## Decisions
 
@@ -36,7 +38,7 @@ Not checked:
 - **MobiOffice and Niagara lose their whole-DEX hashes** (`originalDexCheck`) once fingerprints cover their edits. The owner agreed to this. The version check and fingerprints that match exactly one method take over.
 - **Only redundant tests go.** Those that check hand-built DEX edits can be removed with the code they test. Keep the eduVULCAN messaging and native edit tests.
 - **Extensions are still compiled by `patches/build.gradle.kts`,** because Morphe's extension projects need an Android SDK, and the build should not.
-- **StepsApp and eduVULCAN DEX edits** move to fingerprints only where that makes them simpler.
+- **StepsApp's restoration and Premium edits stay as they are.** They depend on obfuscated names, so fingerprints would not make them simpler.
 - **eduVULCAN declares `APKS`,** because the APKPure XAPK of that version is a different build.
 
 ## Commands
@@ -55,4 +57,4 @@ gh release download v1.13.0 -p '*.mpp' -D /tmp/old
 
 ## Releasing
 
-Merging does not publish anything. The next manual run of the release workflow creates a minor release, because step 3 is a `feat:` commit. The workflow has not run with the new build yet, so check that the release has only the `.mpp` bundle attached and not the `-sources` or `-javadoc` files, which `.releaserc` now excludes.
+Merging does not publish anything. The next manual run of the release workflow creates a minor release, because step 3 is a `feat:` commit. The workflow has not run with the new build yet, so check that `patches-bundle.json` is pushed in a second commit, and that the release has only the `.mpp` bundle attached and not the `-sources` or `-javadoc` files, which `.releaserc` now excludes.
