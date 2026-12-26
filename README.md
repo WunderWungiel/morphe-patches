@@ -25,9 +25,17 @@ Personal-use [Morphe](https://morphe.software) patches for apps I use.
 
 Download the `.mpp` bundle from the releases page and import it in Morphe Manager through **Sources → + → Local**, or add this repository as a remote source. For automatic bundle updates and remote source setup, see [release setup](docs/releases.md).
 
-For each app, select a lawfully acquired, complete original of the listed version. All apps support **ARM64**. Niagara Launcher and MobiOffice also support **ARMv7**, **x86** and **x86_64**, and Flame, Fruit Ninja Classic and StepsApp also support **ARMv7**. None of these additional ABIs has been tested on a device. Battery Guru has only been analyzed with its **ARM64** split. eduVULCAN is **ARM64** only, so do not set Morphe to strip ARM64 libraries from it. Use an APK containing the required code, resources and native libraries, or a complete XAPK/APKM that Morphe can merge. A base APK missing its native split is insufficient. Manager's **Optimize for device architecture** setting merges only the split for the device's preferred ABI, so an archive without that split is left with no native libraries. The archive format alone does not establish compatibility: exact content checks still apply, and another distribution of the same version may contain different bytes. Manager can help search for the declared app version; if it cannot find the exact build, select your original from storage.
+For each app, select a lawfully acquired original of the listed version: an APK with all code, resources and native libraries, or a complete XAPK/APKM that Morphe can merge. Another distribution of the same version may contain different bytes, which the patches reject. If Manager cannot find the exact build, pick your original from storage.
 
-Keep the same app signing key for subsequent updates. Manager manages its own signing key for apps patched on the phone.
+| App | ABIs |
+| --- | --- |
+| Niagara Launcher, MobiOffice | ARM64, ARMv7, x86, x86_64 |
+| Flame, Fruit Ninja Classic, StepsApp | ARM64, ARMv7 |
+| eduVULCAN, Battery Guru | ARM64 |
+
+Only ARM64 has been tested on a device. With **Optimize for device architecture**, Manager merges only the split of the device's preferred ABI, so the archive must include it. Do not strip ARM64 libraries from eduVULCAN.
+
+Keep the same app signing key for later updates. Manager keeps its own key for apps patched on the phone.
 
 ## Build
 
@@ -74,10 +82,9 @@ With the permission, the patch briefly sets the system-wide animator scale to 0 
 
 ## Development
 
-Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `stepsapp/`, `flame/`, `eduvulcan/`, `fruitninja/`, `niagara/` and `mobioffice/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Extensions, the Java code added to the apps, live in `extensions/<app>/src/main/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
-
+- [Repository layout, coding style and commits](AGENTS.md)
 - [Release automation, signing and sources](docs/releases.md)
-- Skills for coding agents: [adding an app](.agents/skills/add-app/SKILL.md), [adding a patch](.agents/skills/add-patch/SKILL.md), [moving patches to a new app version](.agents/skills/bump-app/SKILL.md), [validating them](.agents/skills/validate-patches/SKILL.md) and [debugging on a device](.agents/skills/debug-app/SKILL.md)
+- Skills for coding agents: [add an app](.agents/skills/add-app/SKILL.md), [add a patch](.agents/skills/add-patch/SKILL.md), [bump an app](.agents/skills/bump-app/SKILL.md), [validate](.agents/skills/validate-patches/SKILL.md) and [debug](.agents/skills/debug-app/SKILL.md)
 - How the patches work: [eduVULCAN](docs/eduvulcan-analysis.md), [Flame](docs/flame-analysis.md), [Fruit Ninja Classic](docs/fruitninja-analysis.md), [MobiOffice](docs/mobioffice-analysis.md), [Niagara Launcher](docs/niagara-analysis.md), [StepsApp](docs/stepsapp-analysis.md) and [Battery Guru](docs/batteryguru-analysis.md)
 
 Keep app archives and signed outputs outside the repository. Private signing material belongs in ignored `.local/signing/`; preserve both the keystore and its password.

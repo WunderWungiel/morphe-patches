@@ -2,15 +2,15 @@
 
 ## Skills and analyses
 
-The skills in `.agents/skills/` cover the recurring work. Read the `SKILL.md` if your agent does not load skills by itself; `.claude/skills/` links to the same files.
+Skills in `.agents/skills/` cover the recurring work (`.claude/skills/` links to them). Read the `SKILL.md` if your agent does not load skills by itself:
 
-- [add-app](.agents/skills/add-app/SKILL.md) to support an app that has no patches yet.
-- [add-patch](.agents/skills/add-patch/SKILL.md) to add or extend a patch of a supported app.
-- [bump-app](.agents/skills/bump-app/SKILL.md) for requests like “bump Flame to 1.16.0” or “add support for StepsApp X.Y.Z”.
-- [validate-patches](.agents/skills/validate-patches/SKILL.md) after changing patches, extensions or the build. A green build does not show that the patches still work on the real apps.
-- [debug-app](.agents/skills/debug-app/SKILL.md) when a patched app misbehaves, or to test it on a phone or emulator.
+- [add-app](.agents/skills/add-app/SKILL.md): support an app without patches.
+- [add-patch](.agents/skills/add-patch/SKILL.md): add or extend a patch.
+- [bump-app](.agents/skills/bump-app/SKILL.md): move to a new app version.
+- [validate-patches](.agents/skills/validate-patches/SKILL.md): run after changing patches, extensions or the build. A green build does not show that the patches work on the real apps.
+- [debug-app](.agents/skills/debug-app/SKILL.md): test on a phone or emulator.
 
-Each app has an analysis in `docs/`: how its patches work, what to check in a new version, and what was never tested on a device. Keep it to the current state, without test logs or history.
+Each app has an analysis in `docs/`: how its patches work, what to check in a new version and what was never tested on a device. Keep it to the current state, without test logs or history.
 
 ## Repository layout
 
@@ -24,8 +24,8 @@ This repository builds Wunder’s personal-use Morphe patches for StepsApp, Flam
 
 Use JDK 27, Bash, curl, and sha256sum with the checked-in Gradle wrapper. Building requires no Android SDK or original app archive.
 
-- `./gradlew build` — compile, run tests, and package the Desktop/Manager bundle in `patches/build/libs/` as an `.mpp` file.
-- `./gradlew test` — run the automated test suite.
+- `./gradlew build` — compile, test and package the `.mpp` bundle in `patches/build/libs/`.
+- `./gradlew test` — test only.
 - `./gradlew generatePatchesList` — build the bundle and generate `patches-list.json`.
 - `./scripts/setup-tools.sh` — fetch and verify the pinned Morphe Desktop, used to patch real apps. The build does not need it.
 - `./scripts/patch-app.sh` — patch an app with `--validate` and fail if the log reports a problem.
