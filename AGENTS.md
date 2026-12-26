@@ -20,6 +20,7 @@ Use JDK 27, Bash, curl, and sha256sum with the checked-in Gradle wrapper. Buildi
 - `./gradlew test` — run the automated test suite.
 - `./gradlew generatePatchesList` — build the bundle and generate `patches-list.json`.
 - `./scripts/setup-tools.sh` — fetch and verify the pinned Morphe Desktop, used to patch real apps. The build does not need it.
+- `./scripts/compare-bundles.sh` — patch an app with two bundles and list the APK entries that differ.
 
 Use Kotlin Test with JUnit 5. Name test classes `*Test` and use descriptive backtick function names. Use synthetic fixtures for valid edits, rejected inputs, exact hashes, non-overlap and preservation of unrelated bytes. External archive tests skip when their environment variables are unset. See the [app test commands](docs/updating-app-support.md#validate-the-bump) when changing compatibility.
 
