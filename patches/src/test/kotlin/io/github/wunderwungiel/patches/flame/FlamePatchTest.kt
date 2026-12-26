@@ -1,19 +1,7 @@
 package io.github.wunderwungiel.patches.flame
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.SupportedAbi
-import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
-import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
-import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
-import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
-import com.android.tools.smali.dexlib2.util.MethodUtil
 import io.github.wunderwungiel.patches.shared.native.NativePatcher
 import io.github.wunderwungiel.patches.shared.packageMetadata
 import io.github.wunderwungiel.patches.util.AppArchive
@@ -56,7 +44,8 @@ class FlamePatchTest {
     fun `integration - exact Hermes edits preserve all unrelated bytes and checksum`() {
         val path = System.getProperty("flame.test.archive")
         assumeTrue(!path.isNullOrBlank(), "Set FLAME_TEST_ARCHIVE to the authorized original")
-        val original = AppArchive(path!!).use { it.read(FlameBuild.assetPath) }
+        val (original, startupDex) = AppArchive(path!!).use { it.read(FlameBuild.assetPath) to it.read(SigningCompatibility.dexPath) }
+        SigningCompatibility.validate(startupDex)
         val patched = PremiumEdits.apply(original)
         assertEquals(FlameBuild.patchedSha256, NativePatcher.sha256(patched))
         assertEquals(original.size, patched.size)
@@ -82,43 +71,6 @@ class FlamePatchTest {
         assertFailsWith<PatchException> { PremiumEdits.apply(patched) }
         val altered = original.copyOf().also { it[1000] = (it[1000].toInt() xor 1).toByte() }
         assertFailsWith<PatchException> { PremiumEdits.apply(altered) }
-    }
-
-    @Test
-    fun `licensing edit returns first and rejects changed or missing entry points`() {
-        val client = licenseClient("const-string v0, \"check\"", "return-void")
-        SigningCompatibility.apply { client }
-        assertEquals(listOf(Opcode.RETURN_VOID, Opcode.CONST_STRING, Opcode.RETURN_VOID),
-            client.methods.single().implementation!!.instructions.map { it.opcode })
-        assertFailsWith<PatchException> { SigningCompatibility.apply { client } }
-        assertFailsWith<PatchException> { SigningCompatibility.apply { licenseClient("return-void", name = "other") } }
-    }
-
-    @Test
-    fun `integration - licensing entry point returns without altering other code in its class`() {
-        val path = System.getProperty("flame.test.archive")
-        assumeTrue(!path.isNullOrBlank(), "Set FLAME_TEST_ARCHIVE to the authorized original")
-        val original = AppArchive(path!!).use { it.read(SigningCompatibility.dexPath) }
-        SigningCompatibility.validate(original)
-        val dex = DexBackedDexFile.fromInputStream(Opcodes.getDefault(), original.inputStream())
-        val source = dex.classes.single { it.type == SigningCompatibility.licenseClient }
-        val client = MutableClass(source)
-        SigningCompatibility.apply { client }
-        for (method in source.methods) {
-            val before = method.implementation?.instructions?.map { it.opcode }
-            val after = client.methods.single { MethodUtil.methodSignaturesMatch(it, method) }
-                .implementation?.instructions?.map { it.opcode }
-            assertEquals(if (method.name == "checkLicense") listOf(Opcode.RETURN_VOID) + before!! else before, after)
-        }
-    }
-
-    private fun licenseClient(vararg body: String, name: String = "checkLicense"): MutableClass {
-        val method = ImmutableMethod(SigningCompatibility.licenseClient, name,
-            listOf(ImmutableMethodParameter("Landroid/content/Context;", null, null)), "V",
-            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(2)).toMutable()
-        method.addInstructions(0, body.joinToString("\n"))
-        return MutableClass(ImmutableClassDef(SigningCompatibility.licenseClient, AccessFlags.PUBLIC.value,
-            "Ljava/lang/Object;", null, null, null, null, listOf(method)))
     }
 
     private fun runSelector(bytes: ByteArray, start: Int, state: Boolean): Boolean {

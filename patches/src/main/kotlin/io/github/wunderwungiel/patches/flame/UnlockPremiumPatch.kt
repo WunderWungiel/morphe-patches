@@ -6,10 +6,10 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.SupportedAbi
-import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.util.returnEarly
 import io.github.wunderwungiel.patches.shared.native.NativePatcher
 import io.github.wunderwungiel.patches.shared.native.hex
 import java.security.MessageDigest
@@ -115,6 +115,8 @@ val unlockPremiumPatch = patch(
     compatibleWith(FlameBuild.compatibility)
     dependsOn(hermesPatch)
     execute {
-        SigningCompatibility.apply(::mutableClassDefBy)
+        // Edited here, not in the raw DEX file: Morphe rebuilds every DEX file that a patch changes from its own
+        // classes, which silently discards raw edits.
+        CheckLicenseFingerprint.method.returnEarly()
     }
 }
