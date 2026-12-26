@@ -30,8 +30,8 @@ For each app, select a lawfully acquired original of the listed version: an APK 
 | App | ABIs |
 | --- | --- |
 | Niagara Launcher, MobiOffice | ARM64, ARMv7, x86, x86_64 |
-| Flame, Fruit Ninja Classic, StepsApp | ARM64, ARMv7 |
-| eduVULCAN, Battery Guru | ARM64 |
+| Battery Guru, Flame, Fruit Ninja Classic, StepsApp | ARM64, ARMv7 |
+| eduVULCAN | ARM64 |
 
 Only ARM64 has been tested on a device. With **Optimize for device architecture**, Manager merges only the split of the device's preferred ABI, so the archive must include it. Do not strip ARM64 libraries from eduVULCAN.
 
