@@ -1,16 +1,19 @@
 package io.github.wunderwungiel.patches.niagara
 
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.patch.patch
 
 @Suppress("unused")
-val fixTouchDelayPatch = bytecodePatch(
+val fixTouchDelayPatch = patch(
     name = "Fix One UI touch delay",
     description = "Shortens the time Samsung phones ignore touches after swiping home. Works best with Niagara's accessibility service on.",
     default = false,
 ) {
     compatibleWith(NiagaraBuild.compatibility)
-    dependsOn(originalDexCheck, shizukuClient, resourcePatch {
+    dependsOn(originalDexCheck, shizukuClient, patch {
         execute {
             document("AndroidManifest.xml").use {
                 TouchLockoutEdits.addActivity(it)

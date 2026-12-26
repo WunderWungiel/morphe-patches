@@ -5,8 +5,10 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.SupportedAbi
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import io.github.wunderwungiel.patches.shared.native.NativePatcher
 import io.github.wunderwungiel.patches.shared.native.hex
 import java.security.MessageDigest
@@ -89,12 +91,12 @@ internal object PremiumEdits {
     }
 }
 
-private val hermesPatch = rawResourcePatch {
+private val hermesPatch = patch {
     execute {
         FlameBuild.validate(packageMetadata)
-        val bundle = get(FlameBuild.assetPath)
+        val bundle = resourceFile(FlameBuild.assetPath)
         if (!bundle.isFile) throw PatchException("Missing Flame Hermes bytecode asset.")
-        val dex = get(SigningCompatibility.dexPath)
+        val dex = resourceFile(SigningCompatibility.dexPath)
         if (!dex.isFile) throw PatchException("Missing Flame startup DEX.")
         SigningCompatibility.validate(dex.readBytes())
         bundle.writeBytes(PremiumEdits.apply(bundle.readBytes()))
@@ -102,7 +104,7 @@ private val hermesPatch = rawResourcePatch {
 }
 
 @Suppress("unused")
-val unlockPremiumPatch = bytecodePatch(
+val unlockPremiumPatch = patch(
     name = "Unlock premium",
     description = "Unlocks premium features and removes paywall restrictions.",
     default = true,

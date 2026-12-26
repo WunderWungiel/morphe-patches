@@ -1,7 +1,6 @@
 package io.github.wunderwungiel.patches.flame
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatch
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.SupportedAbi
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
@@ -93,11 +92,6 @@ class FlamePatchTest {
             client.methods.single().implementation!!.instructions.map { it.opcode })
         assertFailsWith<PatchException> { SigningCompatibility.apply { client } }
         assertFailsWith<PatchException> { SigningCompatibility.apply { licenseClient("return-void", name = "other") } }
-    }
-
-    @Test
-    fun `license check is edited as bytecode so other bytecode patches cannot discard it`() {
-        assertIs<BytecodePatch>(unlockPremiumPatch)
     }
 
     @Test
