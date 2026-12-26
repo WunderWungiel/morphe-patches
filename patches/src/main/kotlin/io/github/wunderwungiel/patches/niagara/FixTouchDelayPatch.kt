@@ -1,9 +1,6 @@
 package io.github.wunderwungiel.patches.niagara
 
-import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.mutableClassDefBy
-import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 
 @Suppress("unused")
@@ -13,7 +10,7 @@ val fixTouchDelayPatch = patch(
     default = false,
 ) {
     compatibleWith(NiagaraBuild.compatibility)
-    dependsOn(originalDexCheck, shizukuClient, patch {
+    dependsOn(analyzedBuildCheck, shizukuClient, patch {
         execute {
             document("AndroidManifest.xml").use {
                 TouchLockoutEdits.addActivity(it)
@@ -24,8 +21,7 @@ val fixTouchDelayPatch = patch(
     extendWith("extensions/niagara.mpe")
 
     execute {
-        NiagaraBuild.validate(packageMetadata)
-        TouchLockoutEdits.hookTouches { mutableClassDefBy(it) }
-        ReturnSpringEdits.apply({ mutableClassDefBy(it) }, { classDefByOrNull(it) })
+        TouchLockoutEdits.hookTouches()
+        TouchLockoutEdits.stopSpringOnDrag()
     }
 }

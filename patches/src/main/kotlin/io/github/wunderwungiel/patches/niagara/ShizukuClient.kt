@@ -8,7 +8,7 @@ import org.w3c.dom.Element
 
 /** Shared by the patches that use Shizuku; it runs once however many of them are selected. */
 internal val shizukuClient = patch {
-    dependsOn(originalDexCheck)
+    dependsOn(analyzedBuildCheck)
     execute { document("AndroidManifest.xml").use { ShizukuClient.declare(it) } }
 }
 

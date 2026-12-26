@@ -1,6 +1,5 @@
 package io.github.wunderwungiel.patches.niagara
 
-import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 
 /**
@@ -14,8 +13,8 @@ val openBreezyWeatherPatch = patch(
     default = true,
 ) {
     compatibleWith(NiagaraBuild.compatibility)
-    dependsOn(originalDexCheck)
+    dependsOn(analyzedBuildCheck)
     extendWith("extensions/niagara.mpe")
 
-    execute { WeatherEdits.preferBreezy { mutableClassDefBy(it) } }
+    execute { WeatherEdits.preferBreezy() }
 }

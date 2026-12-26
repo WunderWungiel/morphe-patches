@@ -6,12 +6,21 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.SupportedAbi
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.patch.patch
+
+/** The package of the extension code that the patches call. */
+internal const val RUNTIME_PACKAGE = "Lio/github/wunderwungiel/patches/niagara/runtime"
+
+/** Stops before any edit unless the app is the analyzed build, also when Desktop is told to ignore the version. */
+internal val analyzedBuildCheck = patch {
+    execute { NiagaraBuild.validate(packageMetadata) }
+}
 
 internal object NiagaraBuild {
     const val packageName = "bitpit.launcher"
     const val version = "1.16.42"
     const val versionCode = 1649
-    const val dexSha256 = "28e4dae1966329b8f856a3865256e8c185e97c9c1468bb97c529ccc5af4b1071"
 
     val compatibility = Compatibility(
         packageName = packageName,

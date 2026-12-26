@@ -1,7 +1,6 @@
 package io.github.wunderwungiel.patches.niagara
 
 import app.morphe.patcher.patch.classDefByOrNull
-import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 
 @Suppress("unused")
@@ -11,11 +10,11 @@ val closeToIconPatch = patch(
     default = false,
 ) {
     compatibleWith(NiagaraBuild.compatibility)
-    dependsOn(originalDexCheck, shizukuClient)
+    dependsOn(analyzedBuildCheck, shizukuClient)
     extendWith("extensions/niagara.mpe")
 
     execute {
         CloseToIconEdits.checkIconSearch { classDefByOrNull(it) }
-        CloseToIconEdits.hookHome { mutableClassDefBy(it) }
+        CloseToIconEdits.hookHome()
     }
 }
