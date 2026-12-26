@@ -19,6 +19,7 @@ All work is on the branch `refactor/morphe-conventions`, based on `main` at v1.1
 | 5. Fingerprints for the DEX edits of eduVULCAN and Flame, and current names in StepsApp's `SdkCallbacks` | Done |
 | 6. Logging in the extensions, MobiOffice API 32, and `patches-bundle.json` pushed after the release | Done |
 | 7. `AGENTS.md`, README, bump guide, analyses and release docs | Done |
+| 8. Signing certificates of all six apps, `addPatchInterface()` for Niagara's icon search, errors caught in every hook, and Android 11 instead of 4.1 as the API the extensions are compiled against | Done |
 
 Checked:
 
@@ -26,10 +27,11 @@ Checked:
 - Step 1–3 against the v1.13.0 bundle: Flame 1.16.3, StepsApp 6.21.1, eduVULCAN 26.09.02 (G), Fruit Ninja Classic 2.4.6 (both ABIs) and Niagara 1.16.42 have identical APK entries. MobiOffice 17.0.61953 (universal APKM) differs only in `resources.arsc`: v1.13.0 decoded and rebuilt it, while the new bundle leaves it as in the unpatched merged APK.
 - Step 4: Desktop applied the new Niagara and MobiOffice patches with `--validate`, and all classes were compared. The [Niagara](niagara-analysis.md#validation) and [MobiOffice](mobioffice-analysis.md#validation) analyses have the results.
 - Steps 5–6: Desktop applied all patches of Flame, eduVULCAN, StepsApp, Niagara and MobiOffice with `--validate`. Flame, StepsApp and MobiOffice have identical APK entries to the bundle before these steps. eduVULCAN and Niagara differ only in the extension classes that now log errors.
+- Step 8: Desktop applied all patches of the six apps with `--validate`. Flame, StepsApp, Fruit Ninja Classic (ARM64) and MobiOffice have identical APK entries to the bundle before this step. In eduVULCAN and Niagara only the extension classes differ, and `CloseAppAnimationView`, which got the interface.
 
 Not checked:
 
-- The new bundle has not been tried in Morphe Manager or on a device. It declares Patcher 2.9.0; Manager 2.12.0 ships 2.9.1. MobiOffice matters most, as its premium flag is now set in a different place.
+- The new bundle has not been tried in Morphe Manager or on a device. It declares Patcher 2.9.0; Manager 2.12.0 ships 2.9.1. MobiOffice matters most, as its premium flag is now set in a different place. After step 8, also try `Close apps into their icon` and the touch delay patch on a Samsung phone, and saving the login and the launcher shortcut in eduVULCAN.
 
 ## Decisions
 

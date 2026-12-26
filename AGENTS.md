@@ -30,7 +30,8 @@ Follow the [patch guidelines of Morphe](https://github.com/MorpheApp/morphe-patc
 
 - Declare patches with `patch()`, not the deprecated `bytecodePatch`, `resourcePatch` and `rawResourcePatch`.
 - Find DEX code with a `Fingerprint` that matches exactly one method, and prefer strings and Android API calls to obfuscated names. Write inserted code as inline smali. Only StepsApp's restoration and Premium edits do not follow this: they depend on obfuscated names and the exact build. If a branch leads to the instruction you insert at, use `addInstructionsAtControlFlowLabel`, or the branch skips the new code.
-- Native libraries and Hermes bundles have no fingerprints. Keep exact hashes, offsets and original bytes for them.
+- Morphe's fingerprints only search DEX code. For native libraries and Hermes bundles, keep the exact hashes and original bytes: a wrong edit there corrupts the app without an error.
+- Extensions reach obfuscated app classes through an interface added with `addPatchInterface()`, not reflection. Methods called from patched code catch and log their errors, so a failing patch does not crash the app.
 
 Follow Kotlin official style and `.editorconfig`. Use four spaces, UTF-8, LF endings and a final newline. Use two spaces for JSON and YAML. Use PascalCase for classes and files and camelCase for functions and properties.
 
