@@ -70,7 +70,7 @@ With the permission, the patch briefly sets the system-wide animator scale to 0 
 
 ## Niagara weather
 
-**Open-Meteo weather** sends the forecast location, rounded to about 1 km, to [Open-Meteo.com](https://open-meteo.com) (data under CC BY 4.0). The weather tile is a Pro feature, so select **Unlock premium** too. If Open-Meteo cannot be reached, Niagara uses its own server, which needs an account.
+**Use Open-Meteo weather** sends the forecast location, rounded to about 1 km, to [Open-Meteo.com](https://open-meteo.com) (data under CC BY 4.0). The weather tile is a Pro feature, so select **Unlock premium** too. If Open-Meteo cannot be reached, Niagara uses its own server, which needs an account.
 
 ## Development
 

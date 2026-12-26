@@ -8,7 +8,7 @@ import app.morphe.patcher.patch.patch
  */
 @Suppress("unused")
 val openMeteoPatch = patch(
-    name = "Open-Meteo weather",
+    name = "Use Open-Meteo weather",
     description = "Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. Sends the forecast location to Open-Meteo.",
     default = true,
 ) {

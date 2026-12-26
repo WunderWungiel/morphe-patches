@@ -11,7 +11,7 @@ One UI Home (`com.sec.android.app.launcher`, log tag `HoneySpace`) covers the ho
 - **Fix One UI touch delay** — shortens the time Samsung phones ignore touches after swiping home. Not selected by default.
 - **Close apps into their icon** — on Samsung phones, makes the closing app shrink towards its icon in Niagara. Needs Shizuku. Not selected by default.
 - **Unlock premium** — unlocks Niagara Pro and skips the 7-day trial prompt. Selected by default: yes.
-- **Open-Meteo weather** — gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. Selected by default: yes.
+- **Use Open-Meteo weather** — gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. Selected by default: yes.
 - **Open Breezy Weather** — long-pressing the hourly forecast opens Breezy Weather, if installed, instead of OpenWeather. Selected by default: yes.
 
 `Unlock premium` forces the first two parameters of the R8-renamed account flags class `Lb/As6mB6CxoT;` `(Z,Z,Z)` constructor to true. The three-boolean state is built by the JWT account parser; the first flag is the Pro switch, the second is the account access switch and the third is the trial/no-claim value. The JWT parse, stored data and billing stay untouched. The class is R8-renamed and found by the text of its `toString()`, so after an update check the JWT parser's constructor call and the order of the flags again.
@@ -41,7 +41,7 @@ This replaces SystemUI as the source of the list. There is no known way to read 
 The Shizuku API 13.1.5 is packed into the runtime. Its provider needs `rikka.sui` at startup; without it Niagara crashes. A test checks that the runtime brings every class it uses.
 
 ## Weather
-Niagara's `weather2` request needs an account; without one it fails with `st missing` before anything is sent. `Open-Meteo weather` runs first in the fetch coroutine (`Lb/jD9qVSs1uucUE;`):
+Niagara's `weather2` request needs an account; without one it fails with `st missing` before anything is sent. `Use Open-Meteo weather` runs first in the fetch coroutine (`Lb/jD9qVSs1uucUE;`):
 
 - **`OpenMeteo`** requests the forecast, with the location rounded to two decimals (about 1 km). If that fails, Niagara sends its own request. Without an account, the hook replaces the `st missing` error with the one for an unreachable server, because only that one makes Niagara wait for a connection and retry (up to five times) instead of waiting for the next refresh (1 h by default).
 - **`ForecastConverter`** turns the answer into Niagara's `WeatherResponse` JSON. The hook passes it to the code after the stock request, so Niagara parses and caches it as usual.
