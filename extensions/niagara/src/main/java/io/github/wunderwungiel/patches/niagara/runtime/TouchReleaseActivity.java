@@ -8,6 +8,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 /**
  * Invisible activity that makes One UI hand touches back to Niagara early after a swipe home.
@@ -20,6 +21,7 @@ import android.os.Looper;
  * service, before Android 11, after an app that rotated the display, or when the window cannot be added.
  */
 public final class TouchReleaseActivity extends Activity implements Runnable {
+    private static final String TAG = "NiagaraTouchRelease";
     /** Closes the activity if it never gains focus; focus normally arrives after about 50 ms. */
     private static final long TIMEOUT_MS = 500;
 
@@ -47,8 +49,9 @@ public final class TouchReleaseActivity extends Activity implements Runnable {
             home.startActivity(new Intent(home, TouchReleaseActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
             home.overridePendingTransition(0, 0);
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
             // Losing the workaround is better than crashing the launcher.
+            Log.w(TAG, "Cannot release touches", error);
         }
     }
 

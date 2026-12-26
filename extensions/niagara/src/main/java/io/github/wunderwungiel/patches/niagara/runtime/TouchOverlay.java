@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.Surface;
@@ -27,6 +28,7 @@ import android.view.WindowManager;
  * back the end of a tap until {@link ClosingAnimation} has ended the animation and Niagara has focus.
  */
 public final class TouchOverlay extends View implements Runnable {
+    private static final String TAG = "NiagaraTouchOverlay";
     /** Removes the overlay if focus never arrives; it normally does after about 800 ms. */
     private static final long TIMEOUT_MS = 1500;
     // Newer than the API this is compiled against.
@@ -120,7 +122,8 @@ public final class TouchOverlay extends View implements Runnable {
             current = overlay;
             overlay.handler.postDelayed(overlay, TIMEOUT_MS);
             return true;
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
+            Log.w(TAG, "Cannot show the overlay", error);
             return false;
         }
     }
@@ -265,8 +268,9 @@ public final class TouchOverlay extends View implements Runnable {
                 home.getWindow().getDecorView().dispatchTouchEvent(cancel);
                 cancel.recycle();
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
             // Removing the window matters more: left behind, it would swallow touches in every app.
+            Log.w(TAG, "Cannot cancel the gesture", error);
         } finally {
             removeWindow();
         }
@@ -275,8 +279,9 @@ public final class TouchOverlay extends View implements Runnable {
     private void removeWindow() {
         try {
             windows.removeViewImmediate(this);
-        } catch (Throwable ignored) {
-            // The system already removed the window along with the service.
+        } catch (Throwable error) {
+            // Expected when the system already removed the window along with the service.
+            Log.w(TAG, "Cannot remove the overlay", error);
         }
     }
 }

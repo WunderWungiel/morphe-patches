@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Process;
+import android.util.Log;
 
 /**
  * Ends One UI's closing animation by setting the system's animator scale to 0 for a moment.
@@ -14,6 +15,7 @@ import android.os.Process;
  * first, so that it can be restored after a crash.
  */
 final class ClosingAnimation {
+    private static final String TAG = "NiagaraClosingAnimation";
     private static final String PERMISSION = "android.permission.WRITE_SECURE_SETTINGS";
     private static final String SCALE = "animator_duration_scale";
     private static final String PREFERENCES = "wunder_closing_animation";
@@ -32,7 +34,8 @@ final class ClosingAnimation {
             return scale > 0f
                     && preferences(context).edit().putFloat(SCALE, scale).commit()
                     && putScale(context, 0f);
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
+            Log.w(TAG, "Cannot end the animation", error);
             return false;
         }
     }
@@ -48,8 +51,9 @@ final class ClosingAnimation {
             if (getScale(context) != 0f || putScale(context, scale)) {
                 preferences.edit().remove(SCALE).apply();
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
             // The saved scale stays, so the next call tries again.
+            Log.w(TAG, "Cannot restore the animator scale", error);
         }
     }
 

@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.os.FileObserver;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.webkit.WebSettings;
 import java.lang.ref.WeakReference;
 import java.util.Collections;
@@ -24,6 +25,7 @@ import org.chromium.net.CronetEngine;
 
 /** Entry points called from the patched app. All state is shared by every engine of the process. */
 public final class WebMessages {
+    private static final String TAG = "EduVulcanMessages";
     private static final String MANAGE = "webmsg_login";
     private static final long TIMEOUT_MS = 20000;
     private static WebMessages instance;
@@ -62,7 +64,21 @@ public final class WebMessages {
 
     /** Called from CronetEngine.Builder.build, also in background engines, which never start an Activity. */
     public static CronetEngine wrap(CronetEngine original) {
-        return new MessagesEngine(original, get().client, TIMEOUT_MS);
+        MessagesClient client = get().client;
+        return new MessagesEngine(original, call -> {
+            try {
+                return client.handle(call);
+            } catch (Exception ex) {
+                log(call.operation + " failed", ex);
+                throw ex;
+            }
+        }, TIMEOUT_MS);
+    }
+
+    /** Leaves out the exception's message, which can contain account data. A session's reason is a fixed word. */
+    static void log(String text, Exception ex) {
+        String reason = ex instanceof SessionException ? " " + ((SessionException) ex).reason : "";
+        Log.w(TAG, text + ": " + ex.getClass().getSimpleName() + reason);
     }
 
     /** Called from MainActivity.onFlutterUiDisplayed. */
@@ -89,6 +105,7 @@ public final class WebMessages {
                 accounts();
             } catch (Exception ex) {
                 // The database was busy. The next change or request checks again.
+                log("Cannot check the accounts", ex);
             }
         }, 300, TimeUnit.MILLISECONDS);
     }
@@ -137,8 +154,9 @@ public final class WebMessages {
             Object manager = context.getSystemService("shortcut");
             manager.getClass().getMethod("addDynamicShortcuts", List.class)
                 .invoke(manager, Collections.singletonList(type.getMethod("build").invoke(builder)));
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
+        } catch (ReflectiveOperationException | RuntimeException ex) {
             // The dialog remains reachable when an account needs the saved login.
+            log("Cannot add the login shortcut", ex);
         }
     }
 
@@ -158,6 +176,7 @@ public final class WebMessages {
                 return AppMessages.read(context, binding.box);
             } catch (RuntimeException ex) {
                 // Without this knowledge every message is fetched again, which is slower but still correct.
+                log("Cannot read the stored messages", ex);
                 return Collections.emptyMap();
             }
         }

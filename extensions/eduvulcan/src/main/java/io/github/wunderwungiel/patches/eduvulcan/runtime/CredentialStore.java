@@ -67,6 +67,7 @@ final class CredentialStore {
         } catch (GeneralSecurityException | IllegalArgumentException ex) {
             if (ex instanceof GeneralSecurityException && !SecretBox.unreadable(ex)) throw ex;
             // Restored from a backup or damaged. Without it the app asks for the login again.
+            WebMessages.log("Removed an unreadable login", ex);
             clear(context, account);
             return null;
         }
@@ -86,6 +87,7 @@ final class CredentialStore {
             String name = "cookies." + id(account);
             return key == null || !prefs(context).contains(name) ? "[]" : open(context, key, name);
         } catch (Exception ex) {
+            WebMessages.log("Cannot read the saved session", ex);
             return "[]"; // a lost session is renewed with the login
         }
     }

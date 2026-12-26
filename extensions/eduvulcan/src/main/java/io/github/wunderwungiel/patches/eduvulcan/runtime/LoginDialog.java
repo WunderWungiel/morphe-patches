@@ -30,6 +30,7 @@ final class LoginDialog {
                     CredentialStore.decline(activity, account);
                     toast(activity, "Usunięto zapisane logowanie.");
                 } catch (Exception ex) {
+                    WebMessages.log("Cannot remove the login", ex);
                     toast(activity, "Nie udało się usunąć logowania.");
                 }
                 changed.run();
@@ -70,6 +71,7 @@ final class LoginDialog {
                     CredentialStore.save(activity, account, name, secret);
                     toast(activity, "Zapisano. Odśwież Wiadomości.");
                 } catch (Exception ex) {
+                    WebMessages.log("Cannot save the login", ex);
                     toast(activity, "Nie zapisano: szyfrowanie niedostępne.");
                 }
                 changed.run();
