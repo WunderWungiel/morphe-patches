@@ -2,10 +2,13 @@
 
 ## Skills and analyses
 
-Two skills in `.agents/skills/` cover the recurring work. Read the `SKILL.md` if your agent does not load skills by itself; `.claude/skills/` links to the same files.
+The skills in `.agents/skills/` cover the recurring work. Read the `SKILL.md` if your agent does not load skills by itself; `.claude/skills/` links to the same files.
 
+- [add-app](.agents/skills/add-app/SKILL.md) to support an app that has no patches yet.
+- [add-patch](.agents/skills/add-patch/SKILL.md) to add or extend a patch of a supported app.
 - [bump-app](.agents/skills/bump-app/SKILL.md) for requests like “bump Flame to 1.16.0” or “add support for StepsApp X.Y.Z”.
 - [validate-patches](.agents/skills/validate-patches/SKILL.md) after changing patches, extensions or the build. A green build does not show that the patches still work on the real apps.
+- [debug-app](.agents/skills/debug-app/SKILL.md) when a patched app misbehaves, or to test it on a phone or emulator.
 
 Each app has an analysis in `docs/`: how its patches work, what to check in a new version, and what was never tested on a device. Keep it to the current state, without test logs or history.
 
