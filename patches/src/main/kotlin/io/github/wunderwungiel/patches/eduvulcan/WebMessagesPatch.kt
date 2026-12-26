@@ -2,7 +2,6 @@ package io.github.wunderwungiel.patches.eduvulcan
 
 import app.morphe.patcher.patch.deleteResource
 import app.morphe.patcher.patch.listApkEntries
-import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
@@ -29,8 +28,8 @@ val webMessagesPatch = patch(
 
     execute {
         EduVulcanBuild.validate(packageMetadata)
-        StartupEdits.hook { mutableClassDefBy(it) }
-        BridgeEdits.hook { mutableClassDefBy(it) }
-        BridgeEdits.hookWidgetLifetime { mutableClassDefBy(it) }
+        BridgeEdits.hookStartup()
+        BridgeEdits.hookEngine()
+        BridgeEdits.hookWidgetLifetime()
     }
 }
