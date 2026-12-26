@@ -10,7 +10,7 @@ This repository builds Wunder’s personal-use Morphe patches for StepsApp, Flam
 
 - Kotlin patches live under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`. Keep app-specific compatibility, signatures and edits inside `stepsapp/`, `flame/`, `eduvulcan/`, `fruitninja/`, `niagara/` or `mobioffice/`. App packages must not import one another.
 - Shared native validation and edit primitives live in `shared/native/`. Catalog generation lives in `util/`. Tests mirror the main Kotlin packages under `patches/src/test/kotlin/`.
-- The injected Java helpers live in `patches/src/stepsappRuntime/java/`, `patches/src/eduvulcanRuntime/java/` and `patches/src/niagaraRuntime/java/`. Keep their package names in sync with the patch-side DEX descriptors.
+- The extensions, Java code added to the apps, live in `extensions/<app>/src/main/java/`. Keep their package names in sync with the patch-side DEX descriptors. They have no Gradle projects of their own, because the Morphe plugin needs an Android SDK for those; `patches/build.gradle.kts` compiles them to `extensions/<app>.mpe`.
 
 ## Build and test
 
@@ -19,11 +19,17 @@ Use JDK 27, Bash, curl, and sha256sum with the checked-in Gradle wrapper. Buildi
 - `./gradlew build` — compile, run tests, and package the Desktop/Manager bundle in `patches/build/libs/` as an `.mpp` file.
 - `./gradlew test` — run the automated test suite.
 - `./gradlew generatePatchesList` — build the bundle and generate `patches-list.json`.
-- `./scripts/setup-tools.sh` — fetch and verify the pinned Morphe Desktop dependency.
+- `./scripts/setup-tools.sh` — fetch and verify the pinned Morphe Desktop, used to patch real apps. The build does not need it.
 
 Use Kotlin Test with JUnit 5. Name test classes `*Test` and use descriptive backtick function names. Use synthetic fixtures for valid edits, rejected inputs, exact hashes, non-overlap and preservation of unrelated bytes. External archive tests skip when their environment variables are unset. See the [app test commands](docs/updating-app-support.md#validate-the-bump) when changing compatibility.
 
 ## Coding style
+
+Follow the [patch guidelines of Morphe](https://github.com/MorpheApp/morphe-patches/blob/main/CONTRIBUTING.md) where they apply to a single-version, single-owner repository:
+
+- Declare patches with `patch()`, not the deprecated `bytecodePatch`, `resourcePatch` and `rawResourcePatch`.
+- Find DEX code with a `Fingerprint` that matches exactly one method, and prefer strings and Android API calls to obfuscated names. Write inserted code as inline smali. Existing patches that do neither are to be moved over when they next change.
+- Native libraries and Hermes bundles have no fingerprints. Keep exact hashes, offsets and original bytes for them.
 
 Follow Kotlin official style and `.editorconfig`. Use four spaces, UTF-8, LF endings and a final newline. Use two spaces for JSON and YAML. Use PascalCase for classes and files and camelCase for functions and properties.
 

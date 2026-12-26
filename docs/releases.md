@@ -23,7 +23,7 @@ The pipeline and catalog generator are adapted from the [official Morphe patches
 
 ## Source in Morphe Manager
 
-Use a current Manager with Morphe Patcher **2.0.1 or newer**.
+Use a current Manager with Morphe Patcher **2.9.0 or newer**, such as Manager 2.12.0.
 
 Open **Sources → + → Remote** and enter `github.com/<owner>/<repo>`, replacing the owner and repository with this GitHub repository. Alternatively, open `https://morphe.software/add-source?github=<owner>/<repo>` on the phone with those same values.
 
