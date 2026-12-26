@@ -2,7 +2,7 @@
 
 ## App version bumps
 
-For requests like “bump Flame to 1.16.0” or “add support for StepsApp X.Y.Z”, start with [Updating app support](docs/updating-app-support.md). Follow its archive check, app-specific instructions and validation steps. Inspect the supplied archive first, especially its manifest and actual native ABI. Use the existing profile and test as the starting point. If an input is missing or incompatible, report exactly which build or split is needed. Keep exact input checks and advertise only analyzed builds.
+For requests like “bump Flame to 1.16.0” or “add support for StepsApp X.Y.Z”, start with [Updating app support](docs/updating-app-support.md). Follow its archive check, app-specific instructions and validation steps. Inspect the supplied archive first, especially its manifest and actual native ABI. Use the existing profile and test as the starting point. If an input is missing or incompatible, report exactly which build or split is needed. Keep the exact version checks, and the exact hashes of native libraries and Hermes bundles. Advertise only analyzed builds.
 
 ## Repository layout
 
@@ -29,7 +29,7 @@ Use Kotlin Test with JUnit 5. Name test classes `*Test` and use descriptive back
 Follow the [patch guidelines of Morphe](https://github.com/MorpheApp/morphe-patches/blob/main/CONTRIBUTING.md) where they apply to a single-version, single-owner repository:
 
 - Declare patches with `patch()`, not the deprecated `bytecodePatch`, `resourcePatch` and `rawResourcePatch`.
-- Find DEX code with a `Fingerprint` that matches exactly one method, and prefer strings and Android API calls to obfuscated names. Write inserted code as inline smali. Existing patches that do neither are to be moved over when they next change.
+- Find DEX code with a `Fingerprint` that matches exactly one method, and prefer strings and Android API calls to obfuscated names. Write inserted code as inline smali. Niagara and MobiOffice follow this; the DEX edits of StepsApp, eduVULCAN and Flame are to be moved over where that makes them simpler.
 - Native libraries and Hermes bundles have no fingerprints. Keep exact hashes, offsets and original bytes for them.
 
 Follow Kotlin official style and `.editorconfig`. Use four spaces, UTF-8, LF endings and a final newline. Use two spaces for JSON and YAML. Use PascalCase for classes and files and camelCase for functions and properties.
