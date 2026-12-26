@@ -9,24 +9,14 @@ fi
 old=$(realpath -- "$1") new=$(realpath -- "$2") archive=$(realpath -- "$3")
 shift 3
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
-./scripts/setup-tools.sh >&2
 
-patches=()
-for name in "$@"; do patches+=(-e "$name"); done
-work=$(mktemp -d)
+mkdir -p .cache
+work=$(mktemp -d .cache/compare.XXXXXXXX)
 trap 'rm -rf -- "$work"' EXIT
 for bundle in old new; do
-    mkdir "$work/$bundle"
-    # Desktop writes next to its input, so give it a copy.
-    cp -- "$archive" "$work/$bundle/input.${archive##*.}"
-    if ! java -jar .cache/morphe/morphe-desktop.jar patch -p "${!bundle}" --exclusive "${patches[@]}" \
-        -t "$work/$bundle/tmp" -r "$work/$bundle/result.json" -o "$work/$bundle/patched.apk" \
-        "$work/$bundle/input.${archive##*.}" > "$work/$bundle/log" 2>&1; then
-        cat "$work/$bundle/log" >&2
-        exit 1
-    fi
+    ./scripts/patch-app.sh "${!bundle}" "$archive" "$work/$bundle.apk" "$@"
 done
-python3 -I - "$work/old/patched.apk" "$work/new/patched.apk" <<'P'
+python3 -I - "$work/old.apk" "$work/new.apk" <<'P'
 import sys, zipfile
 old, new = ({i.filename: i.CRC for i in zipfile.ZipFile(p).infolist()} for p in sys.argv[1:])
 different = [name for name in sorted(old | new) if old.get(name) != new.get(name)]
