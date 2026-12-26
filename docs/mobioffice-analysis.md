@@ -2,8 +2,8 @@
 
 ## Supported build
 - `com.mobisystems.office` 17.0.61953 (61953), Android 12L / API 32+. The patch changes only DEX code, so all four ABIs are supported.
-- Original: APKMirror APKM with all ABIs, SHA-256 `764a0922c8202972a41c9d83108617baadf32786a3775102d39631ca80895f1d`.
-- The APKCube APKS with only ARM64 (SHA-256 `ec01788af285b4c78cdfe263c7667f2cfaafe1d53b8b8cfed65dd47217d1a5f7`) has the same code and DEX files and needs only API 29. API 32 is declared because Manager sends users to APKMirror.
+- Original with all ABIs: SHA-256 `764a0922c8202972a41c9d83108617baadf32786a3775102d39631ca80895f1d`.
+- Original with only ARM64: SHA-256 `ec01788af285b4c78cdfe263c7667f2cfaafe1d53b8b8cfed65dd47217d1a5f7`. It has the same code and DEX files and needs only API 29. API 32 is declared because the archive with all ABIs needs it.
 
 ## Unlock premium
 The license code is obfuscated. In 17.0 `Lyve` is the license state (once `SerialNumber2`) and `dad` the pricing plan (`PricingPlan`). `LicenseLevel` keeps its name; its constants are `a` free, `b` pro and `c` premium.

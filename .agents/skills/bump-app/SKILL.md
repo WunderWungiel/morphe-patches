@@ -17,7 +17,7 @@ python3 -I .agents/skills/bump-app/scripts/inspect_archive.py <archive> --entry 
 
 This prints the package, version, code, SDK levels, ABIs, certificate and hashes, without an Android SDK. `--entry` hashes further files and `--out <folder>` saves them. Compare the result with `<App>Build.kt`:
 
-- **Certificate:** it must be in `signatures`. If not, stop and tell the user: the archive may have been modified.
+- **Certificate:** it must be in `signatures`. If not, stop and tell the user: the archive may have been modified. The script only reads the certificate, so a match alone does not prove that the archive is original.
 - **ABIs:** the archive must have every ABI the app supports now, or there must be one archive for each. A download often has only one of them.
 - **Version code:** one version name can cover several builds.
 

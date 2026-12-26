@@ -2,7 +2,9 @@
 
 ## Supported build
 - `pl.edu.vulcan.hebe.ce` 26.09.02 (G) (1042), Android 10 / API 29+, ARM64 only.
-- Original: APKCube APKS, SHA-256 `625039e6b45336909062143089b77f0dd4bde607459929ea57dcf5e75f3059fa`. APKCube also serves one that has ARMv7 as well (`fd020c63c191f9ed48196ca166f05bd8967731fbae07b21b705f930a819b6912`) with the same code; its ARMv7 libraries are deleted. The APKPure XAPK is a different build with only ARMv7.
+- Original with only ARM64: SHA-256 `625039e6b45336909062143089b77f0dd4bde607459929ea57dcf5e75f3059fa`.
+- Original with ARM64 and ARMv7: SHA-256 `fd020c63c191f9ed48196ca166f05bd8967731fbae07b21b705f930a819b6912`. It has the same code, and its ARMv7 libraries are deleted.
+- An archive of this version with only ARMv7 is a different build and is not supported.
 - `libapp.so` is Dart 3.14.0 AOT with compressed pointers, snapshot `6b959e9909a17b8e29b0663a6d99e646`.
 
 ## Patches

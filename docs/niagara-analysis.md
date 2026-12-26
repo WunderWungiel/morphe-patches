@@ -2,7 +2,7 @@
 
 ## Supported build
 - `bitpit.launcher` 1.16.42 (1649), Android 8 / API 26+. The patches change only DEX code and the manifest, so all four ABIs are supported.
-- Original: one universal APK from APKPure, SHA-256 `1087c7abead122253c1177f4c0b62cc5d6fbdf32cd1d4b34422e7553aabcf622`.
+- Original: one universal APK, SHA-256 `1087c7abead122253c1177f4c0b62cc5d6fbdf32cd1d4b34422e7553aabcf622`.
 
 ## The touch delay
 One UI Home (`com.sec.android.app.launcher`, log tag `HoneySpace`) covers the home app with a full-screen `recents_animation_input_consumer` until its closing animation ends, about 0.8 s after a swipe home is released. Swipe speed and length do not matter, and Niagara's own animation is not the cause. An app started in that time stays hidden just as long, because Shell merges the launch into the running recents transition.

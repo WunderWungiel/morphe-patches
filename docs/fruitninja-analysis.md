@@ -1,7 +1,7 @@
 # Fruit Ninja Classic analysis
 
 ## Supported build
-- `com.halfbrick.fruitninja` 2.4.6, Android 4.1 / API 16+. Each ABI is an APK of its own from APKMirror:
+- `com.halfbrick.fruitninja` 2.4.6, Android 4.1 / API 16+. Each ABI is an APK of its own:
   - ARM64 (54474303): SHA-256 `404edf62594576a74857926aa3e34213a756b4e1d0806e0da8f9a8465b188b6d`
   - ARMv7 (54474301): SHA-256 `b73d9d5601a166b4e183098220ee29bdf6f86eb3bec9b754e1ad10058115a18c`
 

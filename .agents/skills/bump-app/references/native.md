@@ -6,7 +6,7 @@ For the patches that use `shared/native/`: eduVULCAN and Fruit Ninja Classic. St
 
 - Patches that leave native libraries alone support every ABI in the original. If ABIs ship as separate builds, check the version code of each and the hashes of all files that the patches use.
 - Patches that edit libraries support ARM64 first. Add ARMv7 where it is worth a separate analysis, and x86 or x86_64 only on request. Each ABI needs its own edits and hashes.
-- Declare the ABIs with `availability(arm64Only)` or `availability(armOnly)`, so that Manager does not offer the patch for others.
+- Declare the ABIs with `availability(arm64Only)`, or `availability(armOnly)` for ARM64 and ARMv7, so that Manager does not offer the patch for others.
 - Never leave an unpatched library of another ABI in the output. Delete the folders from `NativeLibraries.otherAbiDirectories`, so that a universal archive still works and the result only installs where the patch applies.
 - Say in the README and the analysis which ABIs were not tested on a device.
 

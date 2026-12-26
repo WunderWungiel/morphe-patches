@@ -2,7 +2,7 @@
 
 ## Supported build
 - `com.aura.streaktracker` 1.16.3 (103), Android 12 / API 32+, ARM64 and ARMv7.
-- Originals: APKPure XAPKs with ARM64 (SHA-256 `76e64f0b09e399149163b60e7cadcf895a4f29e3fcbb5d0efa4bc69c2f26fae5`) or ARMv7 (`176ab47ceb07f37a5b8192cb7e63e877d042719e9b3cd928f7365f2beb44aa83`). Their base APKs are identical, and the patch changes no native libraries.
+- Originals: one archive with ARM64 (SHA-256 `76e64f0b09e399149163b60e7cadcf895a4f29e3fcbb5d0efa4bc69c2f26fae5`) and one with ARMv7 (`176ab47ceb07f37a5b8192cb7e63e877d042719e9b3cd928f7365f2beb44aa83`). Their base APKs are identical, and the patch changes no native libraries.
 
 ## Unlock premium
 - **Hermes bundle.** `assets/index.android.bundle` is Hermes bytecode v99. `PremiumEdits` changes the premium selectors, the inverse ones that decide on upsells, and the lifetime offer. Some function bodies are shared by several function headers. The React hooks and the async refresh stay intact. The last 20 bytes of the bundle are a SHA-1 checksum of the rest.

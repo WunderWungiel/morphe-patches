@@ -2,8 +2,8 @@
 
 ## Supported build
 - `com.stepsappgmbh.stepsapp` 6.21.1 (448), Android 12L / API 32+, ARM64 and ARMv7.
-- ARM64 original: APKPure XAPK, SHA-256 `d20618598a45e2e7bb82ed07435015d86cff64af7e518ae01c6d8f2b8d8c7df1`.
-- Original with both ABIs: APKCube APKS, SHA-256 `0d5ab2853d807f07d0776d5a2e692c3dbadd18a0bf0511c491fbb33c2bd355ec`. Its DEX files, startup asset and ARM64 libraries are identical. It declares API 29, but only API 32 is supported.
+- Original with only ARM64: SHA-256 `d20618598a45e2e7bb82ed07435015d86cff64af7e518ae01c6d8f2b8d8c7df1`.
+- Original with both ABIs: SHA-256 `0d5ab2853d807f07d0776d5a2e692c3dbadd18a0bf0511c491fbb33c2bd355ec`. Its DEX files, startup asset and ARM64 libraries are identical. It declares API 29, but only API 32 is supported.
 
 ## Restoration
 PairIP moves parts of the app into programs for its own virtual machine and stops a re-signed app. `removePairipPatch` puts the original code back. It is a dependency of **Unlock premium**.

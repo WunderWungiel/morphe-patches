@@ -37,7 +37,9 @@ After a refactoring, the patched app should not change more than intended. Build
 ./scripts/compare-bundles.sh <old.mpp> <new.mpp> <original> "Unlock premium"
 ```
 
-It lists the APK entries that differ. Any changed line in an extension also changes its DEX file, because of the line numbers. This does not work for a new app version, which the old bundle rejects, or for a renamed patch.
+It lists the APK entries that differ and then exits with 1. Any changed line in an extension also changes its DEX file, because of the line numbers. If other DEX files differ, check which classes changed and why.
+
+The script cannot compare a new app version, which the old bundle rejects, or a renamed patch. It also stops if the old bundle fails `--validate`, for example because of wrong metadata that was fixed since. In the last two cases, patch with each bundle separately and compare the two APKs.
 
 ## Report
 
