@@ -100,10 +100,14 @@ public final class CloseToIcon {
 
     /** Called at the start of {@code HomeActivity.onWindowFocusChanged}. */
     public static void onHomeFocusChanged(Activity activity, boolean hasFocus) {
-        HANDLER.removeCallbacks(REFRESH);
-        if (hasFocus && returned && "samsung".equalsIgnoreCase(Build.MANUFACTURER)) {
-            home = new WeakReference<>(activity);
-            HANDLER.postDelayed(REFRESH, SETTLE_MS);
+        try {
+            HANDLER.removeCallbacks(REFRESH);
+            if (hasFocus && returned && "samsung".equalsIgnoreCase(Build.MANUFACTURER)) {
+                home = new WeakReference<>(activity);
+                HANDLER.postDelayed(REFRESH, SETTLE_MS);
+            }
+        } catch (Throwable error) {
+            Log.w(TAG, "Cannot handle the focus change", error);
         }
     }
 
