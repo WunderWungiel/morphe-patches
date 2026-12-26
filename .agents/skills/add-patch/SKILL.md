@@ -1,6 +1,6 @@
 ---
 name: add-patch
-description: Adds a new patch or feature to an app that this repository already patches (StepsApp, Flame, eduVULCAN, Fruit Ninja Classic, Niagara Launcher, MobiOffice), or extends what an existing patch does. Use it for requests such as "add a patch to Niagara that does X", "make Flame stop showing Y" or "can eduVULCAN also do Z", even when the user only describes the behavior they want and never says "patch". For an app without a package here use add-app, and for a newer app version use bump-app.
+description: Adds a new patch or feature to an app that this repository already patches, or extends what an existing patch does. Use it for requests such as "add a patch to <app> that does X", "make <app> stop showing Y" or "can <app> also do Z", even when the user only describes the behavior they want and never says "patch". For an app without a package here use add-app, and for a newer app version use bump-app.
 ---
 
 # Add a patch to a supported app

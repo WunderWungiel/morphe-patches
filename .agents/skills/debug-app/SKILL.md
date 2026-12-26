@@ -31,16 +31,14 @@ x86_64 images of Android 11 and newer also run ARM apps through translation. An 
 
 ## 2. Patch and install
 
-An update only installs over an app signed with the same key. Without `--keystore`, Desktop keeps the key next to its input, which `patch-app.sh` deletes. So patch for debugging with a fixed key:
+An update only installs over an app signed with the same key. Desktop keeps the key it signs with in `.cache/morphe/morphe-data/morphe.keystore`, so builds from `patch-app.sh` update each other as long as that file stays. Do not delete `.cache` without keeping it.
 
 ```bash
-./scripts/setup-tools.sh
-java -jar .cache/morphe/morphe-desktop.jar patch -p patches/build/libs/morphe-patches-<version>.mpp \
-    --keystore .local/debug.keystore --validate -o .cache/patched.apk <copy of the original>
+./scripts/patch-app.sh patches/build/libs/morphe-patches-<version>.mpp <original> .cache/patched.apk
 adb install -r .cache/patched.apk
 ```
 
-Use a copy of the original, and check the log for `ERROR`, `SEVERE` and `WARNING`, as `patch-app.sh` would.
+Name the bundle in full: older ones stay in `build/libs`, and `*.mpp` would pass them as further arguments.
 
 `INSTALL_FAILED_UPDATE_INCOMPATIBLE` means the installed app has another signature: it came from a store, or Morphe Manager or another key signed it. Uninstalling deletes the app's data, including logins and history, and may not be recoverable. Ask the user first, and say what will be lost. Do the same for `pm clear`. If they have the key that signed the installed app (Manager can export its own), use it instead.
 

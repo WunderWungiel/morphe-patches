@@ -1,6 +1,6 @@
 ---
 name: bump-app
-description: Moves this repository's Morphe patches to a new version or build of a supported app (StepsApp, Flame, eduVULCAN, Fruit Ninja Classic, Niagara Launcher, MobiOffice). Use it for requests such as "bump Flame to 1.16.4", "support StepsApp X.Y.Z", "there is a new Niagara version" or "add ARMv7 to this app", when the user supplies a newer APK, XAPK, APKM or APKS, or when a patch rejects an app because its version or hash differs.
+description: Moves this repository's Morphe patches to a new version or build of an app that it already supports. Use it for requests such as "bump <app> to 1.16.4", "support <app> X.Y.Z", "there is a new <app> version" or "add ARMv7 to this app", when the user supplies a newer APK, XAPK, APKM or APKS, or when a patch rejects an app because its version or hash differs.
 ---
 
 # Bump an app

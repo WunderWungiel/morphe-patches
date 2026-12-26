@@ -17,7 +17,7 @@ Set the variable of every app whose original is available:
 FLAME_TEST_ARCHIVE=... STEPSAPP_TEST_ARCHIVE=... EDUVULCAN_TEST_ARCHIVE=... FRUITNINJA_TEST_ARCHIVE=... ./gradlew build
 ```
 
-A test whose variable is unset is skipped, so check the number of skipped tests. Fruit Ninja needs one run for each of its two APKs. Niagara and MobiOffice have no archive tests.
+A test whose variable is unset is skipped, so check the number of skipped tests. Fruit Ninja needs one run for each of its two APKs. Apps without a variable there have no archive tests.
 
 ## 2. Patch the original
 

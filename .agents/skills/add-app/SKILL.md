@@ -1,6 +1,6 @@
 ---
 name: add-app
-description: Adds support for an Android app that this repository does not patch yet, from analyzing the APK, XAPK, APKM or APKS to the new package, compatibility data, tests, analysis and first patch. Use it for requests such as "can you patch this app", "add support for <new app>" or "unlock premium in <app>", or when the user supplies an archive of an app other than StepsApp, Flame, eduVULCAN, Fruit Ninja Classic, Niagara Launcher or MobiOffice.
+description: Adds support for an Android app that this repository does not patch yet, from analyzing the APK, XAPK, APKM or APKS to the new package, compatibility data, tests, analysis and first patch. Use it for requests such as "can you patch this app", "add support for <new app>" or "unlock premium in <app>", or when the user supplies an archive of an app that AGENTS.md does not list.
 ---
 
 # Add a new app
@@ -25,6 +25,10 @@ This decides how the app can be patched. `--entry <path> --out <folder>` extract
 | `assets/*.bundle` with a Hermes version | Hermes bytecode | exact hashes and bytes, see the Flame analysis |
 | `lib/*/libapp.so` (Flutter), `libil2cpp.so` (Unity) or the app's own libraries | native code | exact hashes and bytes, see [native.md](../bump-app/references/native.md) |
 
+For DEX, decompile the base APK with [jadx](https://github.com/skylot/jadx) (`jadx --no-res -d <scratch folder> base.apk`; it needs Java, and a non-zero exit for a few failed classes is normal). Obfuscated code still has its strings: `toString()` texts, preference keys and product IDs lead to the state behind a feature. Find the one place that all readers depend on, and check when it is first set.
+
+Look for code that reads the app's own signing certificate (`signingInfo`, `GET_SIGNING_CERTIFICATES`, `pairip`) and what it does with it, as it decides whether a re-signed app runs at all.
+
 Before writing code, tell the user what is feasible and what may break. A patched app is signed with another key, so sign-in with Google or others, Play Integrity and purchases can stop working, and a feature that the server checks cannot be unlocked in the app.
 
 ## 3. Create the package
@@ -41,12 +45,10 @@ Then write the patches with [add-patch](../add-patch/SKILL.md).
 
 The build and catalog pick up new patches by themselves. These lists do not, and are easy to forget:
 
-- `AGENTS.md`: the apps and their folders.
+- `AGENTS.md`: the apps and their folders. The skills rely on this list, so they name no apps to update.
 - `README.md`: supported ABIs, the development paragraph and the links to the analyses. The patch table is generated.
-- `docs/releases.md`: the apps in the default bundle.
-- The descriptions of the [bump-app](../bump-app/SKILL.md), [add-patch](../add-patch/SKILL.md), [debug-app](../debug-app/SKILL.md) and this skill.
 - With an extension: `registerExtension`, `processResources` and the test source set in `patches/build.gradle.kts`.
-- With archive tests: the environment variable in `patches/build.gradle.kts` and in [validate-patches](../validate-patches/SKILL.md).
+- [validate-patches](../validate-patches/SKILL.md): with archive tests, the environment variable there and in `patches/build.gradle.kts`.
 
 `grep -rniI '<another app>' --exclude-dir=build --exclude-dir=.git .` finds lists added since.
 
