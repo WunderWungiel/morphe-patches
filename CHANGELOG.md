@@ -1,3 +1,9 @@
+## [1.15.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.14.0...v1.15.0) (2026-12-26)
+
+### Features
+
+* **batteryguru:** unlock premium ([29aeb1f](https://github.com/WunderWungiel/morphe-patches/commit/29aeb1f2b5ab61785dafbaeb7ae8d19e2f08c4c2))
+
 ## [1.14.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.13.0...v1.14.0) (2026-12-26)
 
 ### Features

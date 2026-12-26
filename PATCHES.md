@@ -1,6 +1,16 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.0** (`main`) · **12 patches** across **6 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.15.0** (`main`) · **13 patches** across **7 apps** · back to [README](README.md)
+
+---
+
+## Battery Guru (com.paget96.batteryguru)
+
+**Supported versions:** `2.5.1.5`
+
+| Patch | Details |
+|---|---|
+| **Unlock premium** | Unlocks Battery Guru Premium, which also removes ads. |
 
 ---
 
