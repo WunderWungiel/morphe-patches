@@ -15,6 +15,7 @@ import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 
 /**
@@ -31,10 +32,6 @@ public final class TouchOverlay extends View implements Runnable {
     private static final String TAG = "NiagaraTouchOverlay";
     /** Removes the overlay if focus never arrives; it normally does after about 800 ms. */
     private static final long TIMEOUT_MS = 1500;
-    // Newer than the API this is compiled against.
-    private static final int TYPE_ACCESSIBILITY_OVERLAY = 2032;
-    private static final int SYSTEM_BARS = 7;
-    private static final int API_30 = 30;
     /** Height left free at the top: heads-up notifications sit there, below this window. */
     private static final int TOP_GAP_DP = 200;
     /** Passes a held tap on if focus does not arrive; it normally does after about 50 ms. */
@@ -66,41 +63,57 @@ public final class TouchOverlay extends View implements Runnable {
 
     /** Called at the start of {@code LockScreenService.onServiceConnected}. */
     public static void onServiceConnected(AccessibilityService connected) {
-        service = connected;
-        ClosingAnimation.restore(connected);
-        TouchSetup.onServiceConnected(connected);
+        try {
+            service = connected;
+            ClosingAnimation.restore(connected);
+            TouchSetup.onServiceConnected(connected);
+        } catch (Throwable error) {
+            Log.w(TAG, "Cannot use the accessibility service", error);
+        }
     }
 
     /** Called at the start of {@code LockScreenService.onUnbind}. */
     public static void onServiceUnbind(AccessibilityService unbound, Intent intent) {
-        if (service == unbound) {
-            if (current != null) {
-                current.remove();
+        try {
+            if (service == unbound) {
+                if (current != null) {
+                    current.remove();
+                }
+                service = null;
             }
-            service = null;
+        } catch (Throwable error) {
+            Log.w(TAG, "Cannot stop using the accessibility service", error);
         }
     }
 
     /** Called at the start of {@code HomeActivity.onWindowFocusChanged}. */
     public static void onHomeFocusChanged(Activity home, boolean hasFocus) {
-        TouchSetup.onHomeFocusChanged(home, hasFocus);
-        if (!hasFocus) {
-            return;
+        try {
+            TouchSetup.onHomeFocusChanged(home, hasFocus);
+            if (!hasFocus) {
+                return;
+            }
+            TouchOverlay overlay = current;
+            if (overlay != null && overlay.home == home) {
+                // Finishing the tap may already remove the overlay and clear `current`.
+                overlay.finishTap();
+                overlay.run();
+            }
+            // Covers a fresh start after a crash, when neither the service nor a Home intent arrives.
+            ClosingAnimation.restore(home);
+        } catch (Throwable error) {
+            Log.w(TAG, "Cannot handle the focus change", error);
         }
-        TouchOverlay overlay = current;
-        if (overlay != null && overlay.home == home) {
-            // Finishing the tap may already remove the overlay and clear `current`.
-            overlay.finishTap();
-            overlay.run();
-        }
-        // Covers a fresh start after a crash, when neither the service nor a Home intent arrives.
-        ClosingAnimation.restore(home);
     }
 
     /** Called at the start of {@code HomeActivity.onPause}: another app is coming to the front. */
     public static void onHomePause(Activity home) {
-        if (current != null && current.home == home) {
-            current.remove();
+        try {
+            if (current != null && current.home == home) {
+                current.remove();
+            }
+        } catch (Throwable error) {
+            Log.w(TAG, "Cannot handle the pause", error);
         }
     }
 
@@ -110,7 +123,7 @@ public final class TouchOverlay extends View implements Runnable {
 
     /** Returns false when the overlay cannot be used, so that the caller can fall back. */
     static boolean show(Activity home) {
-        if (service == null || Build.VERSION.SDK_INT < API_30 || isRotated()) {
+        if (service == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R || isRotated()) {
             return false;
         }
         if (current != null) {
@@ -135,7 +148,7 @@ public final class TouchOverlay extends View implements Runnable {
         return windows.getDefaultDisplay().getRotation() != Surface.ROTATION_0;
     }
 
-    private static WindowManager.LayoutParams layout(Activity home) throws ReflectiveOperationException {
+    private static WindowManager.LayoutParams layout(Activity home) {
         int gap = Math.round(TOP_GAP_DP * home.getResources().getDisplayMetrics().density);
         int height = home.getWindow().getDecorView().getHeight() - gap;
         if (height <= 0) {
@@ -143,16 +156,17 @@ public final class TouchOverlay extends View implements Runnable {
         }
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT, height,
-                TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                         | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
                 PixelFormat.TRANSLUCENT);
         params.gravity = Gravity.BOTTOM | Gravity.LEFT;
         params.setTitle("NiagaraTouchOverlay");
         // Leave the status bar and the gesture bar to the system, even while they are hidden.
-        Class<?> type = WindowManager.LayoutParams.class;
-        type.getMethod("setFitInsetsTypes", int.class).invoke(params, SYSTEM_BARS);
-        type.getMethod("setFitInsetsIgnoringVisibility", boolean.class).invoke(params, true);
+        // Not systemBars(), which newer Android versions extend with overlays of the system.
+        params.setFitInsetsTypes(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars()
+                | WindowInsets.Type.captionBar());
+        params.setFitInsetsIgnoringVisibility(true);
         return params;
     }
 

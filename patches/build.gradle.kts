@@ -34,7 +34,6 @@ val niagaraRuntimeLibraries = configurations.create("niagaraRuntimeLibraries")
 val niagaraRuntimeJars = files(provider {
     niagaraRuntimeLibraries.map { aar -> zipTree(aar).matching { include("classes.jar") }.singleFile }
 })
-val androidJson = configurations.create("androidJson")
 val cronetApi = configurations.create("cronetApi")
 // Compile-only: the app ships these classes itself.
 val cronetApiJar = files(provider { zipTree(cronetApi.singleFile).matching { include("classes.jar") }.singleFile })
@@ -50,12 +49,11 @@ dependencies {
     for (module in listOf("api", "provider", "aidl", "shared")) {
         niagaraRuntimeLibraries("dev.rikka.shizuku:$module:13.1.5@aar") { isTransitive = false }
     }
-    // Android ships org.json itself; this old release has the same methods.
-    androidJson("org.json:json:20080701")
     testImplementation("org.json:json:20240303")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.1")
     d8(libs.r8)
-    androidApi("com.google.android:android:4.1.1.4") { isTransitive = false }
+    // All of Android 11, which replaces an Android SDK. It also has hidden APIs, so check that an API is public.
+    androidApi("org.robolectric:android-all:11-robolectric-6757853") { isTransitive = false }
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
     // Android API level 26 is the minimum API the patches are compiled for (see buildAndroid).
@@ -133,7 +131,7 @@ fun registerExtension(
 }
 
 val stepsAppRuntimeDex = registerExtension("StepsApp", 32, files())
-val niagaraRuntimeDex = registerExtension("Niagara", 26, androidApi + androidJson + niagaraRuntimeJars)
+val niagaraRuntimeDex = registerExtension("Niagara", 26, androidApi + niagaraRuntimeJars)
 tasks.named<Zip>("niagaraRuntimeJar") {
     // Filtering here rather than in from() lets Gradle notice when the filter changes.
     from(provider { niagaraRuntimeJars.map { jar -> zipTree(jar).matching { include("rikka/**", "moe/shizuku/**") } } })
@@ -150,7 +148,7 @@ sourceSets["test"].java.apply {
     // These need a newer Android API than the test classpath offers.
     exclude("**/WebMessages.java", "**/AppAccounts.java", "**/AppDatabase.java", "**/AppMessages.java", "**/CredentialStore.java", "**/LoginDialog.java", "**/WidgetLifetime.java",
         "**/ClosingAnimation.java", "**/TouchOverlay.java", "**/TouchReleaseActivity.java", "**/OpenMeteo.java", "**/WeatherApp.java",
-        "**/CloseToIcon.java", "**/IconFinder.java", "**/ShellService.java",
+        "**/CloseToIcon.java", "**/IconFinder.java", "**/IconSearch.java", "**/ShellService.java",
         "**/ShizukuAccess.java", "**/TouchSetup.java")
 }
 tasks.compileTestJava { options.release.set(11) }

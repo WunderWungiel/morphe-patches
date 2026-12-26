@@ -72,13 +72,15 @@ final class MessagesRequest extends UrlRequest {
     }
 
     private String work(long started) {
+        MessagesProtocol.Operation operation = null;
         try {
             byte[] sent = readUpload();
-            MessagesProtocol.Operation operation = MessagesProtocol.operation(method, url);
+            operation = MessagesProtocol.operation(method, url);
             if (operation == null) return MessagesProtocol.failure();
             JsonElement body = sent == null ? null : JsonParser.parseString(new String(sent, StandardCharsets.UTF_8));
             return MessagesProtocol.success(backend.handle(new MessagesBackend.Call(operation, MessagesProtocol.query(url), body, started)));
         } catch (Throwable ex) {
+            ErrorLog.log((operation == null ? "Request" : operation) + " failed", ex);
             // Details can contain account data, so the app only receives a fixed message.
             return MessagesProtocol.failure();
         }
@@ -148,6 +150,7 @@ final class MessagesRequest extends UrlRequest {
                 try {
                     step.run();
                 } catch (Throwable ex) {
+                    ErrorLog.log("Cannot deliver an answer", ex);
                     finish();
                 }
             });

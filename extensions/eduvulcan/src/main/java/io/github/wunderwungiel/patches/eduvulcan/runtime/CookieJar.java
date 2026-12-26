@@ -91,6 +91,7 @@ public final class CookieJar {
                 jar.cookies.add(cookie);
             }
         } catch (RuntimeException ex) {
+            ErrorLog.log("Cannot read the saved cookies", ex);
             jar.cookies.clear();
         }
         return jar;

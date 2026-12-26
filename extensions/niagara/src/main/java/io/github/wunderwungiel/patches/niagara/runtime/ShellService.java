@@ -121,8 +121,7 @@ public final class ShellService extends Binder {
         attach.recycle();
         attached.recycle();
         Bundle bundle = new Bundle();
-        // Newer than the API this is compiled against.
-        Bundle.class.getMethod("putBinder", String.class, IBinder.class).invoke(bundle, CHIPS, source);
+        bundle.putBinder(CHIPS, source);
         Parcel call = Parcel.obtain();
         call.writeInterfaceToken(GESTURES);
         call.writeInt(1);

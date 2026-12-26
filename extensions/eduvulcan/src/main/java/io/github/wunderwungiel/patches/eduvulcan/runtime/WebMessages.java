@@ -5,11 +5,12 @@ import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
 import android.os.Bundle;
 import android.os.FileObserver;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 import android.webkit.WebSettings;
 import java.lang.ref.WeakReference;
 import java.util.Collections;
@@ -25,7 +26,6 @@ import org.chromium.net.CronetEngine;
 
 /** Entry points called from the patched app. All state is shared by every engine of the process. */
 public final class WebMessages {
-    private static final String TAG = "EduVulcanMessages";
     private static final String MANAGE = "webmsg_login";
     private static final long TIMEOUT_MS = 20000;
     private static WebMessages instance;
@@ -64,26 +64,21 @@ public final class WebMessages {
 
     /** Called from CronetEngine.Builder.build, also in background engines, which never start an Activity. */
     public static CronetEngine wrap(CronetEngine original) {
-        MessagesClient client = get().client;
-        return new MessagesEngine(original, call -> {
-            try {
-                return client.handle(call);
-            } catch (Exception ex) {
-                log(call.operation + " failed", ex);
-                throw ex;
-            }
-        }, TIMEOUT_MS);
-    }
-
-    /** Leaves out the exception's message, which can contain account data. A session's reason is a fixed word. */
-    static void log(String text, Exception ex) {
-        String reason = ex instanceof SessionException ? " " + ((SessionException) ex).reason : "";
-        Log.w(TAG, text + ": " + ex.getClass().getSimpleName() + reason);
+        try {
+            return new MessagesEngine(original, get().client::handle, TIMEOUT_MS);
+        } catch (Exception ex) {
+            ErrorLog.log("Cannot answer Messages requests", ex);
+            return original;
+        }
     }
 
     /** Called from MainActivity.onFlutterUiDisplayed. */
     public static void start(Activity activity) {
-        get().shown(activity);
+        try {
+            get().shown(activity);
+        } catch (Exception ex) {
+            ErrorLog.log("Cannot use the activity", ex);
+        }
     }
 
     private static synchronized WebMessages get() {
@@ -105,7 +100,7 @@ public final class WebMessages {
                 accounts();
             } catch (Exception ex) {
                 // The database was busy. The next change or request checks again.
-                log("Cannot check the accounts", ex);
+                ErrorLog.log("Cannot check the accounts", ex);
             }
         }, 300, TimeUnit.MILLISECONDS);
     }
@@ -142,21 +137,17 @@ public final class WebMessages {
         });
     }
 
-    /** The visible control that shows, replaces or deletes the saved login. Reflection: the stubs predate shortcuts. */
+    /** The visible control that shows, replaces or deletes the saved login. */
     private void addShortcut() {
         try {
             Intent intent = new Intent(Intent.ACTION_MAIN).setClassName(context, "pl.edu.vulcan.MainActivity").putExtra(MANAGE, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            Class<?> type = Class.forName("android.content.pm.ShortcutInfo$Builder");
-            Object builder = type.getConstructor(Context.class, String.class).newInstance(context, MANAGE);
-            type.getMethod("setShortLabel", CharSequence.class).invoke(builder, "Logowanie Wiadomości");
-            type.getMethod("setIntent", Intent.class).invoke(builder, intent);
-            Object manager = context.getSystemService("shortcut");
-            manager.getClass().getMethod("addDynamicShortcuts", List.class)
-                .invoke(manager, Collections.singletonList(type.getMethod("build").invoke(builder)));
-        } catch (ReflectiveOperationException | RuntimeException ex) {
+            ShortcutInfo shortcut = new ShortcutInfo.Builder(context, MANAGE)
+                .setShortLabel("Logowanie Wiadomości").setIntent(intent).build();
+            context.getSystemService(ShortcutManager.class).addDynamicShortcuts(Collections.singletonList(shortcut));
+        } catch (RuntimeException ex) {
             // The dialog remains reachable when an account needs the saved login.
-            log("Cannot add the login shortcut", ex);
+            ErrorLog.log("Cannot add the login shortcut", ex);
         }
     }
 
@@ -166,7 +157,7 @@ public final class WebMessages {
         }
 
         @Override public WebSession open(MailboxBinding binding) throws Exception {
-            String agent = (String) WebSettings.class.getMethod("getDefaultUserAgent", Context.class).invoke(null, context);
+            String agent = WebSettings.getDefaultUserAgent(context);
             return new WebSession(new PortalSite(binding.tenant), binding.box, new HttpTransport(), new SavedLogin(binding.account),
                 CookieJar.parse(CredentialStore.cookies(context, binding.account)), agent + " MobileAgent/1.0.0", Thread::sleep);
         }
@@ -176,7 +167,7 @@ public final class WebMessages {
                 return AppMessages.read(context, binding.box);
             } catch (RuntimeException ex) {
                 // Without this knowledge every message is fetched again, which is slower but still correct.
-                log("Cannot read the stored messages", ex);
+                ErrorLog.log("Cannot read the stored messages", ex);
                 return Collections.emptyMap();
             }
         }

@@ -2,16 +2,16 @@ package io.github.wunderwungiel.patches.eduvulcan.runtime;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonParser;
-import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.security.spec.AlgorithmParameterSpec;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
@@ -67,7 +67,7 @@ final class CredentialStore {
         } catch (GeneralSecurityException | IllegalArgumentException ex) {
             if (ex instanceof GeneralSecurityException && !SecretBox.unreadable(ex)) throw ex;
             // Restored from a backup or damaged. Without it the app asks for the login again.
-            WebMessages.log("Removed an unreadable login", ex);
+            ErrorLog.log("Removed an unreadable login", ex);
             clear(context, account);
             return null;
         }
@@ -87,7 +87,7 @@ final class CredentialStore {
             String name = "cookies." + id(account);
             return key == null || !prefs(context).contains(name) ? "[]" : open(context, key, name);
         } catch (Exception ex) {
-            WebMessages.log("Cannot read the saved session", ex);
+            ErrorLog.log("Cannot read the saved session", ex);
             return "[]"; // a lost session is renewed with the login
         }
     }
@@ -182,16 +182,13 @@ final class CredentialStore {
         return store;
     }
 
-    /** Reflection because the compile-time Android stubs predate the Keystore API. */
     private static SecretKey createKey() throws Exception {
-        Class<?> type = Class.forName("android.security.keystore.KeyGenParameterSpec$Builder");
-        Object builder = type.getConstructor(String.class, int.class).newInstance(ALIAS, 3); // encrypt and decrypt
-        type.getMethod("setBlockModes", String[].class).invoke(builder, (Object) new String[]{"GCM"});
-        type.getMethod("setEncryptionPaddings", String[].class).invoke(builder, (Object) new String[]{"NoPadding"});
-        type.getMethod("setKeySize", int.class).invoke(builder, 256);
-        Method build = type.getMethod("build");
         KeyGenerator generator = KeyGenerator.getInstance("AES", "AndroidKeyStore");
-        generator.init((AlgorithmParameterSpec) build.invoke(builder));
+        generator.init(new KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            .build());
         return generator.generateKey();
     }
 }

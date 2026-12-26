@@ -29,10 +29,14 @@ public final class MailboxBinding {
                 !mobile.getPath().startsWith("/" + tenant + "/")) return null;
             JsonObject values = JsonParser.parseString(payload).getAsJsonObject();
             if (values.get("state").getAsInt() != 0) return null;
-            String box = JsonParser.parseString(values.get("message_box").getAsString()).getAsJsonObject().get("GlobalKey").getAsString();
+            JsonElement mailbox = values.get("message_box");
+            // An account without Messages.
+            if (mailbox == null || mailbox.isJsonNull()) return null;
+            String box = JsonParser.parseString(mailbox.getAsString()).getAsJsonObject().get("GlobalKey").getAsString();
             JsonElement pupil = values.get("pupil__id");
             return box.isEmpty() ? null : new MailboxBinding(account, tenant, box, pupil == null || pupil.isJsonNull() ? "" : pupil.getAsString());
         } catch (RuntimeException ex) {
+            ErrorLog.log("Cannot read an account", ex);
             return null;
         }
     }

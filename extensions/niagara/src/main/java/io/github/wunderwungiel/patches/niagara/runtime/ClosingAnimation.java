@@ -1,10 +1,10 @@
 package io.github.wunderwungiel.patches.niagara.runtime;
 
-import android.content.ContentResolver;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Process;
+import android.provider.Settings;
 import android.util.Log;
 
 /**
@@ -17,7 +17,7 @@ import android.util.Log;
 final class ClosingAnimation {
     private static final String TAG = "NiagaraClosingAnimation";
     private static final String PERMISSION = "android.permission.WRITE_SECURE_SETTINGS";
-    private static final String SCALE = "animator_duration_scale";
+    private static final String SCALE = Settings.Global.ANIMATOR_DURATION_SCALE;
     private static final String PREFERENCES = "wunder_closing_animation";
 
     private ClosingAnimation() {
@@ -57,17 +57,12 @@ final class ClosingAnimation {
         }
     }
 
-    // Settings.Global is newer than the API this is compiled against.
-    private static float getScale(Context context) throws ReflectiveOperationException {
-        return (Float) Class.forName("android.provider.Settings$Global")
-                .getMethod("getFloat", ContentResolver.class, String.class, float.class)
-                .invoke(null, context.getContentResolver(), SCALE, 1f);
+    private static float getScale(Context context) {
+        return Settings.Global.getFloat(context.getContentResolver(), SCALE, 1f);
     }
 
-    private static boolean putScale(Context context, float scale) throws ReflectiveOperationException {
-        return (Boolean) Class.forName("android.provider.Settings$Global")
-                .getMethod("putFloat", ContentResolver.class, String.class, float.class)
-                .invoke(null, context.getContentResolver(), SCALE, scale);
+    private static boolean putScale(Context context, float scale) {
+        return Settings.Global.putFloat(context.getContentResolver(), SCALE, scale);
     }
 
     private static SharedPreferences preferences(Context context) {
