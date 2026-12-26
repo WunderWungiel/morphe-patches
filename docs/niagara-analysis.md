@@ -17,7 +17,7 @@ One UI Home (`com.sec.android.app.launcher`, log tag `HoneySpace`) covers the ho
 
 Touches alone were not enough for scrolling. On every Home intent Niagara slides the list in with a spring that sets the offset of `RubberBandLayout` on every frame for about 0.5 s. Dragging the list past its end changes the same offset, so the spring undid it. `TouchLockoutEdits.stopSpringOnDrag` makes `setOverscroll(int)`, which only drags call, cancel that spring first; Niagara's other spring still brings the list back on release. The spring class, its field and its cancel method are R8-renamed. `cancel()` is found by its AndroidX error message, and the field as the only spring of the list that `HomeActivity` reads.
 
-The [README](../README.md#niagara-touch-delay-setup) has the steps for the user. The patch does nothing on other phones, on the lock screen or when Niagara already has focus. The delay remains when Android starts Niagara from scratch, because `onNewIntent` is not called then.
+The [patch notes](patch-notes.md#niagara-touch-delay-setup) has the steps for the user. The patch does nothing on other phones, on the lock screen or when Niagara already has focus. The delay remains when Android starts Niagara from scratch, because `onNewIntent` is not called then.
 
 Times from the release of the swipe on a Galaxy S25 (One UI 9), which explain the design:
 

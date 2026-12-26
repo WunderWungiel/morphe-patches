@@ -46,7 +46,6 @@ Then write the patches with [add-patch](../add-patch/SKILL.md).
 The build and catalog pick up new patches by themselves. These lists do not, and are easy to forget:
 
 - `AGENTS.md`: the apps and their folders. The skills rely on this list, so they name no apps to update.
-- `README.md`: supported ABIs, the development paragraph and the links to the analyses. The patch table is generated.
 - With an extension: `registerExtension`, `processResources` and the test source set in `patches/build.gradle.kts`.
 - [validate-patches](../validate-patches/SKILL.md): with archive tests, the environment variable there and in `patches/build.gradle.kts`.
 
