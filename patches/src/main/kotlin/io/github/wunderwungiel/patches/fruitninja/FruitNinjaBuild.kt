@@ -45,6 +45,7 @@ internal enum class FruitNinjaBuild(
             name = "Fruit Ninja Classic",
             apkFileType = ApkFileType.APK,
             appIconColor = 0x563019,
+            signatures = setOf("c3e0ef6a2f0ab978a9bbea30af5e216a8140037ab9349cadadbd34862cf316b9"),
             targets = listOf(AppTarget(
                 version = version,
                 versionCodes = entries.associate { it.abi to it.versionCode },

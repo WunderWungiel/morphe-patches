@@ -41,8 +41,10 @@ internal object EduVulcanBuild {
     val compatibility = Compatibility(
         packageName = packageName,
         name = "eduVULCAN",
-        apkFileType = ApkFileType.APKS,
+        // The APKPure XAPK of this version is a different build.
+        apkFileType = ApkFileType.APKS_REQUIRED,
         appIconColor = 0x006BD6,
+        signatures = setOf("7fbb10cf07b3029bb74efbe528167dad4fe4adb92dac2b650d18cba3b71f6388"),
         targets = listOf(AppTarget(
             version = version,
             versionCodes = mapOf(SupportedAbi.ARM64_V8A to versionCode),

@@ -23,6 +23,7 @@ internal object FlameBuild {
         name = "Habit Tracker - Flame",
         apkFileType = ApkFileType.XAPK,
         appIconColor = 0xFF5504,
+        signatures = setOf("96e238c12937a4eda1bf44e605b4c66aa3e8844765bf171e30c574b6824b31d2"),
         targets = listOf(AppTarget(
             version = version,
             // The base APK's edited files are byte-identical in the ARM64 and ARMv7 downloads.

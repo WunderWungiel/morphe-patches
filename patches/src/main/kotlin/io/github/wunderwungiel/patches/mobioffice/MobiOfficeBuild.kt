@@ -5,7 +5,6 @@ import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.SupportedAbi
 
 internal object MobiOfficeBuild {
     const val packageName = "com.mobisystems.office"
@@ -18,15 +17,11 @@ internal object MobiOfficeBuild {
         name = "MobiOffice",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x28C6FF,
+        signatures = setOf("803ba25a33c865c0bd69786b13ef2bf88915e0d09764b9948fb36adef6318b26"),
         targets = listOf(AppTarget(
             version = version,
             // The DEX files are identical in the ARM64 and universal downloads, and the patch edits only DEX code.
-            versionCodes = mapOf(
-                SupportedAbi.ARM64_V8A to versionCode,
-                SupportedAbi.ARMEABI_V7A to versionCode,
-                SupportedAbi.X86_64 to versionCode,
-                SupportedAbi.X86 to versionCode,
-            ),
+            versionCode = versionCode,
             // The APKMirror APKM that Manager looks for needs API 32; only the APKCube ARM64 download needs less, API 29.
             minSdk = minSdk,
             isExperimental = false,

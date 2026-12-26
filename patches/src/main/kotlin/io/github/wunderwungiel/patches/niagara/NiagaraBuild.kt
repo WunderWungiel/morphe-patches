@@ -5,7 +5,6 @@ import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.SupportedAbi
 import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 
@@ -27,15 +26,11 @@ internal object NiagaraBuild {
         name = "Niagara Launcher",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x02193A,
+        signatures = setOf("ccb918002c40334b416899258de4f730a36c5d38821b3cb6fcb8c15a4b8198ed"),
         targets = listOf(AppTarget(
             version = version,
             // One universal APK. The patches never touch native libraries, so every ABI shares the same edits.
-            versionCodes = mapOf(
-                SupportedAbi.ARM64_V8A to versionCode,
-                SupportedAbi.ARMEABI_V7A to versionCode,
-                SupportedAbi.X86_64 to versionCode,
-                SupportedAbi.X86 to versionCode,
-            ),
+            versionCode = versionCode,
             minSdk = 26,
             isExperimental = false,
         )),

@@ -34,6 +34,7 @@ internal object StepsAppBuild {
         name = "StepsApp",
         apkFileType = ApkFileType.XAPK,
         appIconColor = 0x00CFFF,
+        signatures = setOf("63e7caf7c3f7ba0c038b9956d1d05481afc84620bb69475410c52af28c4dcb69"),
         targets = builds.map { build -> AppTarget(
             version = build.version,
             versionCodes = StepsAppAbi.entries.associate { it.abi to build.versionCode.toInt() },
