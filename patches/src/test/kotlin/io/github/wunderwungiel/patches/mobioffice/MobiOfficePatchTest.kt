@@ -16,7 +16,7 @@ class MobiOfficePatchTest {
         val target = compatibility.targets.single()
         assertEquals("17.0.61953", target.version)
         assertEquals(SupportedAbi.entries.associateWith { 61953 }, target.versionCodes)
-        assertEquals(29, target.minSdk)
+        assertEquals(32, target.minSdk)
         assertFalse(target.isExperimental)
     }
 

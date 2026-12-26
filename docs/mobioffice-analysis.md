@@ -22,7 +22,7 @@ Comparing the reference mod `MobiOffice-Premium-v16.5.60515_build_60515-Mod_v2.a
   - `GoPremium.a.shouldCheckIfPurchased()` returns false and `GoPremium.startAddOnsIfPremiumAndFinish()` returns immediately.
 
 ## Validation
-- Verified: Morphe Desktop applied the patch to the universal APKM with `--validate`, and every fingerprint matched exactly one method. Comparing all classes with the original showed changes in only six: `Lyve`, `dad`, `LicenseLevel`, `SerialNumber2Office`, `GoPremium` and its base class. The only write of the premium flag left in the app is the new one. `LicenseLevel.a(String)` is unchanged. `--validate` also reports that this archive needs API 32 while the patch declares 29; that is the minimum of the ARM64 download. The APKCube APKS has the same DEX files, but was not patched again after the move to fingerprints.
+- Verified: Morphe Desktop applied the patch to the universal APKM with `--validate`, and every fingerprint matched exactly one method. Comparing all classes with the original showed changes in only six: `Lyve`, `dad`, `LicenseLevel`, `SerialNumber2Office`, `GoPremium` and its base class. The only write of the premium flag left in the app is the new one. `LicenseLevel.a(String)` is unchanged. The patch declares API 32, the minimum of this archive, because Manager sends users to APKMirror. The ARM64 download would also run on API 29. The APKCube APKS has the same DEX files, but was not patched again after the move to fingerprints.
 - Not verified: installation, startup, Premium status/labels, paywall disappearance, PDF/font/add-on features and persistence on a device or emulator are pending. No device test has been run. Other ABIs have not been tested.
 
 ## Testing an update

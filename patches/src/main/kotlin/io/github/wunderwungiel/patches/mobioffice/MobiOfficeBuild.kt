@@ -11,7 +11,7 @@ internal object MobiOfficeBuild {
     const val packageName = "com.mobisystems.office"
     const val version = "17.0.61953"
     const val versionCode = 61953
-    const val minSdk = 29
+    const val minSdk = 32
 
     val compatibility = Compatibility(
         packageName = packageName,
@@ -27,7 +27,7 @@ internal object MobiOfficeBuild {
                 SupportedAbi.X86_64 to versionCode,
                 SupportedAbi.X86 to versionCode,
             ),
-            // The universal bundle needs API 32; the ARM64 one needs API 29.
+            // The APKMirror APKM that Manager looks for needs API 32; only the APKCube ARM64 download needs less, API 29.
             minSdk = minSdk,
             isExperimental = false,
         )),
