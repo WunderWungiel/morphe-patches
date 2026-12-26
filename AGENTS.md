@@ -14,9 +14,9 @@ Each app has an analysis in `docs/`: how its patches work, what to check in a ne
 
 ## Repository layout
 
-This repository builds Wunder’s personal-use Morphe patches for StepsApp, Flame, eduVULCAN, Fruit Ninja Classic, Niagara Launcher and MobiOffice.
+This repository builds Wunder’s personal-use Morphe patches for StepsApp, Flame, eduVULCAN, Fruit Ninja Classic, Niagara Launcher, MobiOffice and Battery Guru.
 
-- Kotlin patches live under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`. Keep app-specific compatibility, signatures and edits inside `stepsapp/`, `flame/`, `eduvulcan/`, `fruitninja/`, `niagara/` or `mobioffice/`. App packages must not import one another.
+- Kotlin patches live under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`. Keep app-specific compatibility, signatures and edits inside `stepsapp/`, `flame/`, `eduvulcan/`, `fruitninja/`, `niagara/`, `mobioffice/` or `batteryguru/`. App packages must not import one another.
 - Shared native validation and edit primitives live in `shared/native/`. Catalog generation lives in `util/`. Tests mirror the main Kotlin packages under `patches/src/test/kotlin/`.
 - The extensions, Java code added to the apps, live in `extensions/<app>/src/main/java/`. Keep their package names in sync with the patch-side DEX descriptors. They have no Gradle projects of their own, because the Morphe plugin needs an Android SDK for those; `patches/build.gradle.kts` compiles them to `extensions/<app>.mpe`.
 
