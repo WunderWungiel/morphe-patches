@@ -1,6 +1,5 @@
 package io.github.wunderwungiel.patches.fruitninja
 
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.rawResourcePatch
 import io.github.wunderwungiel.patches.shared.native.NativeLibraries
 import io.github.wunderwungiel.patches.shared.native.armOnly
@@ -16,7 +15,8 @@ val fixHighRefreshRatePatch = rawResourcePatch(
     execute {
         val build = FruitNinjaBuild.forMetadata(packageMetadata)
         val library = get(build.libraryPath)
-        if (!library.isFile) throw PatchException("Missing Fruit Ninja native library.")
+        if (!library.isFile) throw NativeLibraries.missing("Fruit Ninja Classic",
+            if (build == FruitNinjaBuild.ARM64) "ARM64" else "ARMv7")
         library.writeBytes(RefreshRateEdits.apply(library.readBytes(), build))
         NativeLibraries.otherAbiDirectories(build.libraryPath, listApkEntries("lib/"), get("lib")).forEach { delete(it) }
     }

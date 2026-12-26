@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.SupportedAbi
 import io.github.wunderwungiel.patches.shared.native.NativeBuild
 import io.github.wunderwungiel.patches.shared.native.NativeEdit
+import io.github.wunderwungiel.patches.shared.native.NativeLibraries
 import io.github.wunderwungiel.patches.shared.native.NativePatcher
 import io.github.wunderwungiel.patches.shared.native.NativePattern
 import io.github.wunderwungiel.patches.shared.native.NativeReplacement
@@ -138,9 +139,7 @@ internal object EduVulcanBuild {
     )
 
     fun patchNative(library: File, apply: (ByteArray) -> ByteArray) {
-        if (!library.isFile) {
-            throw PatchException("ARM64 libapp.so is missing. Select the complete APKS/XAPK or a merged APK, not the base split.")
-        }
+        if (!library.isFile) throw NativeLibraries.missing("eduVULCAN", "ARM64")
         library.writeBytes(apply(library.readBytes()))
     }
 }

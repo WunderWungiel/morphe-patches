@@ -124,7 +124,8 @@ class StepsAppPatchTest {
                 StepsAppResources.entries(emptyList(), libs, "lib")))
             assertEquals(entries, StepsAppResources.entries(entries, libs, "lib"))
             assertEquals(listOf(StepsAppAbi.ARM64), StepsAppResources.supportedAbis(entries))
-            assertFailsWith<PatchException> { StepsAppResources.supportedAbis(emptyList()) }
+            val missing = assertFailsWith<PatchException> { StepsAppResources.supportedAbis(emptyList()) }
+            assertContains(missing.message!!, "No ARM64 or ARMv7 libraries found in StepsApp")
             val error = assertFailsWith<PatchException> {
                 StepsAppResources.supportedAbis(listOf("lib/x86/libpairipcore.so"))
             }

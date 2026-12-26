@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.rawResourcePatch
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import io.github.wunderwungiel.patches.shared.native.NativeLibraries
 import io.github.wunderwungiel.patches.shared.native.armOnly
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -76,9 +77,10 @@ internal object StepsAppResources {
     /** Every analyzed ABI in the app. All of them are restored, so a universal input stays universal. */
     fun supportedAbis(entries: List<String>): List<StepsAppAbi> {
         val found = architectures(entries)
+        if (found.isEmpty()) throw NativeLibraries.missing("StepsApp", "ARM64 or ARMv7")
         return StepsAppAbi.entries.filter { it.directory in found }.ifEmpty {
             throw PatchException("Only the analyzed ARM64 and ARMv7 StepsApp split sets are accepted. " +
-                "Found native architectures: ${found.sorted().joinToString().ifEmpty { "none" }}.")
+                "Found native architectures: ${found.sorted().joinToString()}.")
         }
     }
 
