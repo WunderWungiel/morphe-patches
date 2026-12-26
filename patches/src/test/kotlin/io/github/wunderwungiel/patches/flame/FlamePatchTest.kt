@@ -36,7 +36,7 @@ class FlamePatchTest {
     fun `unknown and truncated assets fail closed`() {
         for (bytes in listOf(byteArrayOf(), ByteArray(128), ByteArray(7_051_512))) {
             assertFailsWith<PatchException> { PremiumEdits.apply(bytes) }
-            assertFailsWith<PatchException> { SigningCompatibility.validate(bytes) }
+            assertFailsWith<PatchException> { FlameBuild.validateStartupDex(bytes) }
         }
     }
 
@@ -44,8 +44,8 @@ class FlamePatchTest {
     fun `integration - exact Hermes edits preserve all unrelated bytes and checksum`() {
         val path = System.getProperty("flame.test.archive")
         assumeTrue(!path.isNullOrBlank(), "Set FLAME_TEST_ARCHIVE to the authorized original")
-        val (original, startupDex) = AppArchive(path!!).use { it.read(FlameBuild.assetPath) to it.read(SigningCompatibility.dexPath) }
-        SigningCompatibility.validate(startupDex)
+        val (original, startupDex) = AppArchive(path!!).use { it.read(FlameBuild.assetPath) to it.read(FlameBuild.startupDexPath) }
+        FlameBuild.validateStartupDex(startupDex)
         val patched = PremiumEdits.apply(original)
         assertEquals(FlameBuild.patchedSha256, NativePatcher.sha256(patched))
         assertEquals(original.size, patched.size)
