@@ -13,6 +13,8 @@ When ready to publish, open **Actions → Release → Run workflow**, select **m
 | `bump(<app>):` | Patch | 🚀 Updated App Support |
 | `chore:`, `docs:`, `refactor:` | None | Hidden |
 
+`<app>` is the exact name from the app's `Compatibility`, such as `Niagara Launcher`, also for `feat` and `fix`. A change to one existing patch adds its name, as in `Niagara Launcher - Unlock premium`, except for `Habit Tracker - Flame`, whose own ` - ` keeps Manager from recognizing it with a patch name. Manager reads `CHANGELOG.md` from `main` and shows an update for a patched app only if a newer release has an entry for that name. With another scope, such as `niagara`, it downloads the new patches but shows no update. If a release went out with a wrong scope, correct it in `CHANGELOG.md` on `main`.
+
 Version selection still follows commit messages since the previous release. If there are no pending eligible commits, no release is created. Manual runs on other branches only build and test. The release job uses the workflow's `GITHUB_TOKEN`. Branch protection must permit the release job to push its generated commit to `main`.
 
 The pipeline generates `CHANGELOG.md`, `patches-bundle.json`, `patches-list.json` and the bundle version. Catalog URLs derive from the GitHub repository running the workflow. `patches-bundle.json` is pushed in a second commit after the release is published, so Manager never sees a version whose download does not exist yet. If only that last step fails, the release exists but Manager does not offer it: update `patches-bundle.json` on `main` to that release. Do not edit these generated files by hand otherwise. Only the `.mpp` bundle is attached to the release; app archives and signing keys stay local.
