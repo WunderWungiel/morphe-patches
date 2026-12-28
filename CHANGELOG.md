@@ -1,3 +1,9 @@
+## [1.15.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.15.0...v1.15.1) (2026-12-28)
+
+### Bug Fixes
+
+* **niagara:** skip the copy protection check ([25050a4](https://github.com/WunderWungiel/morphe-patches/commit/25050a4084756c0691c6cafc2e46adcc04d28720))
+
 ## [1.15.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.14.0...v1.15.0) (2026-12-26)
 
 ### Features
