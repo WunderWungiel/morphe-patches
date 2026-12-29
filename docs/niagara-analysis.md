@@ -53,7 +53,9 @@ The account state has three flags: Pro, account access and trial. The patch sets
 
 Niagara's copy protection notices when the first flag says Pro but the stored token does not contain `"pro":true`. The check runs when a known entry of the app list is updated, and searches the token for the three base64 forms of the claim (`byI6dHJ1`, `cm8iOnRy`, `cHJvIjp0`). If it finds none, it sets the bits 1, 4, 16 and 2048 in the `flags` column of the `App` table and repeats after 0.3 s, about as often as the package name has characters. Entries with bit 16 make Niagara show a tile with hundreds of digits on the home screen, the `channel_version` tip.
 
-Without Pro, Niagara skips the search and clears these bits. The patch therefore replaces the Pro flag with false where this check reads it (`ProTokenCheckFingerprint`), and nowhere else. Entries that an earlier patched version already marked are cleared when Niagara next updates them, so the tile can stay until then.
+Without Pro, Niagara skips the search and clears these bits. The patch therefore replaces the Pro flag with false where this check reads it (`ProTokenCheckFingerprint`), and nowhere else. Entries that an earlier patched version already marked are cleared when Niagara next updates them, which for most apps is when the app itself is updated. Installing the same Niagara version again does not update them. One marked entry that is not hidden is enough for the tile, and Niagara adds the tile when it loads the database.
+
+To clear the marks at once, install the fixed version, type `/ba` in Niagara's search and press Enter, wait a few seconds, then force stop Niagara and open it again. `/ba` is the hidden command `REFRESH_APPS`, which updates every entry. On a version without the fix it does not clear them.
 
 ## Weather patches
 Niagara's `weather2` request needs an account; without one it fails with `st missing` before anything is sent. **Use Open-Meteo weather** runs first in that coroutine:
@@ -96,7 +98,7 @@ A fingerprint that still matches is not enough. Check these too:
 One UI updates can break the Samsung patches as well, so repeat the measurements above on the phone.
 
 ## Not tested
-- **1.16.42 on a phone:** the touch delay and starting apps, both weather patches, the Pro state and trial prompt, and whether the block of numbers stays away. The touch delay was last measured with 1.16.37 and closing into the icon with 1.16.42, both on a Galaxy S25.
+- **1.16.42 on a phone:** the touch delay and starting apps, both weather patches, and the Pro state and trial prompt. The touch delay was last measured with 1.16.37 and closing into the icon with 1.16.42, both on a Galaxy S25.
 - **Touch delay:** the lock screen, real fingers, dragging an app out of a long press, a held tap that ends by focus or timeout, and denying the Shizuku request.
 - **Close to icon:** work profile apps and the effect on the battery.
 - ARMv7, x86 and x86_64.
