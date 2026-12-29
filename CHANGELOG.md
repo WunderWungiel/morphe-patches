@@ -1,3 +1,9 @@
+## [1.16.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.16.0...v1.16.1) (2026-12-29)
+
+### 🚀 Updated App Support
+
+* **Niagara Launcher:** support 1.16.43 ([31a72e9](https://github.com/WunderWungiel/morphe-patches/commit/31a72e92f5b5a130adb5034db8bfdb157043edf9))
+
 ## [1.16.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.15.1...v1.16.0) (2026-12-29)
 
 ### Features
