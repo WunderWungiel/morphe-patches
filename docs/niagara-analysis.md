@@ -1,8 +1,8 @@
 # Niagara Launcher analysis
 
 ## Supported build
-- `bitpit.launcher` 1.16.42 (1649), Android 8 / API 26+. The patches change only DEX code and the manifest, so all four ABIs are supported.
-- Original: one universal APK, SHA-256 `1087c7abead122253c1177f4c0b62cc5d6fbdf32cd1d4b34422e7553aabcf622`.
+- `bitpit.launcher` 1.16.43 (1650), Android 8 / API 26+. The patches change only DEX code and the manifest, so all four ABIs are supported.
+- Original: one universal APK, SHA-256 `dd4cd476f8d37a76816e76d0082aca0b87991575b61ee5af6be563c36b7d2fb2`.
 
 ## The touch delay
 One UI Home (`com.sec.android.app.launcher`, log tag `HoneySpace`) covers the home app with a full-screen `recents_animation_input_consumer` until its closing animation ends, about 0.8 s after a swipe home is released. Swipe speed and length do not matter, and Niagara's own animation is not the cause. An app started in that time stays hidden just as long, because Shell merges the launch into the running recents transition.
@@ -98,7 +98,7 @@ A fingerprint that still matches is not enough. Check these too:
 One UI updates can break the Samsung patches as well, so repeat the measurements above on the phone.
 
 ## Not tested
-- **1.16.42 on a phone:** the touch delay and starting apps, both weather patches, and the Pro state and trial prompt. The touch delay was last measured with 1.16.37 and closing into the icon with 1.16.42, both on a Galaxy S25.
+- **1.16.43 on a phone:** the touch delay and starting apps, both weather patches, and the Pro state and trial prompt. The touch delay was last measured with 1.16.37 and closing into the icon with 1.16.42, both on a Galaxy S25.
 - **Touch delay:** the lock screen, real fingers, dragging an app out of a long press, a held tap that ends by focus or timeout, and denying the Shizuku request.
 - **Close to icon:** work profile apps and the effect on the battery.
 - ARMv7, x86 and x86_64.
