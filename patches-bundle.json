@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-29T12:34:12",
-  "description": "## [1.16.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.15.1...v1.16.0) (2026-12-29)\n\n### Features\n\n* **StepsApp:** support MicroG for Google sign-in, maps and notifications ([6e5fc67](https://github.com/WunderWungiel/morphe-patches/commit/6e5fc67f004b4dc84af75ee21facbda1cda392b5))\n\n### 🚀 Updated App Support\n\n* **Habit Tracker - Flame:** support 1.16.4 ([3f59f89](https://github.com/WunderWungiel/morphe-patches/commit/3f59f89e841c2ea2f5f5776738e2cd8b10821ae4))",
-  "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.16.0/morphe-patches-1.16.0.mpp",
+  "created_at": "2026-12-29T17:10:36",
+  "description": "## [1.16.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.16.0...v1.16.1) (2026-12-29)\n\n### 🚀 Updated App Support\n\n* **Niagara Launcher:** support 1.16.43 ([31a72e9](https://github.com/WunderWungiel/morphe-patches/commit/31a72e92f5b5a130adb5034db8bfdb157043edf9))",
+  "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.16.1/morphe-patches-1.16.1.mpp",
   "signature_download_url": "",
-  "version": "1.16.0",
+  "version": "1.16.1",
   "public_key": "UgHVBhuDNl4I2e16SW0ymJ3EO4HON5vtMHB3qPpHCQ4="
 }
