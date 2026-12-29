@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.1** (`main`) · **13 patches** across **7 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.16.0** (`main`) · **14 patches** across **7 apps** · back to [README](README.md)
 
 ---
 
@@ -38,7 +38,7 @@
 
 ## Habit Tracker - Flame (com.aura.streaktracker)
 
-**Supported versions:** `1.16.3`
+**Supported versions:** `1.16.4`
 
 | Patch | Details |
 |---|---|
@@ -76,6 +76,7 @@
 
 | Patch | Details |
 |---|---|
+| **MicroG support** | Uses Morphe MicroG 8 for Google sign-in, maps and notifications. Google Fit is not supported. |
 | **Unlock premium** | Unlocks Ultra features with lifetime access. |
 
 ---

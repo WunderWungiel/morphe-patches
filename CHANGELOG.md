@@ -1,3 +1,13 @@
+## [1.16.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.15.1...v1.16.0) (2026-12-29)
+
+### Features
+
+* **StepsApp:** support MicroG for Google sign-in, maps and notifications ([6e5fc67](https://github.com/WunderWungiel/morphe-patches/commit/6e5fc67f004b4dc84af75ee21facbda1cda392b5))
+
+### 🚀 Updated App Support
+
+* **Habit Tracker - Flame:** support 1.16.4 ([3f59f89](https://github.com/WunderWungiel/morphe-patches/commit/3f59f89e841c2ea2f5f5776738e2cd8b10821ae4))
+
 ## [1.15.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.15.0...v1.15.1) (2026-12-28)
 
 ### Bug Fixes
