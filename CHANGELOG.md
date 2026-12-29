@@ -1,3 +1,9 @@
+## [1.17.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.16.1...v1.17.0) (2026-12-29)
+
+### Features
+
+* **Niagara Launcher:** show the keyboard when search is opened right after swiping home ([cc76f7a](https://github.com/WunderWungiel/morphe-patches/commit/cc76f7aaba27565233400d5a12f2fb2b9a932c67))
+
 ## [1.16.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.16.0...v1.16.1) (2026-12-29)
 
 ### 🚀 Updated App Support

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.1** (`main`) · **14 patches** across **7 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.17.0** (`main`) · **15 patches** across **7 apps** · back to [README](README.md)
 
 ---
 
@@ -64,6 +64,7 @@
 |---|---|
 | **Close apps into their icon** | On Samsung phones, makes apps shrink towards their icon when swiping home. Needs Shizuku. |
 | **Fix One UI touch delay** | Shortens the time Samsung phones ignore touches after swiping home. Works best with Niagara's accessibility service on. |
+| **Fix search keyboard** | Shows the keyboard when search is opened right after swiping home, where Niagara sometimes leaves it hidden. |
 | **Open Breezy Weather** | Opens Breezy Weather, if installed, instead of OpenWeather when the hourly weather forecast is long-pressed. |
 | **Unlock premium** | Unlocks Niagara Pro and skips the 7-day trial prompt. |
 | **Use Open-Meteo weather** | Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. Sends the forecast location to Open-Meteo. |
