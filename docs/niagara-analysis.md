@@ -48,6 +48,11 @@ Limits:
 
 The Shizuku API 13.1.5 is packed into the runtime. Its provider needs `rikka.sui` at startup; without it Niagara crashes. A test checks that the runtime brings every class it uses.
 
+## Fix search keyboard
+For about 0.7 s after a swipe home, input focus stays with the closing animation, and Android ignores `showSoftInput` from a window without focus. Niagara asks for the keyboard once, when the search page opens and its field does not have the focus yet. The field keeps the focus, so Niagara does not ask again. This is [Niagara's own bug](https://feedback.niagaralauncher.com/p/search-keyboard-not-opening), reported on Pixel, Motorola and Samsung phones. **Fix One UI touch delay** probably makes it more frequent, because it lets swipes through before Niagara has focus.
+
+`SearchKeyboard` remembers a request made without window focus and repeats it when `HomeActivity` gets focus, if the search field is still in use. It posts the repeated request, because Android connects the field to the keyboard only after `onWindowFocusChanged`. `onPause` drops the request. Two places ask for this keyboard: `OpenSearchKeyboardFingerprint` finds the one for opening the page, and `ShowSearchKeyboardFingerprint` the event `SHOW_KEYBOARD_FOR_TOOLBAR_EDIT_TEXT`. Other text fields are left alone.
+
 ## Unlock premium
 The account state has three flags: Pro, account access and trial. The patch sets the first two in the constructor. The account token and billing stay as they are.
 
@@ -94,11 +99,13 @@ A fingerprint that still matches is not enough. Check these too:
 3. `CloseAppAnimationView.onGlobalLayout` still runs the icon search, and `SendIconPositionFingerprint` finds the rectangle that is sent to One UI.
 4. The parser of the account token still passes the flags in the order Pro, account access, trial. The only flag that `ProTokenCheckFingerprint` reads is Pro, and without it the check still clears the bits and skips the wait. The three base64 strings occur in no other method.
 5. Around the weather edits, the registers, fields and types still mean the same, as do the JSON names in the `backend.weather.model` serializers. The fetch contains the strings `weather2`, `lat`, `long` and `lang`, and the long press `uk.co.openweather.MainActivity`.
+6. Both search keyboard fingerprints still find the search field, the `EditText` of the class that hides the keyboard when the results are scrolled, and no other place asks for its keyboard. Niagara still disables the field when search closes. If Niagara fixed the bug, drop the patch.
 
 One UI updates can break the Samsung patches as well, so repeat the measurements above on the phone.
 
 ## Not tested
 - **1.16.43 on a phone:** the touch delay and starting apps, both weather patches, and the Pro state and trial prompt. The touch delay was last measured with 1.16.37 and closing into the icon with 1.16.42, both on a Galaxy S25.
+- **Search keyboard:** closing search again before Niagara has focus, after a landscape app, without `Fix One UI touch delay`, and phones other than Samsung. That the keyboard appears after a quick swipe was confirmed on the phone.
 - **Touch delay:** the lock screen, real fingers, dragging an app out of a long press, a held tap that ends by focus or timeout, and denying the Shizuku request.
 - **Close to icon:** work profile apps and the effect on the battery.
 - ARMv7, x86 and x86_64.

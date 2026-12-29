@@ -146,6 +146,17 @@ class NiagaraPatchTest {
     }
 
     @Test
+    fun `search keyboard patch is selected by default and restricted to the analyzed build`() {
+        assertEquals("Fix search keyboard", fixSearchKeyboardPatch.name)
+        assertEquals(
+            "Shows the keyboard when search is opened right after swiping home, where Niagara sometimes leaves it hidden.",
+            fixSearchKeyboardPatch.description,
+        )
+        assertTrue(fixSearchKeyboardPatch.default)
+        assertEquals(NiagaraBuild.compatibility, fixSearchKeyboardPatch.compatibility!!.single())
+    }
+
+    @Test
     fun `runtime brings every class it needs`() {
         val dex = javaClass.classLoader.getResourceAsStream("extensions/niagara.mpe")!!.use { it.readBytes() }
         val file = DexBackedDexFile.fromInputStream(Opcodes.getDefault(), ByteArrayInputStream(dex))
